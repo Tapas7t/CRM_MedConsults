@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
@@ -11,6 +11,51 @@ import { Card } from '../../components/ui/Card';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import type { DoctorPublic } from '../../types';
+
+/**
+ * Easy Rollback Toggle for "How MedConsults Works" sequential animation.
+ * When true: Plays sequential one-by-one reveal animation with S-curve wavy SVG connectors.
+ * When false: Renders the exact original static grid layout immediately.
+ */
+export const ENABLE_STEP_ANIMATION = true;
+
+interface WavyConnectorProps {
+  id: string;
+  isVisible: boolean;
+  delay: number;
+}
+
+function WavyConnector({ id, isVisible, delay }: WavyConnectorProps) {
+  return (
+    <div
+      className="hidden lg:flex w-10 h-6 shrink-0 self-center items-center justify-center overflow-visible z-10"
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 40 24" fill="none" className="w-10 h-6 overflow-visible">
+        <defs>
+          <linearGradient id={id} x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#3FA396" />
+            <stop offset="100%" stopColor="#0D3B3E" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M 0,12 C 10,4 30,20 40,12"
+          stroke={`url(#${id})`}
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          pathLength="100"
+          strokeDasharray="100"
+          style={{
+            strokeDashoffset: isVisible ? 0 : 100,
+            transition: isVisible
+              ? `stroke-dashoffset 0.5s ease-in-out ${delay}s`
+              : 'none',
+          }}
+        />
+      </svg>
+    </div>
+  );
+}
 
 const SPECIALTIES = [
   { name: 'Cardiology', icon: 'favorite', description: 'Preventive cardiology & heart health' },
@@ -75,6 +120,51 @@ export function HomePage() {
   const clinicAddress = clinicSettings?.address || '14 Turner Road, Bandra West, Mumbai 400050';
   const clinicHours = clinicSettings?.workingHours || 'Monday – Saturday: 08:00 AM – 08:00 PM, Sunday: Closed';
   const clinicPhone = clinicSettings?.phone || '+91 98201 22334';
+
+  const stepSectionRef = useRef<HTMLElement>(null);
+  const [isStepAnimated, setIsStepAnimated] = useState(false);
+
+  useEffect(() => {
+    if (!ENABLE_STEP_ANIMATION) return;
+    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
+      setIsStepAnimated(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setIsStepAnimated(true);
+          } else {
+            setIsStepAnimated(false);
+          }
+        });
+      },
+      { threshold: 0.25 }
+    );
+
+    const el = stepSectionRef.current;
+    if (el) {
+      observer.observe(el);
+    }
+
+    return () => {
+      if (el) observer.unobserve(el);
+      observer.disconnect();
+    };
+  }, []);
+
+  const getStepCardStyle = (delay: number) => {
+    if (!ENABLE_STEP_ANIMATION) return undefined;
+    return {
+      opacity: isStepAnimated ? 1 : 0,
+      transform: isStepAnimated ? 'translateY(0)' : 'translateY(16px)',
+      transition: isStepAnimated
+        ? `opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1) ${delay}s, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1) ${delay}s`
+        : 'none',
+    };
+  };
 
   return (
     <div className="flex flex-col w-full">
@@ -621,6 +711,7 @@ export function HomePage() {
       {/* 5. How It Works Section */}
       <section
         id="how-it-works"
+        ref={stepSectionRef}
         aria-labelledby="how-it-works-heading"
         className="py-16 sm:py-20 bg-white"
       >
@@ -640,77 +731,172 @@ export function HomePage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {/* Step 1 */}
-            <div className="p-6 rounded-2xl bg-[#F8FCFB] border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs">
-              <div className="flex items-center justify-between">
-                <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
-                  01
-                </span>
-                <span className="material-symbols-outlined text-[#3FA396] text-2xl">search</span>
+          {ENABLE_STEP_ANIMATION ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-row items-stretch justify-between gap-6 lg:gap-0">
+              {/* Step 1 */}
+              <div
+                style={getStepCardStyle(0.0)}
+                className="w-full lg:flex-1 p-6 rounded-2xl bg-[#F8FCFB] border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs min-h-[220px]"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
+                    01
+                  </span>
+                  <span className="material-symbols-outlined text-[#3FA396] text-2xl">search</span>
+                </div>
+                <h3 className="font-headline text-base font-bold text-[#0F292B]">
+                  Choose a doctor
+                </h3>
+                <p className="text-xs text-[#4A6062] leading-relaxed">
+                  Browse our approved specialists by medical discipline or doctor name.
+                </p>
               </div>
-              <h3 className="font-headline text-base font-bold text-[#0F292B]">
-                Choose a doctor
-              </h3>
-              <p className="text-xs text-[#4A6062] leading-relaxed">
-                Browse our approved specialists by medical discipline or doctor name.
-              </p>
-            </div>
 
-            {/* Step 2 */}
-            <div className="p-6 rounded-2xl bg-[#F8FCFB] border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs">
-              <div className="flex items-center justify-between">
-                <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
-                  02
-                </span>
-                <span className="material-symbols-outlined text-[#3FA396] text-2xl">
-                  calendar_clock
-                </span>
-              </div>
-              <h3 className="font-headline text-base font-bold text-[#0F292B]">
-                Pick a slot
-              </h3>
-              <p className="text-xs text-[#4A6062] leading-relaxed">
-                Select a confirmed in-clinic consultation slot that suits your schedule.
-              </p>
-            </div>
+              {/* Wavy SVG Connector 1 */}
+              <WavyConnector id="step-wave-1" isVisible={isStepAnimated} delay={0.5} />
 
-            {/* Step 3 */}
-            <div className="p-6 rounded-2xl bg-[#F8FCFB] border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs">
-              <div className="flex items-center justify-between">
-                <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
-                  03
-                </span>
-                <span className="material-symbols-outlined text-[#3FA396] text-2xl">
-                  qr_code_2
-                </span>
+              {/* Step 2 */}
+              <div
+                style={getStepCardStyle(1.0)}
+                className="w-full lg:flex-1 p-6 rounded-2xl bg-[#F8FCFB] border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs min-h-[220px]"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
+                    02
+                  </span>
+                  <span className="material-symbols-outlined text-[#3FA396] text-2xl">
+                    calendar_clock
+                  </span>
+                </div>
+                <h3 className="font-headline text-base font-bold text-[#0F292B]">
+                  Pick a slot
+                </h3>
+                <p className="text-xs text-[#4A6062] leading-relaxed">
+                  Select a confirmed in-clinic consultation slot that suits your schedule.
+                </p>
               </div>
-              <h3 className="font-headline text-base font-bold text-[#0F292B]">
-                Get your queue pass
-              </h3>
-              <p className="text-xs text-[#4A6062] leading-relaxed">
-                Receive an instant digital OPD token with estimated wait times on your device.
-              </p>
-            </div>
 
-            {/* Step 4 */}
-            <div className="p-6 rounded-2xl bg-[#F8FCFB] border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs">
-              <div className="flex items-center justify-between">
-                <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
-                  04
-                </span>
-                <span className="material-symbols-outlined text-[#3FA396] text-2xl">
-                  payments
-                </span>
+              {/* Wavy SVG Connector 2 */}
+              <WavyConnector id="step-wave-2" isVisible={isStepAnimated} delay={1.5} />
+
+              {/* Step 3 */}
+              <div
+                style={getStepCardStyle(2.0)}
+                className="w-full lg:flex-1 p-6 rounded-2xl bg-[#F8FCFB] border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs min-h-[220px]"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
+                    03
+                  </span>
+                  <span className="material-symbols-outlined text-[#3FA396] text-2xl">
+                    qr_code_2
+                  </span>
+                </div>
+                <h3 className="font-headline text-base font-bold text-[#0F292B]">
+                  Get your queue pass
+                </h3>
+                <p className="text-xs text-[#4A6062] leading-relaxed">
+                  Receive an instant digital OPD token with estimated wait times on your device.
+                </p>
               </div>
-              <h3 className="font-headline text-base font-bold text-[#0F292B]">
-                Visit and pay at clinic
-              </h3>
-              <p className="text-xs text-[#4A6062] leading-relaxed">
-                Walk into our Bandra West clinic, complete your consultation, and settle fees at reception.
-              </p>
+
+              {/* Wavy SVG Connector 3 */}
+              <WavyConnector id="step-wave-3" isVisible={isStepAnimated} delay={2.5} />
+
+              {/* Step 4 */}
+              <div
+                style={getStepCardStyle(3.0)}
+                className="w-full lg:flex-1 p-6 rounded-2xl bg-[#F8FCFB] border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs min-h-[220px]"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
+                    04
+                  </span>
+                  <span className="material-symbols-outlined text-[#3FA396] text-2xl">
+                    payments
+                  </span>
+                </div>
+                <h3 className="font-headline text-base font-bold text-[#0F292B]">
+                  Visit and pay at clinic
+                </h3>
+                <p className="text-xs text-[#4A6062] leading-relaxed">
+                  Walk into our Bandra West clinic, complete your consultation, and settle fees at reception.
+                </p>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {/* Step 1 */}
+              <div className="p-6 rounded-2xl bg-[#F8FCFB] border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
+                    01
+                  </span>
+                  <span className="material-symbols-outlined text-[#3FA396] text-2xl">search</span>
+                </div>
+                <h3 className="font-headline text-base font-bold text-[#0F292B]">
+                  Choose a doctor
+                </h3>
+                <p className="text-xs text-[#4A6062] leading-relaxed">
+                  Browse our approved specialists by medical discipline or doctor name.
+                </p>
+              </div>
+
+              {/* Step 2 */}
+              <div className="p-6 rounded-2xl bg-[#F8FCFB] border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
+                    02
+                  </span>
+                  <span className="material-symbols-outlined text-[#3FA396] text-2xl">
+                    calendar_clock
+                  </span>
+                </div>
+                <h3 className="font-headline text-base font-bold text-[#0F292B]">
+                  Pick a slot
+                </h3>
+                <p className="text-xs text-[#4A6062] leading-relaxed">
+                  Select a confirmed in-clinic consultation slot that suits your schedule.
+                </p>
+              </div>
+
+              {/* Step 3 */}
+              <div className="p-6 rounded-2xl bg-[#F8FCFB] border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
+                    03
+                  </span>
+                  <span className="material-symbols-outlined text-[#3FA396] text-2xl">
+                    qr_code_2
+                  </span>
+                </div>
+                <h3 className="font-headline text-base font-bold text-[#0F292B]">
+                  Get your queue pass
+                </h3>
+                <p className="text-xs text-[#4A6062] leading-relaxed">
+                  Receive an instant digital OPD token with estimated wait times on your device.
+                </p>
+              </div>
+
+              {/* Step 4 */}
+              <div className="p-6 rounded-2xl bg-[#F8FCFB] border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
+                    04
+                  </span>
+                  <span className="material-symbols-outlined text-[#3FA396] text-2xl">
+                    payments
+                  </span>
+                </div>
+                <h3 className="font-headline text-base font-bold text-[#0F292B]">
+                  Visit and pay at clinic
+                </h3>
+                <p className="text-xs text-[#4A6062] leading-relaxed">
+                  Walk into our Bandra West clinic, complete your consultation, and settle fees at reception.
+                </p>
+              </div>
+            </div>
+          )}
         </div>
       </section>
 

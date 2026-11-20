@@ -73,7 +73,7 @@ export function PublicLayout() {
       </a>
 
       {/* Sticky Header with Safe-Area Inset Handling */}
-      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md shadow-xs border-b border-teal-100/70 pt-[env(safe-area-inset-top,0px)]">
+      <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-xl shadow-xs border-b border-teal-100/70 pt-[env(safe-area-inset-top,0px)]">
         <div className="h-20 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
           {/* Left: Logo and Brand */}
           <Link
@@ -93,32 +93,32 @@ export function PublicLayout() {
             </div>
           </Link>
 
-          {/* Centre: Main Navigation Links (Desktop) */}
+          {/* Centre: Main Navigation Links (Desktop Frosted Glass Capsule) */}
           <nav
             aria-label="Main Navigation"
-            className="hidden lg:flex items-center gap-1 xl:gap-2"
+            className="hidden lg:flex items-center gap-1.5 bg-gradient-to-b from-white/90 via-white/60 to-white/35 backdrop-blur-xl border border-white/90 shadow-[inset_0_1px_2px_0_rgba(255,255,255,1),0_4px_20px_-2px_rgba(13,59,62,0.08),0_1px_3px_0_rgba(13,59,62,0.04)] ring-1 ring-teal-200/50 p-1.5 rounded-full hover:shadow-[inset_0_1px_2px_0_rgba(255,255,255,1),0_8px_24px_-2px_rgba(13,59,62,0.12)] hover:ring-teal-300/70 transition-all duration-300"
           >
             <Link
               to="/doctors"
-              className="text-[#4A6062] hover:text-[#0D3B3E] hover:bg-teal-50/70 text-xs font-semibold px-3.5 py-2 rounded-full transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396]"
+              className="text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white/80 hover:backdrop-blur-md hover:shadow-[0_2px_8px_rgba(13,59,62,0.06),inset_0_1px_1px_rgba(255,255,255,0.9)] hover:border-white/80 hover:-translate-y-0.5 active:translate-y-0 border border-transparent text-xs font-semibold px-4 py-1.5 rounded-full transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396]"
             >
               Find Doctors
             </Link>
             <a
               href="/#specialties"
-              className="text-[#4A6062] hover:text-[#0D3B3E] hover:bg-teal-50/70 text-xs font-semibold px-3.5 py-2 rounded-full transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396]"
+              className="text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white/80 hover:backdrop-blur-md hover:shadow-[0_2px_8px_rgba(13,59,62,0.06),inset_0_1px_1px_rgba(255,255,255,0.9)] hover:border-white/80 hover:-translate-y-0.5 active:translate-y-0 border border-transparent text-xs font-semibold px-4 py-1.5 rounded-full transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396]"
             >
               Specialties
             </a>
             <a
               href="/#how-it-works"
-              className="text-[#4A6062] hover:text-[#0D3B3E] hover:bg-teal-50/70 text-xs font-semibold px-3.5 py-2 rounded-full transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396]"
+              className="text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white/80 hover:backdrop-blur-md hover:shadow-[0_2px_8px_rgba(13,59,62,0.06),inset_0_1px_1px_rgba(255,255,255,0.9)] hover:border-white/80 hover:-translate-y-0.5 active:translate-y-0 border border-transparent text-xs font-semibold px-4 py-1.5 rounded-full transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396]"
             >
               How it works
             </a>
             <a
               href="/#clinic-info"
-              className="text-[#4A6062] hover:text-[#0D3B3E] hover:bg-teal-50/70 text-xs font-semibold px-3.5 py-2 rounded-full transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396]"
+              className="text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white/80 hover:backdrop-blur-md hover:shadow-[0_2px_8px_rgba(13,59,62,0.06),inset_0_1px_1px_rgba(255,255,255,0.9)] hover:border-white/80 hover:-translate-y-0.5 active:translate-y-0 border border-transparent text-xs font-semibold px-4 py-1.5 rounded-full transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396]"
             >
               Contact
             </a>
