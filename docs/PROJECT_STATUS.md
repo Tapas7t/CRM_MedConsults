@@ -12,8 +12,8 @@ This document tracks implementation progress, build phases, operational procedur
 | 3 | Auth, roles, email verification, lockout | Auth tests pass | Done |
 | 4 | Doctors, patients, leads, appointments, queue | Module tests pass | Done |
 | 5 | Notes, tasks, activities, notifications, reports, audit | Tests pass; Postman collection runs | Done (Backend feature-complete except live queue updates and reminders) |
-| 6 | Frontend foundation: design tokens, layouts, auth, routing | Login works for all roles | Next |
-| 7 | Screens per role, wired to the API | Role flows work end to end | Not started |
+| 6 | Frontend foundation: design tokens, layouts, auth, routing | Login works for all roles | Done |
+| 7 | Screens per role, wired to the API | Role flows work end to end | Next |
 | 8 | Live OPD queue (Socket.io), reminders (cron) | Queue updates without refresh | Not started |
 | 9 | Cleanup pass, accessibility, SEO, privacy and terms pages | Cleanup list cleared | Not started |
 | 10 | Deploy and final end-to-end test | Live demo works | Not started |
@@ -27,6 +27,15 @@ All commands must be executed from the repository root:
 
 - Start frontend development server:
   npm --prefix frontend run dev
+
+- Run frontend test suite (Vitest + Testing Library):
+  npm --prefix frontend test
+
+- Run frontend TypeScript typecheck:
+  npm --prefix frontend run typecheck
+
+- Build frontend production bundle:
+  npm --prefix frontend run build
 
 - Run backend test suite (fast in-memory parallel tests):
   npm --prefix backend test
@@ -122,6 +131,9 @@ All commands must be executed from the repository root:
 
 - 2026-11-20: Universal 429 Rate Limiting Verification
   Equipped all rate limiters (`appointmentCreationLimiter`, `sensitiveLimiter`, `authLimiter`, `publicEnquiryLimiter`, `doctorPublicLimiter`, `apiLimiter`) with dynamic testable thresholds and added automated test coverage for 429 violations across all sensitive routes (`POST /appointments`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `POST /auth/resend-verification`, `POST /auth/login`, `POST /public/enquiries`).
+
+- 2026-11-20: Frontend Foundation, Clinical Prestige Design Tokens & Auth System (Phase 6)
+  Constructed modern React 19 frontend in `frontend/` powered by Vite, Tailwind CSS v4, and strict TypeScript. Mapped design system tokens (Deep Obsidian Navy `#0B1F3A`, Clinical Teal `#0E7C86`, action gradient `#0050FF` to `#00D6FF`, typography with Plus Jakarta Sans, Inter, and Newsreader, offline Material Symbols). Built 19 accessible UI components in `src/components/ui/` with zero hardcoded hex values. Implemented strictly in-memory access token storage (`src/auth/tokenStore.ts`), Axios single-flight refresh interceptor on 401 `TOKEN_EXPIRED` with request queueing and loop prevention, session restoration via HttpOnly refresh cookie (`POST /auth/refresh`), and role-based routing guards (`RequireAuth`, `RequireRole`). Built all authentication views (SignIn, SignUp with password strength, CheckEmail with 60s cooldown, VerifyEmail with URL token stripping, ForgotPassword, ResetPassword) with 27 automated tests passing in Vitest and 0 npm audit vulnerabilities.
 
 ## 4. Open Items & Decisions
 

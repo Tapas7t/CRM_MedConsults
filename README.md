@@ -4,7 +4,9 @@ MedConsults CRM is a single-clinic customer relationship management (CRM) and ou
 
 ## Project Status
 
-Backend foundation complete: Express and TypeScript API initialized in strict mode, cached MongoDB database connection established, liveness (/health) and readiness (/ready) endpoints implemented, and automated integration tests configured. Frontend currently a placeholder React single-page application. Data models, authentication, business logic modules, and user interface screens are planned for subsequent phases.
+- **Backend (Complete)**: Express 5 and TypeScript API initialized in strict mode, MongoDB Atlas connection with parallel in-memory test runner (`mongodb-memory-server`), 39 REST endpoints fully implemented across auth, users, doctors, patients, leads, appointments, queue, notes, tasks, notifications, reports, settings, and audit logs with 212 automated tests (100% pass rate).
+- **Frontend Foundation (Phase 6 Complete)**: React 19 single-page application built with Vite, TypeScript strict mode, and Tailwind CSS v4 implementing the Clinical Prestige design system. Includes in-memory access token management (`tokenStore`), Axios single-flight refresh on 401 with loop prevention, session restoration via HttpOnly refresh cookie, role-based navigation and route guards (`RequireAuth`, `RequireRole`), accessible UI component catalog, and complete authentication flows (Sign In, Sign Up with password strength indicator, Check Email with 60s cooldown, Verify Email with URL token stripping, Forgot & Reset Password) with 27 automated Vitest and Testing Library tests.
+- **Next Phase (Phase 7)**: Interactive dashboard screens wired to domain API endpoints per role (Patient, Doctor, Reception Staff, Admin).
 
 ## Planned Features
 
@@ -166,6 +168,8 @@ For local development and testing, fictional accounts on the reserved domain `me
 | build | tsc -b && vite build | Compiles TypeScript and builds production bundle |
 | preview | vite preview | Previews the production build locally |
 | typecheck | tsc -b --noEmit | Validates TypeScript types across the frontend |
+| lint | tsc -b --noEmit | Validates strict TypeScript linting and type contracts |
+| test | vitest run | Runs 27 automated unit and integration tests |
 
 ## API Endpoints Overview
 

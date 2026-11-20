@@ -1,0 +1,152 @@
+# MedConsults CRM Frontend Architecture & Design System
+
+## 1. Overview & Stack
+
+The MedConsults CRM frontend is a React 19 single-page application built with Vite and TypeScript in strict mode. It implements a clinical prestige aesthetic designed for modern specialist healthcare consultations, featuring strict role-based access control across four portals (patient, doctor, reception staff, admin).
+
+### Stack Components:
+- **Framework & Runtime**: React `^19.3.1`, React DOM `^19.3.1`
+- **Build Tool**: Vite `^8.3.8` with Rolldown/esbuild optimizations
+- **Styling**: Tailwind CSS `^4.3.5` with CSS-native `@theme` token definitions
+- **Typography & Icons**: `@fontsource/plus-jakarta-sans`, `@fontsource/inter`, `@fontsource/newsreader`, `material-symbols` (all local via npm for full offline operation)
+- **Routing**: `react-router-dom` `^7.18.5` with route-level code splitting (`React.lazy`)
+- **State & Server Cache**: `@tanstack/react-query` `^5.108.1`
+- **HTTP Client**: `axios` `^1.21.1` with single-flight token refresh interceptor
+- **Forms & Validation**: `react-hook-form` `^7.92.0` with `@hookform/resolvers` and `zod` `^4.6.7`
+- **Security & Sanitization**: `dompurify` `^3.4.18`
+- **Testing**: `vitest` `^5.1.1`, `jsdom` `^31.0.1`, `@testing-library/react` `^16.3.3`, `@testing-library/user-event` `^14.6.13`, `@testing-library/jest-dom` `^8.0.0`, `axios-mock-adapter` `^2.1.0`
+
+---
+
+## 2. Directory Structure
+
+```text
+frontend/
+├── src/
+│   ├── auth/
+│   │   ├── AuthContext.tsx         # AuthProvider, useAuth hook, login/logout dispatchers
+│   │   ├── RequireAuth.tsx         # Route protection with email verification & doctor pending approval notices
+│   │   ├── RequireRole.tsx         # Strict role authorization guard
+│   │   ├── tokenStore.ts           # In-memory access token storage (NO localStorage/sessionStorage)
+│   │   └── __tests__/              # Auth unit tests (tokenStore, RequireAuth, RequireRole)
+│   ├── components/
+│   │   ├── PortalPlaceholder.tsx   # Reusable titled placeholder for unbuilt phase 7 modules
+│   │   └── ui/                     # Accessible UI component library
+│   │       ├── Avatar.tsx          # Name initials / profile picture
+│   │       ├── Badge.tsx           # Status chips with pulsing indicators
+│   │       ├── Button.tsx          # Primary gradient, secondary teal, ghost, outline, loading
+│   │       ├── Card.tsx            # White / elevated clinical surfaces with subtle shadows
+│   │       ├── Checkbox.tsx        # Accessible custom styled checkbox
+│   │       ├── EmptyState.tsx      # Empty dataset presentation
+│   │       ├── FormField.tsx       # Label, error text, hint, required marker
+│   │       ├── Input.tsx           # Text, email, password input with icon slots
+│   │       ├── Modal.tsx           # Accessible dialog with escape listener and focus trap
+│   │       ├── PageHeader.tsx      # Section heading, breadcrumbs, action slots
+│   │       ├── Pagination.tsx      # Accessible page number navigation
+│   │       ├── Select.tsx          # Select dropdown
+│   │       ├── Skeleton.tsx        # Pulse animation loading skeletons
+│   │       ├── Spinner.tsx         # SVG loading indicator
+│   │       ├── StatCard.tsx        # Metric display with trend indicator
+│   │       ├── Table.tsx           # Table, Header, Body, Row, Head, Cell
+│   │       ├── Tabs.tsx            # Pill & Line variant tab navigation
+│   │       ├── Textarea.tsx        # Multiline text control
+│   │       ├── Toast.tsx           # ToastProvider, useToast hook, floating notifications
+│   │       └── index.ts            # Component barrel export
+│   ├── layouts/
+│   │   ├── AuthLayout.tsx          # Centered card with ambient clinical glow
+│   │   ├── PortalLayout.tsx        # Sidebar + top bar with mobile drawer
+│   │   └── PublicLayout.tsx        # Clinic header navigation and footer
+│   ├── lib/
+│   │   ├── api.ts                  # Axios client, refreshClient, 401 single-flight interceptor
+│   │   ├── env.ts                  # Zod validated client environment variables
+│   │   ├── sanitize.ts             # DOMPurify HTML sanitization wrapper
+│   │   └── __tests__/              # Interceptor and single-flight refresh tests
+│   ├── pages/
+│   │   ├── admin/                  # Admin portal views
+│   │   ├── auth/                   # SignIn, SignUp, CheckEmail, VerifyEmail, Forgot/Reset Password
+│   │   │   └── __tests__/          # Vitest testing library tests for all auth pages
+│   │   ├── doctor/                 # Doctor portal views
+│   │   ├── error/                  # NotFoundPage (404), ErrorBoundary
+│   │   ├── patient/                # Patient portal views
+│   │   ├── public/                 # HomePage
+│   │   └── staff/                  # Reception CRM portal views
+│   ├── routes/
+│   │   └── index.tsx               # Lazy-loaded route map across all 4 portals
+│   ├── test/
+│   │   └── setup.ts                # Vitest test setup and jest-dom matchers
+│   ├── types/
+│   │   └── index.ts                # Shared TypeScript types for API payloads & entities
+│   ├── App.tsx                     # Root App component with providers
+│   ├── index.css                   # Design tokens, fonts, Tailwind v4 @theme
+│   └── main.tsx                    # React DOM entrypoint
+├── package.json
+├── tsconfig.json
+├── tsconfig.app.json
+├── tsconfig.node.json
+└── vite.config.ts                  # Vite & Vitest configuration with production console drop
+```
+
+---
+
+## 3. Design Tokens (Clinical Prestige)
+
+Design tokens are mapped directly from `design/ui-reference/clinical_prestige/DESIGN.md` into the Tailwind CSS v4 `@theme` block in `src/index.css`. No component hardcodes raw hex values.
+
+### Palette:
+- **Primary Navy Base (`#0B1F3A` / `var(--color-primary-container)`)**: Anchors sidebars, headers, and footer framing.
+- **Secondary Clinical Teal (`#006972` / `var(--color-secondary)`)**: Interactive markers, verified badges, metadata tags.
+- **Primary Action Gradient (`#0050FF` to `#00D6FF`)**: Applied to high-intent primary CTA buttons (`.bg-primary-gradient`).
+- **Surface Canvas (`#F7FAFD` / `var(--color-surface)`)**: Cool porcelain-slate background.
+- **Card Surfaces (`#FFFFFF` / `var(--color-surface-container-lowest)`)**: Optical white cards with hairline borders (`#E2E8F0`).
+- **Typographic Scale**: Headings set in **Plus Jakarta Sans** with tight tracking (`-0.02em` to `-0.03em`); body and interface elements in **Inter**; editorial accents in **Newsreader Italic**.
+
+### Elevation & Shadows:
+- `shadow-clinical-card`: `0 4px 6px -1px rgba(11, 31, 58, 0.03), 0 12px 24px -4px rgba(11, 31, 58, 0.06)`
+- `shadow-clinical-elevated`: `0 12px 36px -6px rgba(11, 31, 58, 0.08), 0 4px 12px -2px rgba(11, 31, 58, 0.04)`
+- `shadow-clinical-glow`: `0 4px 14px rgba(0, 80, 255, 0.25)`
+
+---
+
+## 4. Authentication & Security Architecture
+
+### In-Memory Access Token (`src/auth/tokenStore.ts`)
+- **Zero Web Storage**: Access tokens are **never** persisted to `localStorage`, `sessionStorage`, or client-accessible cookies. Tokens live strictly in a closure-scoped in-memory variable.
+- **Subscriber Pattern**: Components and interceptors can subscribe to token changes. Clearing or rotating the token notifies all listeners synchronously.
+
+### Single-Flight Refresh on 401 (`src/lib/api.ts`)
+- On HTTP `401` with error code `TOKEN_EXPIRED`, the response interceptor pauses outgoing traffic.
+- If a refresh request is already in-flight (`isRefreshing: true`), subsequent requests append their promise resolver to a FIFO queue (`failedQueue`).
+- The refresh is dispatched via `refreshClient` (an isolated Axios instance without request interceptors) to `POST /api/v1/auth/refresh`.
+- Browser sends the HttpOnly, SameSite=Strict cookie with `withCredentials: true`.
+- On success: updates `tokenStore`, flushes the queued promises with the new token, and retries the original request.
+- On failure: flushes the queue with error, clears `tokenStore`, and redirects the user to `/sign-in`.
+- **Loop Prevention**: Every request config is marked with `_retry: true` so failed retries never trigger recursive refresh cascades.
+
+### Session Restoration
+- On app initialization (`AuthProvider`), the application issues a silent `POST /auth/refresh`. If a valid 7-day refresh cookie is present, the session is seamlessly restored in memory without user re-entry, followed by `GET /users/me` to hydrate the user profile.
+
+---
+
+## 5. Route Protection & Portal Roles
+
+| Portal | Base Route | Allowed Role | Key Views |
+| :--- | :--- | :--- | :--- |
+| **Patient** | `/patient` | `patient` | Overview, Appointments, OPD Passes, Notes, Profile |
+| **Doctor** | `/doctor` | `doctor` | Overview, Calendar, Patients, Availability, Notes, Profile |
+| **Staff** | `/staff` | `staff`, `admin` | Overview, Leads, Patients, Appointments, Tasks, Reports |
+| **Admin** | `/admin` | `admin` | Overview, Doctor Approvals, Doctors, Users, Appointments, Reports, Settings |
+
+- Unauthenticated users attempting to access protected routes are redirected to `/sign-in` with their original URL preserved in `location.state.from`.
+- Authenticated users attempting to access routes outside their assigned role are redirected to their own role's home view.
+- Unverified patient accounts display an amber notification banner pointing to `/check-email` rather than causing an application crash.
+- Pending doctor accounts display a credential verification notice banner.
+
+---
+
+## 6. Testing & Quality Verification
+
+Run commands from the repository root:
+- `npm --prefix frontend test` — executes 27 Vitest unit and integration tests across components, guards, tokenStore, and API client.
+- `npm --prefix frontend run typecheck` — verifies TypeScript strict mode compilation (`tsc -b --noEmit`).
+- `npm --prefix frontend run build` — produces optimized production assets with code splitting and debugging statements stripped.
+- `npm --prefix frontend audit` — checks for open npm security vulnerabilities (0 vulnerabilities).

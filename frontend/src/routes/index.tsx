@@ -1,0 +1,205 @@
+import { lazy, Suspense } from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { PublicLayout } from '../layouts/PublicLayout';
+import { AuthLayout } from '../layouts/AuthLayout';
+import { PortalLayout } from '../layouts/PortalLayout';
+import { RequireAuth } from '../auth/RequireAuth';
+import { RequireRole } from '../auth/RequireRole';
+import { Spinner } from '../components/ui/Spinner';
+
+// Lazy-loaded Public & Auth Pages
+const HomePage = lazy(() =>
+  import('../pages/public/HomePage').then((m) => ({ default: m.HomePage }))
+);
+const SignInPage = lazy(() =>
+  import('../pages/auth/SignInPage').then((m) => ({ default: m.SignInPage }))
+);
+const SignUpPage = lazy(() =>
+  import('../pages/auth/SignUpPage').then((m) => ({ default: m.SignUpPage }))
+);
+const CheckEmailPage = lazy(() =>
+  import('../pages/auth/CheckEmailPage').then((m) => ({ default: m.CheckEmailPage }))
+);
+const VerifyEmailPage = lazy(() =>
+  import('../pages/auth/VerifyEmailPage').then((m) => ({ default: m.VerifyEmailPage }))
+);
+const ForgotPasswordPage = lazy(() =>
+  import('../pages/auth/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage }))
+);
+const ResetPasswordPage = lazy(() =>
+  import('../pages/auth/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage }))
+);
+
+// Lazy-loaded Patient Portal Pages
+const PatientOverviewPage = lazy(() =>
+  import('../pages/patient/PatientPages').then((m) => ({ default: m.PatientOverviewPage }))
+);
+const PatientAppointmentsPage = lazy(() =>
+  import('../pages/patient/PatientPages').then((m) => ({ default: m.PatientAppointmentsPage }))
+);
+const PatientOpdPassesPage = lazy(() =>
+  import('../pages/patient/PatientPages').then((m) => ({ default: m.PatientOpdPassesPage }))
+);
+const PatientNotesPage = lazy(() =>
+  import('../pages/patient/PatientPages').then((m) => ({ default: m.PatientNotesPage }))
+);
+const PatientProfilePage = lazy(() =>
+  import('../pages/patient/PatientPages').then((m) => ({ default: m.PatientProfilePage }))
+);
+
+// Lazy-loaded Doctor Portal Pages
+const DoctorOverviewPage = lazy(() =>
+  import('../pages/doctor/DoctorPages').then((m) => ({ default: m.DoctorOverviewPage }))
+);
+const DoctorCalendarPage = lazy(() =>
+  import('../pages/doctor/DoctorPages').then((m) => ({ default: m.DoctorCalendarPage }))
+);
+const DoctorPatientsPage = lazy(() =>
+  import('../pages/doctor/DoctorPages').then((m) => ({ default: m.DoctorPatientsPage }))
+);
+const DoctorAvailabilityPage = lazy(() =>
+  import('../pages/doctor/DoctorPages').then((m) => ({ default: m.DoctorAvailabilityPage }))
+);
+const DoctorNotesPage = lazy(() =>
+  import('../pages/doctor/DoctorPages').then((m) => ({ default: m.DoctorNotesPage }))
+);
+const DoctorProfilePage = lazy(() =>
+  import('../pages/doctor/DoctorPages').then((m) => ({ default: m.DoctorProfilePage }))
+);
+
+// Lazy-loaded Staff Portal Pages
+const StaffOverviewPage = lazy(() =>
+  import('../pages/staff/StaffPages').then((m) => ({ default: m.StaffOverviewPage }))
+);
+const StaffLeadsPage = lazy(() =>
+  import('../pages/staff/StaffPages').then((m) => ({ default: m.StaffLeadsPage }))
+);
+const StaffPatientsPage = lazy(() =>
+  import('../pages/staff/StaffPages').then((m) => ({ default: m.StaffPatientsPage }))
+);
+const StaffAppointmentsPage = lazy(() =>
+  import('../pages/staff/StaffPages').then((m) => ({ default: m.StaffAppointmentsPage }))
+);
+const StaffTasksPage = lazy(() =>
+  import('../pages/staff/StaffPages').then((m) => ({ default: m.StaffTasksPage }))
+);
+const StaffReportsPage = lazy(() =>
+  import('../pages/staff/StaffPages').then((m) => ({ default: m.StaffReportsPage }))
+);
+
+// Lazy-loaded Admin Portal Pages
+const AdminOverviewPage = lazy(() =>
+  import('../pages/admin/AdminPages').then((m) => ({ default: m.AdminOverviewPage }))
+);
+const AdminApprovalsPage = lazy(() =>
+  import('../pages/admin/AdminPages').then((m) => ({ default: m.AdminApprovalsPage }))
+);
+const AdminDoctorsPage = lazy(() =>
+  import('../pages/admin/AdminPages').then((m) => ({ default: m.AdminDoctorsPage }))
+);
+const AdminUsersPage = lazy(() =>
+  import('../pages/admin/AdminPages').then((m) => ({ default: m.AdminUsersPage }))
+);
+const AdminAppointmentsPage = lazy(() =>
+  import('../pages/admin/AdminPages').then((m) => ({ default: m.AdminAppointmentsPage }))
+);
+const AdminReportsPage = lazy(() =>
+  import('../pages/admin/AdminPages').then((m) => ({ default: m.AdminReportsPage }))
+);
+const AdminSettingsPage = lazy(() =>
+  import('../pages/admin/AdminPages').then((m) => ({ default: m.AdminSettingsPage }))
+);
+
+// Error Page
+const NotFoundPage = lazy(() =>
+  import('../pages/error/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
+);
+
+function PageSuspenseFallback() {
+  return (
+    <div className="flex-1 min-h-[40vh] flex flex-col items-center justify-center p-8 gap-3">
+      <Spinner size="lg" color="primary" />
+      <span className="text-xs font-semibold text-on-surface-variant font-sans">
+        Loading view...
+      </span>
+    </div>
+  );
+}
+
+export function AppRoutes() {
+  return (
+    <Suspense fallback={<PageSuspenseFallback />}>
+      <Routes>
+        {/* Public Marketing Layout */}
+        <Route element={<PublicLayout />}>
+          <Route path="/" element={<HomePage />} />
+        </Route>
+
+        {/* Public Authentication Layout */}
+        <Route element={<AuthLayout />}>
+          <Route path="/sign-in" element={<SignInPage />} />
+          <Route path="/sign-up" element={<SignUpPage />} />
+          <Route path="/check-email" element={<CheckEmailPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+        </Route>
+
+        {/* Authenticated Portal Routes */}
+        <Route element={<RequireAuth />}>
+          {/* Patient Portal */}
+          <Route element={<RequireRole roles={['patient']} />}>
+            <Route element={<PortalLayout />}>
+              <Route path="/patient" element={<PatientOverviewPage />} />
+              <Route path="/patient/appointments" element={<PatientAppointmentsPage />} />
+              <Route path="/patient/opd-passes" element={<PatientOpdPassesPage />} />
+              <Route path="/patient/notes" element={<PatientNotesPage />} />
+              <Route path="/patient/profile" element={<PatientProfilePage />} />
+            </Route>
+          </Route>
+
+          {/* Doctor Portal */}
+          <Route element={<RequireRole roles={['doctor']} />}>
+            <Route element={<PortalLayout />}>
+              <Route path="/doctor" element={<DoctorOverviewPage />} />
+              <Route path="/doctor/calendar" element={<DoctorCalendarPage />} />
+              <Route path="/doctor/patients" element={<DoctorPatientsPage />} />
+              <Route path="/doctor/availability" element={<DoctorAvailabilityPage />} />
+              <Route path="/doctor/notes" element={<DoctorNotesPage />} />
+              <Route path="/doctor/profile" element={<DoctorProfilePage />} />
+            </Route>
+          </Route>
+
+          {/* Reception Staff Portal */}
+          <Route element={<RequireRole roles={['staff', 'admin']} />}>
+            <Route element={<PortalLayout />}>
+              <Route path="/staff" element={<StaffOverviewPage />} />
+              <Route path="/staff/leads" element={<StaffLeadsPage />} />
+              <Route path="/staff/patients" element={<StaffPatientsPage />} />
+              <Route path="/staff/appointments" element={<StaffAppointmentsPage />} />
+              <Route path="/staff/tasks" element={<StaffTasksPage />} />
+              <Route path="/staff/reports" element={<StaffReportsPage />} />
+            </Route>
+          </Route>
+
+          {/* Admin Portal */}
+          <Route element={<RequireRole roles={['admin']} />}>
+            <Route element={<PortalLayout />}>
+              <Route path="/admin" element={<AdminOverviewPage />} />
+              <Route path="/admin/approvals" element={<AdminApprovalsPage />} />
+              <Route path="/admin/doctors" element={<AdminDoctorsPage />} />
+              <Route path="/admin/users" element={<AdminUsersPage />} />
+              <Route path="/admin/appointments" element={<AdminAppointmentsPage />} />
+              <Route path="/admin/reports" element={<AdminReportsPage />} />
+              <Route path="/admin/settings" element={<AdminSettingsPage />} />
+            </Route>
+          </Route>
+        </Route>
+
+        {/* 404 Catch-all */}
+        <Route path="/404" element={<NotFoundPage />} />
+        <Route path="*" element={<Navigate to="/404" replace />} />
+      </Routes>
+    </Suspense>
+  );
+}

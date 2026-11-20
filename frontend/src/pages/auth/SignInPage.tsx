@@ -1,0 +1,170 @@
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth, getDefaultRouteForRole } from '../../auth/AuthContext';
+import { Button } from '../../components/ui/Button';
+import { Input } from '../../components/ui/Input';
+import { FormField } from '../../components/ui/FormField';
+import { Card } from '../../components/ui/Card';
+
+const signInSchema = z.object({
+  email: z.string().trim().email('Please enter a valid email address'),
+  password: z.string().min(1, 'Password is required'),
+});
+
+type SignInFormData = z.infer<typeof signInSchema>;
+
+export function SignInPage() {
+  const { login } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [showPassword, setShowPassword] = useState(false);
+  const [generalError, setGeneralError] = useState<string | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<SignInFormData>({
+    resolver: zodResolver(signInSchema),
+    defaultValues: {
+      email: '',
+      password: '',
+    },
+  });
+
+  const onSubmit = async (data: SignInFormData) => {
+    setGeneralError(null);
+    try {
+      const user = await login(data.email, data.password);
+      if (user.role === 'patient' && !user.emailVerified) {
+        navigate('/check-email', { state: { email: user.email } });
+        return;
+      }
+      const target = (location.state as { from?: { pathname: string } })?.from?.pathname || getDefaultRouteForRole(user.role);
+      navigate(target, { replace: true });
+    } catch (err: any) {
+      if (err.code === 'ACCOUNT_LOCKED') {
+        setGeneralError(err.message || 'Account is locked. Please try again after 15 minutes.');
+      } else if (err.code === 'RATE_LIMIT_EXCEEDED') {
+        setGeneralError('Too many attempts. Please wait a moment before trying again.');
+      } else if (err.fields) {
+        Object.entries(err.fields as Record<string, string>).forEach(([field, msg]) => {
+          if (field === 'email' || field === 'password') {
+            setError(field, { message: msg });
+          }
+        });
+      } else {
+        setGeneralError(err.message || 'Invalid email or password.');
+      }
+    }
+  };
+
+  return (
+    <Card variant="elevated" padding="lg" className="w-full flex flex-col gap-6">
+      {/* Header */}
+      <div className="flex flex-col items-center text-center gap-2">
+        <div className="w-12 h-12 rounded-2xl bg-secondary-container/40 flex items-center justify-center shadow-xs">
+          <span className="material-symbols-outlined text-secondary text-2xl">
+            medical_services
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-surface-container-low text-secondary text-xs font-semibold uppercase tracking-wider">
+          <span className="w-1.5 h-1.5 rounded-full bg-secondary" />
+          Clinical Verification Gateway
+        </div>
+        <h1 className="font-headline text-2xl font-bold text-on-surface tracking-tight mt-1">
+          Welcome back
+        </h1>
+        <p className="text-sm text-on-surface-variant max-w-sm">
+          Access your confirmed OPD passes, specialist schedules, and clinical portal.
+        </p>
+      </div>
+
+      {/* General Error Alert */}
+      {generalError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 p-3.5 rounded-xl bg-error-container/30 border border-error/20 text-on-error-container text-xs animate-fadeIn"
+        >
+          <span className="material-symbols-outlined text-error text-[18px] shrink-0 mt-0.5">
+            error
+          </span>
+          <div className="flex flex-col gap-0.5">
+            <span className="font-bold text-error">Authentication failed</span>
+            <span className="text-on-surface-variant leading-snug">{generalError}</span>
+          </div>
+        </div>
+      )}
+
+      {/* Form */}
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+        <FormField label="Email Address" htmlFor="email-input" error={errors.email?.message}>
+          <Input
+            id="email-input"
+            type="email"
+            placeholder="e.g. rahul.sharma@example.com"
+            autoComplete="email"
+            leftIcon={<span className="material-symbols-outlined text-[18px]">mail</span>}
+            error={errors.email?.message}
+            {...register('email')}
+          />
+        </FormField>
+
+        <FormField label="Password" htmlFor="password-input" error={errors.password?.message}>
+          <Input
+            id="password-input"
+            type={showPassword ? 'text' : 'password'}
+            placeholder="••••••••••••"
+            autoComplete="current-password"
+            leftIcon={<span className="material-symbols-outlined text-[18px]">lock</span>}
+            rightIcon={
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="text-on-surface-variant hover:text-on-surface p-1 focus:outline-none"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                <span className="material-symbols-outlined text-[18px]">
+                  {showPassword ? 'visibility_off' : 'visibility'}
+                </span>
+              </button>
+            }
+            error={errors.password?.message}
+            {...register('password')}
+          />
+        </FormField>
+
+        <div className="flex items-center justify-between text-xs pt-1">
+          <Link
+            to="/forgot-password"
+            className="text-secondary hover:text-on-secondary-container font-semibold transition-colors"
+          >
+            Forgot password?
+          </Link>
+        </div>
+
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          isLoading={isSubmitting}
+          className="w-full mt-2"
+        >
+          Sign In to Portal
+        </Button>
+      </form>
+
+      {/* Switch to Sign Up */}
+      <div className="text-center text-xs text-on-surface-variant pt-2 border-t border-surface-container-high">
+        <span>Need a patient account? </span>
+        <Link to="/sign-up" className="text-secondary font-bold hover:underline">
+          Create Patient Profile
+        </Link>
+      </div>
+    </Card>
+  );
+}

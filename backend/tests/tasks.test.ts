@@ -142,7 +142,8 @@ describe('Tasks Module Integration Tests', () => {
       expect(activity).toBeDefined();
       expect(activity?.type).toBe('TASK_CREATED');
 
-      // Verify notification sent to doctor
+      // Verify notification sent to doctor (wait briefly for async notify)
+      await new Promise((r) => setTimeout(r, 50));
       const notification = await Notification.findOne({ userId: docUser._id, type: 'task_assigned' });
       expect(notification).toBeDefined();
       expect(notification?.title).toBe('New Task Assigned');

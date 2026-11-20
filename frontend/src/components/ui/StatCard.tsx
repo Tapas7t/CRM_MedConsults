@@ -1,0 +1,64 @@
+import { Card } from './Card';
+
+export interface StatCardProps {
+  title: string;
+  value: string | number;
+  change?: {
+    value: number;
+    trend: 'up' | 'down' | 'neutral';
+    label?: string;
+  };
+  icon?: string;
+  className?: string;
+}
+
+export function StatCard({
+  title,
+  value,
+  change,
+  icon,
+  className = '',
+}: StatCardProps) {
+  return (
+    <Card padding="md" className={`flex flex-col gap-2 ${className}`}>
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
+          {title}
+        </span>
+        {icon && (
+          <div className="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-secondary">
+            <span className="material-symbols-outlined text-[18px]">{icon}</span>
+          </div>
+        )}
+      </div>
+
+      <div className="flex items-baseline gap-2">
+        <span className="text-2xl font-bold text-on-surface font-headline">{value}</span>
+      </div>
+
+      {change && (
+        <div className="flex items-center gap-1.5 text-xs">
+          <span
+            className={`font-semibold inline-flex items-center ${
+              change.trend === 'up'
+                ? 'text-emerald-600'
+                : change.trend === 'down'
+                ? 'text-red-600'
+                : 'text-on-surface-variant'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[14px]">
+              {change.trend === 'up'
+                ? 'arrow_upward'
+                : change.trend === 'down'
+                ? 'arrow_downward'
+                : 'remove'}
+            </span>
+            {Math.abs(change.value)}%
+          </span>
+          <span className="text-on-surface-variant">{change.label || 'vs last period'}</span>
+        </div>
+      )}
+    </Card>
+  );
+}
