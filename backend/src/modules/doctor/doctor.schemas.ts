@@ -112,8 +112,8 @@ export const doctorIdParamSchema = z.object({
 
 export const getDoctorPatientsQuerySchema = z.object({
   q: z.string().optional(),
-  page: z.string().optional().transform((v) => (v ? Math.max(1, parseInt(v, 10) || 1) : 1)),
-  limit: z.string().optional().transform((v) => (v ? Math.min(100, Math.max(1, parseInt(v, 10) || 20)) : 20)),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 
 export type GetDoctorPatientsQuery = z.infer<typeof getDoctorPatientsQuerySchema>;

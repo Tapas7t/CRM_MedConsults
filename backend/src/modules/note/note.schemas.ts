@@ -21,6 +21,11 @@ export const getNotesQuerySchema = z.object({
   limit: z.string().optional().transform((v) => (v ? Math.min(100, Math.max(1, parseInt(v, 10) || 20)) : 20)),
 });
 
+export const noteIdParamSchema = z.object({
+  id: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid note ID format'),
+});
+
 export type CreateNoteInput = z.infer<typeof createNoteSchema>;
 export type UpdateNoteInput = z.infer<typeof updateNoteSchema>;
 export type GetNotesQuery = z.infer<typeof getNotesQuerySchema>;
+export type NoteIdParam = z.infer<typeof noteIdParamSchema>;

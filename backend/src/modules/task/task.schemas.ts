@@ -31,6 +31,11 @@ export const getTasksQuerySchema = z.object({
   limit: z.string().optional().transform((v) => (v ? Math.min(100, Math.max(1, parseInt(v, 10) || 20)) : 20)),
 });
 
+export const taskIdParamSchema = z.object({
+  id: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid task ID format'),
+});
+
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
 export type GetTasksQuery = z.infer<typeof getTasksQuerySchema>;
+export type TaskIdParam = z.infer<typeof taskIdParamSchema>;
