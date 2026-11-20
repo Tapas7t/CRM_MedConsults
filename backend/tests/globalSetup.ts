@@ -18,6 +18,7 @@ import {
   Notification,
   AuditLog,
   Token,
+  Settings,
 } from '../src/modules/index.js';
 
 try {

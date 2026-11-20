@@ -131,8 +131,9 @@ All documents have `createdAt`, `updatedAt`. Primary resources use soft delete (
 | leads | name, phone, email, interest, source (website, phone, walk_in, referral), stage, ownerId, patientId, lostReason | stage, ownerId, createdAt, phone |
 | appointments | appointmentCode, patientId, doctorId, start, end, status, tokenNumber, queueDate, reason, source, isWalkIn, createdBy, fee, paymentStatus (pay_at_clinic, paid, waived) | appointmentCode (unique), unique (doctorId, start) for active and isWalkIn false, (doctorId, queueDate, tokenNumber) unique, patientId, status, isWalkIn |
 | counters | key, value, expiresAt | key (unique), TTL on expiresAt |
-| notes | patientId, appointmentId, authorId, body, visibility (internal, shared, clinical), isDraft | patientId, appointmentId |
-| tasks | title, description, patientId or leadId, assignedTo, dueDate, priority, status | assignedTo, dueDate, status |
+| notes | patientId, appointmentId, authorId, doctorId, body, visibility (internal, shared, clinical), isDraft, amends, finalisedAt | patientId, appointmentId, authorId |
+| tasks | title, description, patientId or leadId, assignedTo, createdBy, dueDate, priority, status, completedAt | assignedTo, dueDate, status |
+| settings | clinicName, address, phone, email, workingHours, cancellationWindowHours, maxBookingDaysAhead | singleton document |
 | activities | entityType, entityId, type, actorId, meta, at | entityType + entityId + at |
 | notifications | userId, type, title, message, read, link | userId + read |
 | auditLogs | actorId, role, action, entityType, entityId, ip, at | at, actorId (TTL optional) |
@@ -178,11 +179,16 @@ Every controller checks ownership or role. Wrong-owner access returns 404, not 4
 | POST /appointments/:id/check-in, /start, /complete, /no-show | S, D | Queue status changes |
 | POST /appointments/walk-in | S, A | Register patient and issue token |
 | GET /queue/today?doctorId= | D, S, A | Live queue |
-| GET/POST /notes, GET/PATCH /notes/:id | D (own patients), P (shared only) | Consultation notes |
-| GET/POST /tasks, PATCH /tasks/:id, POST /tasks/:id/complete | S, A, D (own) | Tasks and follow-ups |
-| GET /notifications, PATCH /notifications/:id/read, POST /notifications/read-all | any | In-app notifications |
-| GET /reports/summary, /leads-by-source, /doctor-workload, /funnel, /no-shows | S (basic), A | Reports with date range |
-| GET /reports/export.csv | A | CSV export |
+| GET /doctors/me/patients | D | Doctor assigned patients list (no clinical notes) |
+| GET /settings/public | Pub | Public clinic information |
+| GET/PUT /settings | A | Clinic configuration and booking constraints |
+| GET/POST /notes, GET /notes/mine, GET/PATCH/DELETE /notes/:id, POST /notes/:id/finalise | D (own), P (shared), S/A (internal) | Consultation notes lifecycle |
+| GET/POST /tasks, GET/PATCH/DELETE /tasks/:id, POST /tasks/:id/complete, /reopen | S, A, D (own) | Task management and follow-ups |
+| GET /notifications, PATCH /notifications/:id/read, POST /notifications/read-all, DELETE /notifications/:id | any | In-app notification center |
+| GET /reports/summary, /leads-by-source, /funnel | S, A | Basic CRM performance reports |
+| GET /reports/leads-over-time, /doctor-workload, /no-shows, /top-staff | A | Advanced clinic analytics |
+| GET /reports/my-summary | D | Doctor personal consultation summary |
+| GET /reports/export.csv | A | Sanitized CSV export (formula injection safe) |
 | GET /audit-logs | A | Who viewed or changed what |
 
 Each endpoint is documented with: purpose, auth, role, request, responses (200, 201, 400, 401, 403, 404, 409), Postman example, use case and business rules.

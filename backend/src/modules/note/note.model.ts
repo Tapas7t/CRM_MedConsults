@@ -8,6 +8,8 @@ export interface INote {
   body: string;
   visibility: NoteVisibility;
   isDraft: boolean;
+  finalisedAt?: Date;
+  amends?: Types.ObjectId;
   isDeleted: boolean;
   deletedAt?: Date;
   createdAt?: Date;
@@ -49,6 +51,14 @@ const noteSchema = new Schema<INoteDocument>(
     isDraft: {
       type: Boolean,
       default: false,
+    },
+    finalisedAt: {
+      type: Date,
+    },
+    amends: {
+      type: Schema.Types.ObjectId,
+      ref: 'Note',
+      index: true,
     },
     isDeleted: {
       type: Boolean,

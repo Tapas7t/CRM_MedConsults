@@ -1179,3 +1179,402 @@ Session Cookie: `refreshToken` (HttpOnly, Secure in production, SameSite=Strict,
   - `401 Unauthorized` (`UNAUTHORIZED`): Missing or invalid token.
   - `403 Forbidden` (`FORBIDDEN`): Role other than doctor, staff, or admin.
 
+---
+
+## Settings Module Endpoints (`/api/v1/settings`)
+
+### 58. Get Public Clinic Settings (`GET /settings/public`)
+- **Description**: Returns public clinic details (name, address, phone, working hours). Does not expose internal scheduling configuration.
+- **Auth**: None (Public)
+- **Responses**:
+  - `200 OK`:
+    ```json
+    {
+      "success": true,
+      "data": {
+        "settings": {
+          "clinicName": "MedConsults Clinic",
+          "address": "Hill Road, Bandra West, Mumbai, Maharashtra 400050",
+          "phone": "+919820098200",
+          "workingHours": "Mon-Sat: 09:00 - 20:00, Sun: Closed"
+        }
+      }
+    }
+    ```
+
+---
+
+### 59. Get Full Clinic Settings (`GET /settings`)
+- **Description**: Retrieves full clinic document including cancellation window and booking horizons.
+- **Auth**: `Authorization: Bearer <accessToken>` (Admin only)
+- **Responses**:
+  - `200 OK`: Complete settings document.
+  - `401 Unauthorized` (`UNAUTHORIZED`): Missing or invalid token.
+  - `403 Forbidden` (`FORBIDDEN`): User is not an admin.
+
+---
+
+### 60. Update Clinic Settings (`PUT /settings`)
+- **Description**: Updates clinic configuration and scheduling constraints. Cached for at most 60 seconds; cache is invalidated immediately on update. Records an audit log entry.
+- **Auth**: `Authorization: Bearer <accessToken>` (Admin only)
+- **Request Body**:
+  ```json
+  {
+    "clinicName": "MedConsults Specialty Clinic",
+    "cancellationWindowHours": 2,
+    "maxBookingDaysAhead": 30
+  }
+  ```
+- **Responses**:
+  - `200 OK`: Updated settings document.
+  - `400 Bad Request` (`VALIDATION_ERROR`): Out-of-bounds values (`cancellationWindowHours` must be 0-48, `maxBookingDaysAhead` must be 1-90).
+  - `401 Unauthorized` (`UNAUTHORIZED`): Missing or invalid token.
+  - `403 Forbidden` (`FORBIDDEN`): User is not an admin.
+
+---
+
+## Notes Module Endpoints (`/api/v1/notes`)
+
+### 61. Create Consultation Note (`POST /notes`)
+- **Description**: Creates a clinical, shared, or internal consultation note. Doctors may author notes only for patients they have an appointment with. Staff and admin may create only internal notes.
+- **Auth**: `Authorization: Bearer <accessToken>` (Doctor, Staff, Admin)
+- **Request Body**:
+  ```json
+  {
+    "patientId": "673b22e18d6a36bc6ad50101",
+    "appointmentId": "673b22e18d6a36bc6ad50201",
+    "body": "Patient reports mild chest discomfort on exertion. ECG normal.",
+    "visibility": "clinical",
+    "isDraft": true,
+    "amends": "673b22e18d6a36bc6ad50301"
+  }
+  ```
+- **Responses**:
+  - `201 Created`: Created note document.
+  - `400 Bad Request` (`VALIDATION_ERROR`): Missing patientId or body length > 5000 characters.
+  - `403 Forbidden` (`FORBIDDEN`): Doctor has no appointment with patient, or staff/admin attempted clinical/shared note.
+
+---
+
+### 62. List Notes for Patient (`GET /notes`)
+- **Description**: Role-scoped list of notes for a given patient. Clinical notes are visible strictly to the author doctor. Shared notes are visible to the author and patient (when finalised). Internal notes are visible to treating doctors, staff, and admin.
+- **Auth**: `Authorization: Bearer <accessToken>` (Authenticated)
+- **Query Parameters**:
+  - `patientId`: Patient ID (required)
+  - `page`: Page number (default: 1)
+  - `limit`: Items per page (default: 20)
+- **Responses**:
+  - `200 OK`: Paginated list of notes visible to caller.
+
+---
+
+### 63. Get Own Shared Notes (`GET /notes/mine`)
+- **Description**: Patient shortcut to fetch their own shared finalised consultation notes.
+- **Auth**: `Authorization: Bearer <accessToken>` (Patient only)
+- **Responses**:
+  - `200 OK`: Paginated list of shared notes.
+
+---
+
+### 64. Get Note Details (`GET /notes/:id`)
+- **Description**: Retrieves single note document if caller satisfies visibility rules. Returns 404 if caller is forbidden from seeing the note.
+- **Auth**: `Authorization: Bearer <accessToken>` (Authenticated)
+- **Responses**:
+  - `200 OK`: Note document.
+  - `404 Not Found` (`NOT_FOUND`): Note does not exist or caller not permitted to view it.
+
+---
+
+### 65. Update Draft Note (`PATCH /notes/:id`)
+- **Description**: Updates note text. Permitted only for the author doctor/staff while `isDraft` is true. Finalised notes cannot be updated.
+- **Auth**: `Authorization: Bearer <accessToken>` (Author only)
+- **Request Body**:
+  ```json
+  {
+    "body": "Updated consultation observation and prescription."
+  }
+  ```
+- **Responses**:
+  - `200 OK`: Updated note document.
+  - `400 Bad Request` (`INVALID_REQUEST`): Note is already finalised.
+  - `404 Not Found` (`NOT_FOUND`): Note does not exist or caller is not author.
+
+---
+
+### 66. Finalise Consultation Note (`POST /notes/:id/finalise`)
+- **Description**: Locks note permanently (`isDraft: false`, sets `finalisedAt`). Finalised notes cannot be edited or deleted. Writes an activity entry on patient.
+- **Auth**: `Authorization: Bearer <accessToken>` (Author only)
+- **Responses**:
+  - `200 OK`: Finalised note document.
+  - `400 Bad Request` (`INVALID_REQUEST`): Note is already finalised.
+  - `404 Not Found` (`NOT_FOUND`): Note not found or not author.
+
+---
+
+### 67. Delete Draft Note (`DELETE /notes/:id`)
+- **Description**: Soft deletes draft note. Permitted only for author on unfinalised drafts.
+- **Auth**: `Authorization: Bearer <accessToken>` (Author only)
+- **Responses**:
+  - `200 OK`: Deletion confirmation.
+  - `400 Bad Request` (`INVALID_REQUEST`): Finalised note cannot be deleted.
+
+---
+
+## Tasks Module Endpoints (`/api/v1/tasks`)
+
+### 68. Create Task (`POST /tasks`)
+- **Description**: Creates a follow-up or administrative task. Doctors may only assign tasks to themselves for their own patients. Staff and admin may assign to any doctor, staff, or admin.
+- **Auth**: `Authorization: Bearer <accessToken>` (Doctor, Staff, Admin)
+- **Request Body**:
+  ```json
+  {
+    "title": "Call patient to confirm MRI appointment",
+    "description": "Ensure patient is informed of fasting instructions.",
+    "patientId": "673b22e18d6a36bc6ad50101",
+    "assignedTo": "673b22e18d6a36bc6ad50005",
+    "dueDate": "2026-11-25T10:00:00.000Z",
+    "priority": "high"
+  }
+  ```
+- **Responses**:
+  - `201 Created`: Created task document.
+  - `400 Bad Request` (`VALIDATION_ERROR`): Neither patientId nor leadId provided, or invalid assignee.
+  - `403 Forbidden` (`FORBIDDEN`): Doctor assigning to someone else or non-patient.
+
+---
+
+### 69. List Tasks (`GET /tasks`)
+- **Description**: List tasks categorized by tab (`today`, `upcoming`, `overdue`, `completed`) computed around Asia/Kolkata midnight. Filters by `assignedTo` (default: caller), `priority`, `patientId`, `leadId`.
+- **Auth**: `Authorization: Bearer <accessToken>` (Doctor, Staff, Admin)
+- **Query Parameters**:
+  - `tab`: `today` | `upcoming` | `overdue` | `completed`
+  - `assignedTo`: User ID
+  - `priority`: `high` | `medium` | `low`
+  - `page`: Page number (default: 1)
+  - `limit`: Items per page (default: 20)
+- **Responses**:
+  - `200 OK`: Paginated list of tasks.
+
+---
+
+### 70. Get Task Details (`GET /tasks/:id`)
+- **Description**: Retrieves single task details.
+- **Auth**: `Authorization: Bearer <accessToken>` (Doctor, Staff, Admin)
+- **Responses**:
+  - `200 OK`: Task document.
+  - `404 Not Found` (`NOT_FOUND`): Task not found or forbidden.
+
+---
+
+### 71. Update Task (`PATCH /tasks/:id`)
+- **Description**: Updates task attributes. Permitted for assignee, creator, staff, or admin.
+- **Auth**: `Authorization: Bearer <accessToken>` (Assignee, Creator, Staff, Admin)
+- **Request Body**:
+  ```json
+  {
+    "priority": "medium",
+    "description": "Updated follow-up instructions."
+  }
+  ```
+- **Responses**:
+  - `200 OK`: Updated task document.
+
+---
+
+### 72. Complete Task (`POST /tasks/:id/complete`)
+- **Description**: Marks task status as completed (`completedAt: Date`) and logs activity on patient or lead.
+- **Auth**: `Authorization: Bearer <accessToken>` (Assignee, Creator, Staff, Admin)
+- **Responses**:
+  - `200 OK`: Completed task document.
+
+---
+
+### 73. Reopen Task (`POST /tasks/:id/reopen`)
+- **Description**: Reopens a completed task and logs activity on patient or lead.
+- **Auth**: `Authorization: Bearer <accessToken>` (Assignee, Creator, Staff, Admin)
+- **Responses**:
+  - `200 OK`: Reopened task document.
+
+---
+
+### 74. Delete Task (`DELETE /tasks/:id`)
+- **Description**: Soft deletes task (`isDeleted: true`).
+- **Auth**: `Authorization: Bearer <accessToken>` (Assignee, Creator, Staff, Admin)
+- **Responses**:
+  - `200 OK`: Deletion confirmation.
+
+---
+
+## Notifications Module Endpoints (`/api/v1/notifications`)
+
+### 75. List Notifications (`GET /notifications`)
+- **Description**: Retrieves authenticated user notifications sorted by creation date descending. Returns unreadCount.
+- **Auth**: `Authorization: Bearer <accessToken>` (Authenticated)
+- **Query Parameters**:
+  - `read`: `true` | `false`
+  - `type`: Notification type
+  - `page`: Page number (default: 1)
+  - `limit`: Items per page (default: 20)
+- **Responses**:
+  - `200 OK`:
+    ```json
+    {
+      "success": true,
+      "data": {
+        "notifications": [],
+        "unreadCount": 3,
+        "pagination": { "total": 3, "page": 1, "limit": 20, "totalPages": 1 }
+      }
+    }
+    ```
+
+---
+
+### 76. Mark Notification as Read (`PATCH /notifications/:id/read`)
+- **Description**: Marks single notification as read for authenticated user.
+- **Auth**: `Authorization: Bearer <accessToken>` (Authenticated)
+- **Responses**:
+  - `200 OK`: Updated notification document.
+  - `404 Not Found` (`NOT_FOUND`): Notification does not belong to caller.
+
+---
+
+### 77. Mark All Notifications as Read (`POST /notifications/read-all`)
+- **Description**: Bulk marks all unread notifications for authenticated user as read.
+- **Auth**: `Authorization: Bearer <accessToken>` (Authenticated)
+- **Responses**:
+  - `200 OK`: Update count.
+
+---
+
+### 78. Delete Notification (`DELETE /notifications/:id`)
+- **Description**: Permanently deletes single notification belonging to authenticated user.
+- **Auth**: `Authorization: Bearer <accessToken>` (Authenticated)
+- **Responses**:
+  - `200 OK`: Deletion confirmation.
+
+---
+
+## Reports Module Endpoints (`/api/v1/reports`)
+
+### 79. Performance Summary Report (`GET /reports/summary`)
+- **Description**: Total leads, conversion rate, total appointments, and no-show rate with comparative delta against previous period of equal length. Date range max 366 days, bucketed in Asia/Kolkata.
+- **Auth**: `Authorization: Bearer <accessToken>` (Staff, Admin)
+- **Query Parameters**:
+  - `from`: Start date `YYYY-MM-DD`
+  - `to`: End date `YYYY-MM-DD`
+- **Responses**:
+  - `200 OK`: Summary metrics and delta comparison.
+
+---
+
+### 80. Leads by Source Report (`GET /reports/leads-by-source`)
+- **Description**: Breakdown of leads by acquisition source with percentage shares.
+- **Auth**: `Authorization: Bearer <accessToken>` (Staff, Admin)
+- **Query Parameters**: `from`, `to`
+- **Responses**:
+  - `200 OK`: Distribution list with counts and percentages.
+
+---
+
+### 81. Funnel Stages Report (`GET /reports/funnel`)
+- **Description**: Count of leads at each pipeline stage (`new`, `contacted`, `consultation_booked`, `consulted`, `follow_up`, `closed`, `lost`).
+- **Auth**: `Authorization: Bearer <accessToken>` (Staff, Admin)
+- **Query Parameters**: `from`, `to`
+- **Responses**:
+  - `200 OK`: Stage count list and total.
+
+---
+
+### 82. Leads Over Time Report (`GET /reports/leads-over-time`)
+- **Description**: Lead counts bucketed by day or week in Asia/Kolkata timezone.
+- **Auth**: `Authorization: Bearer <accessToken>` (Admin only)
+- **Query Parameters**:
+  - `granularity`: `day` | `week` (default: `day`)
+  - `from`, `to`
+- **Responses**:
+  - `200 OK`: Chronological bucket counts.
+
+---
+
+### 83. Doctor Workload Report (`GET /reports/doctor-workload`)
+- **Description**: Workload metrics per doctor: total appointments, completed, cancelled, no-shows, completion rate, and fee generated.
+- **Auth**: `Authorization: Bearer <accessToken>` (Admin only)
+- **Query Parameters**: `from`, `to`
+- **Responses**:
+  - `200 OK`: Per-doctor workload array.
+
+---
+
+### 84. No-Shows Report (`GET /reports/no-shows`)
+- **Description**: Breakdown of no-shows categorized by doctor and acquisition source.
+- **Auth**: `Authorization: Bearer <accessToken>` (Admin only)
+- **Query Parameters**: `from`, `to`
+- **Responses**:
+  - `200 OK`: Breakdown by doctor and source.
+
+---
+
+### 85. Top Staff Report (`GET /reports/top-staff`)
+- **Description**: Staff performance metrics: patient registrations, appointments booked, and lead stage movements.
+- **Auth**: `Authorization: Bearer <accessToken>` (Admin only)
+- **Query Parameters**: `from`, `to`
+- **Responses**:
+  - `200 OK`: Per-staff operational counts.
+
+---
+
+### 86. Doctor Own Consultation Summary (`GET /reports/my-summary`)
+- **Description**: Doctor personal metrics: total appointments, completed, no-shows, and average consultation minutes calculated from actual start and end times.
+- **Auth**: `Authorization: Bearer <accessToken>` (Doctor only)
+- **Query Parameters**: `from`, `to`
+- **Responses**:
+  - `200 OK`: Personal metrics.
+
+---
+
+### 87. Export CSV Report (`GET /reports/export.csv`)
+- **Description**: Streams CSV report for `leads`, `appointments`, or `patients`. Neutralises CSV formula injection attacks by prepending `'` to cells beginning with `=`, `+`, `-`, `@`, `\t`, or `\r`. Records an audit log entry for every export.
+- **Auth**: `Authorization: Bearer <accessToken>` (Admin only)
+- **Query Parameters**:
+  - `type`: `leads` | `appointments` | `patients` (required)
+  - `from`, `to`
+- **Responses**:
+  - `200 OK`: `text/csv` attachment stream.
+
+---
+
+## Doctor Module Extended Endpoints (`/api/v1/doctors`)
+
+### 88. Doctor Assigned Patients List (`GET /doctors/me/patients`)
+- **Description**: Returns patients who have appointments with the authenticated doctor. Includes visitCount, lastVisitDate, nextAppointmentDate, text search (`q` on name, phone, code), and pagination. Excludes clinical notes.
+- **Auth**: `Authorization: Bearer <accessToken>` (Doctor only)
+- **Query Parameters**:
+  - `q`: Search string (optional)
+  - `page`: Page number (default: 1)
+  - `limit`: Items per page (default: 20)
+- **Responses**:
+  - `200 OK`:
+    ```json
+    {
+      "success": true,
+      "data": {
+        "patients": [
+          {
+            "_id": "673b22e18d6a36bc6ad50101",
+            "name": "Rohan Mehra",
+            "phone": "+919820011991",
+            "email": "rohan.mehra@example.com",
+            "gender": "male",
+            "patientCode": "PAT-ROHAN-01",
+            "visitCount": 2,
+            "lastVisitDate": "2026-11-17T04:30:00.000Z",
+            "nextAppointmentDate": "2026-11-25T04:30:00.000Z"
+          }
+        ],
+        "pagination": { "total": 1, "page": 1, "limit": 20, "totalPages": 1 }
+      }
+    }
+    ```
+
+

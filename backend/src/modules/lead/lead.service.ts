@@ -6,6 +6,7 @@ import { AuditLog } from '../auditLog/auditLog.model.js';
 import { type IUserDocument } from '../user/user.model.js';
 import { normalizePhone } from '../../utils/phone.js';
 import { generatePatientCode } from '../../utils/patientCode.js';
+import { notify, notifyStaffMembers } from '../../services/notification.service.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import { LEAD_STAGES } from '../../types/index.js';
 import type {
@@ -135,6 +136,7 @@ export class LeadService {
       throw new AppError(404, 'NOT_FOUND', 'Lead not found.');
     }
 
+    const previousOwnerId = lead.ownerId ? lead.ownerId.toString() : undefined;
     if (input.name !== undefined) lead.name = input.name;
     if (input.phone !== undefined) lead.phone = normalizePhone(input.phone);
     if (input.email !== undefined) lead.email = input.email;
@@ -145,6 +147,16 @@ export class LeadService {
     }
 
     await lead.save();
+
+    if (input.ownerId && input.ownerId !== previousOwnerId) {
+      notify(
+        input.ownerId,
+        'lead_assigned',
+        'Lead Assigned',
+        `Lead "${lead.name}" has been assigned to you.`,
+        `/leads/${lead._id}`
+      );
+    }
 
     await Activity.create({
       entityType: 'Lead',
@@ -336,6 +348,14 @@ export class LeadService {
         },
         at: new Date(),
       });
+
+      notifyStaffMembers(
+        'new_enquiry',
+        'Website Enquiry Received',
+        `New inquiry from existing lead ${input.name} (${normalizedPhone}).`,
+        `/leads/${existingOpenLead._id}`
+      );
+
       return genericResponse;
     }
 
@@ -366,6 +386,13 @@ export class LeadService {
       },
       at: new Date(),
     });
+
+    notifyStaffMembers(
+      'new_enquiry',
+      'New Website Enquiry',
+      `New enquiry from ${lead.name} (${lead.phone}).`,
+      `/leads/${lead._id}`
+    );
 
     return genericResponse;
   }

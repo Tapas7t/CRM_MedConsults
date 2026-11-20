@@ -17,6 +17,10 @@ import { Patient } from '../src/modules/patient/patient.model.js';
 import { Lead } from '../src/modules/lead/lead.model.js';
 import { Appointment } from '../src/modules/appointment/appointment.model.js';
 import { Counter } from '../src/modules/appointment/counter.model.js';
+import { Settings } from '../src/modules/settings/settings.model.js';
+import { Note } from '../src/modules/note/note.model.js';
+import { Task } from '../src/modules/task/task.model.js';
+import { Notification } from '../src/modules/notification/notification.model.js';
 import { hashPassword } from '../src/utils/password.js';
 import { generateRandomToken } from '../src/utils/tokenHash.js';
 import { getKolkataDateString } from '../src/utils/date.js';
@@ -112,6 +116,10 @@ export async function runSeed(options: SeedOptions = {}) {
     await Lead.deleteMany({});
     await Appointment.deleteMany({});
     await Counter.deleteMany({});
+    await Settings.deleteMany({});
+    await Note.deleteMany({});
+    await Task.deleteMany({});
+    await Notification.deleteMany({});
   }
 
   // Determine demo password
@@ -124,6 +132,20 @@ export async function runSeed(options: SeedOptions = {}) {
   }
 
   const passwordHash = await hashPassword(demoPassword);
+
+  // 0. Seed Settings (Singleton)
+  let clinicSettings = await Settings.findOne();
+  if (!clinicSettings) {
+    clinicSettings = await Settings.create({
+      clinicName: 'MedConsults Clinic',
+      address: 'Hill Road, Bandra West, Mumbai, Maharashtra 400050',
+      phone: '+919820098200',
+      email: 'contact@medconsults.example',
+      workingHours: 'Mon-Sat: 09:00 - 20:00, Sun: Closed',
+      cancellationWindowHours: 2,
+      maxBookingDaysAhead: 30,
+    });
+  }
 
   // 1. Seed Admin
   const adminEmail = 'admin@medconsults.example';
@@ -849,6 +871,141 @@ export async function runSeed(options: SeedOptions = {}) {
     }
   }
 
+  // 8. Seed Notes (Clinical, Shared, Internal)
+  const existingNotesCount = await Note.countDocuments();
+  const seedPatients = await Patient.find({ isDeleted: false });
+  if (existingNotesCount === 0 && seedPatients.length > 0) {
+    const doc1Obj = await Doctor.findOne({ specialty: 'Cardiology' });
+    if (doc1Obj) {
+      // Clinical Note (Doctor author only)
+      await Note.create({
+        patientId: seedPatients[0]._id,
+        authorId: doc1Obj.userId,
+        doctorId: doc1Obj._id,
+        body: 'Patient reports mild chest discomfort on exertion. ECG normal. Scheduled stress test.',
+        visibility: 'clinical',
+        isDraft: false,
+        finalisedAt: new Date(),
+      });
+
+      // Shared Note (Doctor and Patient)
+      await Note.create({
+        patientId: seedPatients[0]._id,
+        authorId: doc1Obj.userId,
+        doctorId: doc1Obj._id,
+        body: 'Follow low sodium diet. Continue Tab Telmisartan 40mg once daily in the morning.',
+        visibility: 'shared',
+        isDraft: false,
+        finalisedAt: new Date(),
+      });
+    }
+
+    // Internal Note (Staff author, visible to doctors, staff, admin)
+    await Note.create({
+      patientId: seedPatients[0]._id,
+      authorId: staff._id,
+      body: 'Patient preferred morning slots for all upcoming follow-up appointments.',
+      visibility: 'internal',
+      isDraft: false,
+    });
+  }
+
+  // 9. Seed Tasks across all tabs (today, upcoming, overdue, completed)
+  const existingTasksCount = await Task.countDocuments();
+  if (existingTasksCount === 0) {
+    const now = new Date();
+    // Today task
+    await Task.create({
+      title: 'Call patient to confirm MRI appointment',
+      description: 'Ensure patient is informed of fasting instructions',
+      patientId: seedPatients[0]?._id,
+      assignedTo: staff._id,
+      createdBy: admin._id,
+      dueDate: now,
+      priority: 'high',
+      status: 'open',
+    });
+
+    // Upcoming task
+    await Task.create({
+      title: 'Prepare clinical audit report for Q4',
+      description: 'Compile OPD attendance and no-show statistics',
+      assignedTo: staff._id,
+      createdBy: admin._id,
+      dueDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
+      priority: 'medium',
+      status: 'open',
+    });
+
+    // Overdue task
+    await Task.create({
+      title: 'Follow up on pending pathology reports',
+      description: 'Check with Metropolis Lab regarding blood culture results',
+      patientId: seedPatients[1]?._id || seedPatients[0]?._id,
+      assignedTo: staff._id,
+      createdBy: staff._id,
+      dueDate: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+      priority: 'high',
+      status: 'open',
+    });
+
+    // Completed task
+    await Task.create({
+      title: 'Restock ECG paper and electrodes in Room 101',
+      assignedTo: staff._id,
+      createdBy: admin._id,
+      dueDate: new Date(Date.now() - 24 * 60 * 60 * 1000),
+      priority: 'low',
+      status: 'completed',
+      completedAt: now,
+    });
+  }
+
+  // 10. Seed Notifications
+  const existingNotificationsCount = await Notification.countDocuments();
+  if (existingNotificationsCount === 0) {
+    const doc1Obj = await Doctor.findOne({ specialty: 'Cardiology' });
+    if (doc1Obj) {
+      await Notification.create({
+        userId: doc1Obj.userId,
+        type: 'appointment_booked',
+        title: 'New Appointment Booked',
+        message: 'A new appointment has been scheduled for tomorrow at 11:00 AM.',
+        link: '/appointments',
+        read: false,
+      });
+    }
+
+    if (seedPatients[0]?.userId) {
+      await Notification.create({
+        userId: seedPatients[0].userId,
+        type: 'appointment_booked',
+        title: 'Appointment Confirmed',
+        message: 'Your appointment with Dr. Rajesh Kulkarni has been confirmed.',
+        link: '/appointments',
+        read: true,
+      });
+    }
+
+    await Notification.create({
+      userId: staff._id,
+      type: 'public_enquiry',
+      title: 'New Website Enquiry',
+      message: 'A new patient enquiry has been submitted from the website.',
+      link: '/leads',
+      read: false,
+    });
+
+    await Notification.create({
+      userId: admin._id,
+      type: 'doctor_pending',
+      title: 'Doctor Registration Pending Review',
+      message: 'Dr. Anand Dighe has registered and requires profile review.',
+      link: '/doctors',
+      read: false,
+    });
+  }
+
   if (!options.silent) {
     console.log('\n--- Seed Execution Completed Successfully ---');
     console.log('Seeded Accounts:');
@@ -858,6 +1015,10 @@ export async function runSeed(options: SeedOptions = {}) {
     console.log(`  Patients:     12 total (1 verified, 1 unverified, 10 CRM walk-in/referrals)`);
     console.log(`  Leads:        7 leads across all pipeline stages`);
     console.log(`  Appointments: Today queues for 2 doctors, past completed, upcoming, cancelled, no-show`);
+    console.log(`  Settings:     1 singleton clinic configuration`);
+    console.log(`  Notes:        Clinical, shared, and internal notes`);
+    console.log(`  Tasks:        Tasks in today, upcoming, overdue, and completed tabs`);
+    console.log(`  Notifications:Notifications for admin, staff, doctor, and patient`);
 
     if (isGeneratedPassword) {
       console.log('\n======================================================');

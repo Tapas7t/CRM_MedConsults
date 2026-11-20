@@ -7,6 +7,8 @@ import { Activity } from '../activity/activity.model.js';
 import { AuditLog } from '../auditLog/auditLog.model.js';
 import { type IUserDocument } from '../user/user.model.js';
 import { doctorService } from '../doctor/doctor.service.js';
+import { settingsService } from '../settings/settings.service.js';
+import { notify } from '../../services/notification.service.js';
 import { emailService } from '../../services/email.service.js';
 import { generateAppointmentCode } from '../../utils/appointmentCode.js';
 import { generatePatientCode } from '../../utils/patientCode.js';
@@ -88,11 +90,17 @@ export class AppointmentService {
 
     const queueDate = getKolkataDateString(startTime);
 
-    // Verify slot is within 30 days
+    // Verify slot is within configured maxBookingDaysAhead
+    const settings = await settingsService.getCachedClinicSettings();
+    const maxDaysAhead = settings.maxBookingDaysAhead;
     const todayKolkataMidnight = new Date(`${getKolkataDateString()}T00:00:00+05:30`);
-    const maxDate = new Date(todayKolkataMidnight.getTime() + 30 * 24 * 60 * 60 * 1000);
+    const maxDate = new Date(todayKolkataMidnight.getTime() + maxDaysAhead * 24 * 60 * 60 * 1000);
     if (startTime > maxDate) {
-      throw new AppError(400, 'INVALID_REQUEST', 'Cannot book appointments more than 30 days in advance.');
+      throw new AppError(
+        400,
+        'INVALID_REQUEST',
+        `Cannot book appointments more than ${maxDaysAhead} days in advance.`
+      );
     }
 
     // Reuse slot computation from DoctorService
@@ -193,6 +201,26 @@ export class AppointmentService {
         appointmentCode,
         clinicRoom: doctor.clinicRoom || 'Room 101',
       });
+    }
+
+    if (patientObj.userId) {
+      notify(
+        patientObj.userId,
+        'appointment_booked',
+        'Appointment Confirmed',
+        `Your appointment with ${doctorName} has been confirmed for ${queueDate}.`,
+        `/appointments/${appointment._id}`
+      );
+    }
+    const docUserId = (doctor.userId as any)?._id || doctor.userId;
+    if (docUserId) {
+      notify(
+        docUserId,
+        'appointment_booked',
+        'New Appointment Booked',
+        `New appointment booked by ${patientObj.name} for ${queueDate}.`,
+        `/appointments/${appointment._id}`
+      );
     }
 
     // Write Activity entry
@@ -354,11 +382,13 @@ export class AppointmentService {
         throw new AppError(404, 'NOT_FOUND', 'Appointment not found.');
       }
 
-      if (new Date(appointment.start).getTime() - Date.now() < CANCELLATION_MIN_HOURS_AHEAD * 60 * 60 * 1000) {
+      const settings = await settingsService.getCachedClinicSettings();
+      const cancelWindow = settings.cancellationWindowHours;
+      if (new Date(appointment.start).getTime() - Date.now() < cancelWindow * 60 * 60 * 1000) {
         throw new AppError(
           400,
           'INVALID_REQUEST',
-          `Appointments cannot be rescheduled less than ${CANCELLATION_MIN_HOURS_AHEAD} hours before the scheduled time.`
+          `Appointments cannot be rescheduled less than ${cancelWindow} hours before the scheduled time.`
         );
       }
     } else if (actor.role === 'doctor') {
@@ -444,6 +474,27 @@ export class AppointmentService {
       at: new Date(),
     });
 
+    const patientRecord = await Patient.findById(appointment.patientId);
+    if (patientRecord?.userId) {
+      notify(
+        patientRecord.userId,
+        'appointment_rescheduled',
+        'Appointment Rescheduled',
+        `Your appointment has been rescheduled to ${newQueueDate}.`,
+        `/appointments/${appointment._id}`
+      );
+    }
+    const docUserId = (doctor.userId as any)?._id || doctor.userId;
+    if (docUserId) {
+      notify(
+        docUserId,
+        'appointment_rescheduled',
+        'Appointment Rescheduled',
+        `Appointment with ${patientRecord?.name || 'Patient'} rescheduled to ${newQueueDate}.`,
+        `/appointments/${appointment._id}`
+      );
+    }
+
     return serializeAppointment(appointment, actor.role);
   }
 
@@ -462,11 +513,13 @@ export class AppointmentService {
         throw new AppError(404, 'NOT_FOUND', 'Appointment not found.');
       }
 
-      if (new Date(appointment.start).getTime() - Date.now() < CANCELLATION_MIN_HOURS_AHEAD * 60 * 60 * 1000) {
+      const settings = await settingsService.getCachedClinicSettings();
+      const cancelWindow = settings.cancellationWindowHours;
+      if (new Date(appointment.start).getTime() - Date.now() < cancelWindow * 60 * 60 * 1000) {
         throw new AppError(
           400,
           'INVALID_REQUEST',
-          `Appointments cannot be cancelled less than ${CANCELLATION_MIN_HOURS_AHEAD} hours before the scheduled time.`
+          `Appointments cannot be cancelled less than ${cancelWindow} hours before the scheduled time.`
         );
       }
     } else if (actor.role === 'doctor') {
@@ -504,6 +557,27 @@ export class AppointmentService {
         meta: { reason: input.reason },
         at: new Date(),
       });
+    }
+
+    const patientRecord = await Patient.findById(appointment.patientId);
+    const docRecord = await Doctor.findById(appointment.doctorId);
+    if (patientRecord?.userId) {
+      notify(
+        patientRecord.userId,
+        'appointment_cancelled',
+        'Appointment Cancelled',
+        'Your appointment has been cancelled.',
+        `/appointments/${appointment._id}`
+      );
+    }
+    if (docRecord?.userId) {
+      notify(
+        docRecord.userId,
+        'appointment_cancelled',
+        'Appointment Cancelled',
+        `Appointment on ${appointment.queueDate} was cancelled.`,
+        `/appointments/${appointment._id}`
+      );
     }
 
     return {

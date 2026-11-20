@@ -17,6 +17,11 @@ import { auditLogRouter } from './modules/auditLog/auditLog.routes.js';
 import { leadRouter, publicEnquiryRouter } from './modules/lead/lead.routes.js';
 import { appointmentRouter } from './modules/appointment/appointment.routes.js';
 import { queueRouter } from './modules/queue/queue.routes.js';
+import { settingsRoutes } from './modules/settings/settings.routes.js';
+import { noteRouter } from './modules/note/note.routes.js';
+import { taskRouter } from './modules/task/task.routes.js';
+import { notificationRouter } from './modules/notification/notification.routes.js';
+import { reportsRouter } from './modules/reports/reports.routes.js';
 
 export const app = express();
 
@@ -117,6 +122,11 @@ app.use('/api/v1/leads', leadRouter);
 app.use('/api/v1/public/enquiries', publicEnquiryRouter);
 app.use('/api/v1/appointments', appointmentRouter);
 app.use('/api/v1/queue', queueRouter);
+app.use('/api/v1/settings', settingsRoutes);
+app.use('/api/v1/notes', noteRouter);
+app.use('/api/v1/tasks', taskRouter);
+app.use('/api/v1/notifications', notificationRouter);
+app.use('/api/v1/reports', reportsRouter);
 
 // Test route for roleGuard verification during tests
 if (process.env.NODE_ENV === 'test') {

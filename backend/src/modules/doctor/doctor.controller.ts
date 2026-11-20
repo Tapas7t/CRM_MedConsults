@@ -51,6 +51,18 @@ export class DoctorController {
     }
   }
 
+  async getDoctorPatients(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await doctorService.getDoctorPatients(req.user!, req.query as any);
+      res.status(200).json({
+        success: true,
+        data: result,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
   async updateDoctorMe(req: Request, res: Response, next: NextFunction) {
     try {
       const result = await doctorService.updateDoctorMe(req.user!, req.body);

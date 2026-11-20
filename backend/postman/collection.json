@@ -25,8 +25,15 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/auth/register",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "auth", "register"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ]
             },
             "description": "Registers a new patient, creates linked patient record with unique code, and dispatches verification email."
           }
@@ -47,8 +54,15 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/auth/register-doctor",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "auth", "register-doctor"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register-doctor"
+              ]
             },
             "description": "Registers a doctor with pending approval status."
           }
@@ -69,8 +83,15 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/auth/verify-email",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "auth", "verify-email"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "verify-email"
+              ]
             },
             "description": "Consumes single-use verification token to mark user emailVerified = true."
           }
@@ -91,8 +112,15 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/auth/resend-verification",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "auth", "resend-verification"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "resend-verification"
+              ]
             },
             "description": "Resends verification email, enforcing 60s per-user cooldown."
           }
@@ -131,8 +159,15 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/auth/login",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "auth", "login"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
             },
             "description": "Authenticates user, sets HttpOnly refresh token cookie, returns access JWT."
           }
@@ -158,8 +193,15 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/auth/refresh",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "auth", "refresh"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "refresh"
+              ]
             },
             "description": "Rotates refresh token and issues a new access token."
           }
@@ -171,8 +213,15 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/auth/logout",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "auth", "logout"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout"
+              ]
             },
             "description": "Clears session refresh token cookie and invalidates session hash in database."
           }
@@ -193,8 +242,15 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/auth/forgot-password",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "auth", "forgot-password"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "forgot-password"
+              ]
             },
             "description": "Dispatches password reset email if account exists. Generic 200 response."
           }
@@ -215,8 +271,15 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/auth/reset-password",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "auth", "reset-password"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "reset-password"
+              ]
             },
             "description": "Consumes reset token, updates password, and revokes all active sessions."
           }
@@ -243,8 +306,15 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/users/me",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "users", "me"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "me"
+              ]
             },
             "description": "Retrieves the authenticated user's own profile."
           }
@@ -275,8 +345,15 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/users/me",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "users", "me"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "me"
+              ]
             },
             "description": "Updates the logged-in user's own name and phone number."
           }
@@ -298,14 +375,35 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/users?role=&status=&q=&page=1&limit=20",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "users"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users"
+              ],
               "query": [
-                { "key": "role", "value": "" },
-                { "key": "status", "value": "" },
-                { "key": "q", "value": "" },
-                { "key": "page", "value": "1" },
-                { "key": "limit", "value": "20" }
+                {
+                  "key": "role",
+                  "value": ""
+                },
+                {
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
               ]
             },
             "description": "Admin endpoint to search and paginate all users in the clinic."
@@ -337,8 +435,14 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/users",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "users"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users"
+              ]
             },
             "description": "Creates staff or admin user, creates a password reset token, and dispatches invitation email."
           }
@@ -369,8 +473,15 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/users/{{userId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "users", "{{userId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "{{userId}}"
+              ]
             },
             "description": "Updates user details. Administrators cannot demote themselves."
           }
@@ -392,8 +503,16 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/users/{{userId}}/block",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "users", "{{userId}}", "block"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "{{userId}}",
+                "block"
+              ]
             },
             "description": "Blocks user and revokes all active sessions. Admin cannot block themselves."
           }
@@ -415,8 +534,16 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/users/{{userId}}/unblock",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "users", "{{userId}}", "unblock"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "{{userId}}",
+                "unblock"
+              ]
             },
             "description": "Unblocks a user account, restoring access."
           }
@@ -433,12 +560,27 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/doctors?specialty=&q=&availableToday=",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "doctors"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "doctors"
+              ],
               "query": [
-                { "key": "specialty", "value": "" },
-                { "key": "q", "value": "" },
-                { "key": "availableToday", "value": "" }
+                {
+                  "key": "specialty",
+                  "value": ""
+                },
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "availableToday",
+                  "value": ""
+                }
               ]
             },
             "description": "Public directory of approved doctors with live online status. Never exposes email or phone."
@@ -451,8 +593,15 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/doctors/{{doctorId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "doctors", "{{doctorId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "doctors",
+                "{{doctorId}}"
+              ]
             },
             "description": "Public profile details of a single approved doctor."
           }
@@ -464,10 +613,21 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/doctors/{{doctorId}}/slots?date=2026-11-20",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "doctors", "{{doctorId}}", "slots"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "doctors",
+                "{{doctorId}}",
+                "slots"
+              ],
               "query": [
-                { "key": "date", "value": "2026-11-20" }
+                {
+                  "key": "date",
+                  "value": "2026-11-20"
+                }
               ]
             },
             "description": "Computes free appointment slots in Asia/Kolkata timezone, excluding booked and blocked times."
@@ -490,8 +650,15 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/doctors/me",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "doctors", "me"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "doctors",
+                "me"
+              ]
             },
             "description": "Doctor retrieves own profile and schedule settings."
           }
@@ -522,8 +689,15 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/doctors/me",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "doctors", "me"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "doctors",
+                "me"
+              ]
             },
             "description": "Doctor updates bio, fee, qualifications, and room."
           }
@@ -554,8 +728,16 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/doctors/me/availability",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "doctors", "me", "availability"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "doctors",
+                "me",
+                "availability"
+              ]
             },
             "description": "Doctor updates weekly availability schedule and slot durations."
           }
@@ -586,8 +768,16 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/doctors/me/online",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "doctors", "me", "online"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "doctors",
+                "me",
+                "online"
+              ]
             },
             "description": "Doctor toggles active clinic presence."
           }
@@ -609,8 +799,16 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/doctors/me/heartbeat",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "doctors", "me", "heartbeat"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "doctors",
+                "me",
+                "heartbeat"
+              ]
             },
             "description": "Doctor client updates lastSeenAt timestamp."
           }
@@ -632,14 +830,37 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/doctors/admin/list?approvalStatus=&specialty=&q=&page=1&limit=20",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "doctors", "admin", "list"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "doctors",
+                "admin",
+                "list"
+              ],
               "query": [
-                { "key": "approvalStatus", "value": "" },
-                { "key": "specialty", "value": "" },
-                { "key": "q", "value": "" },
-                { "key": "page", "value": "1" },
-                { "key": "limit", "value": "20" }
+                {
+                  "key": "approvalStatus",
+                  "value": ""
+                },
+                {
+                  "key": "specialty",
+                  "value": ""
+                },
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
               ]
             },
             "description": "Admin endpoint to view all doctors across all approval statuses with linked user info."
@@ -662,8 +883,16 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/doctors/admin/pending",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "doctors", "admin", "pending"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "doctors",
+                "admin",
+                "pending"
+              ]
             },
             "description": "Admin retrieves list of doctors awaiting approval."
           }
@@ -685,8 +914,16 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/doctors/{{doctorId}}/approve",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "doctors", "{{doctorId}}", "approve"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "doctors",
+                "{{doctorId}}",
+                "approve"
+              ]
             },
             "description": "Approves doctor profile and activates doctor's user account."
           }
@@ -708,10 +945,64 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/doctors/{{doctorId}}/block",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "doctors", "{{doctorId}}", "block"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "doctors",
+                "{{doctorId}}",
+                "block"
+              ]
             },
             "description": "Blocks doctor and linked user account, revoking active sessions."
+          }
+        },
+        {
+          "name": "Get Doctor Assigned Patients",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/doctors/me/patients?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "doctors",
+                "me",
+                "patients"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "List patients who have appointments with this doctor, with visitCount, lastVisitDate, nextAppointmentDate. Excludes clinical notes."
           }
         }
       ]
@@ -736,8 +1027,15 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/patients/me",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "patients", "me"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patients",
+                "me"
+              ]
             },
             "description": "Retrieves the authenticated patient's own CRM record."
           }
@@ -759,14 +1057,35 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/patients?q=&status=&source=&page=1&limit=20",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "patients"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patients"
+              ],
               "query": [
-                { "key": "q", "value": "" },
-                { "key": "status", "value": "" },
-                { "key": "source", "value": "" },
-                { "key": "page", "value": "1" },
-                { "key": "limit", "value": "20" }
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "key": "source",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
               ]
             },
             "description": "Staff/Admin searches and lists patient CRM records."
@@ -798,8 +1117,14 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/patients",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "patients"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patients"
+              ]
             },
             "description": "Creates a CRM patient record without credentials, assigning unique patientCode."
           }
@@ -821,8 +1146,15 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/patients/{{patientId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "patients", "{{patientId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patients",
+                "{{patientId}}"
+              ]
             },
             "description": "Retrieves patient details. Allowed for Staff, Admin, and treating Doctors with an appointment."
           }
@@ -844,8 +1176,16 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/patients/{{patientId}}/timeline",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "patients", "{{patientId}}", "timeline"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patients",
+                "{{patientId}}",
+                "timeline"
+              ]
             },
             "description": "Retrieves interaction timeline for a patient."
           }
@@ -876,8 +1216,15 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/patients/{{patientId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "patients", "{{patientId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patients",
+                "{{patientId}}"
+              ]
             },
             "description": "Updates contact and CRM details of a patient."
           }
@@ -899,8 +1246,15 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/patients/{{patientId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "patients", "{{patientId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patients",
+                "{{patientId}}"
+              ]
             },
             "description": "Soft deletes patient record. Restricted to administrators."
           }
@@ -927,15 +1281,39 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/audit-logs?action=&entityType=&from=&to=&page=1&limit=20",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "audit-logs"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "audit-logs"
+              ],
               "query": [
-                { "key": "action", "value": "" },
-                { "key": "entityType", "value": "" },
-                { "key": "from", "value": "" },
-                { "key": "to", "value": "" },
-                { "key": "page", "value": "1" },
-                { "key": "limit", "value": "20" }
+                {
+                  "key": "action",
+                  "value": ""
+                },
+                {
+                  "key": "entityType",
+                  "value": ""
+                },
+                {
+                  "key": "from",
+                  "value": ""
+                },
+                {
+                  "key": "to",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
               ]
             },
             "description": "Admin endpoint to inspect security and administrative audit log trail."
@@ -962,8 +1340,15 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/public/enquiries",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "public", "enquiries"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "public",
+                "enquiries"
+              ]
             },
             "description": "Public website enquiry endpoint with rate limiting (5/hr/IP) and honeypot spam protection."
           }
@@ -990,17 +1375,47 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/leads?stage=&source=&ownerId=&q=&from=&to=&page=1&limit=20",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "leads"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "leads"
+              ],
               "query": [
-                { "key": "stage", "value": "" },
-                { "key": "source", "value": "" },
-                { "key": "ownerId", "value": "" },
-                { "key": "q", "value": "" },
-                { "key": "from", "value": "" },
-                { "key": "to", "value": "" },
-                { "key": "page", "value": "1" },
-                { "key": "limit", "value": "20" }
+                {
+                  "key": "stage",
+                  "value": ""
+                },
+                {
+                  "key": "source",
+                  "value": ""
+                },
+                {
+                  "key": "ownerId",
+                  "value": ""
+                },
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "from",
+                  "value": ""
+                },
+                {
+                  "key": "to",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
               ]
             },
             "description": "Retrieves paginated leads list with stage, source, owner, date range, and text search filtering."
@@ -1023,8 +1438,15 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/leads/board",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "leads", "board"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "leads",
+                "board"
+              ]
             },
             "description": "Returns Kanban board grouped by stage with count per stage and the newest 20 cards per column."
           }
@@ -1055,8 +1477,14 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/leads",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "leads"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "leads"
+              ]
             },
             "description": "Creates a new CRM sales lead. Normalizes Indian phone numbers automatically."
           }
@@ -1078,8 +1506,15 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/leads/{{leadId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "leads", "{{leadId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "leads",
+                "{{leadId}}"
+              ]
             },
             "description": "Fetches single lead details with assigned owner and patient links."
           }
@@ -1110,8 +1545,15 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/leads/{{leadId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "leads", "{{leadId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "leads",
+                "{{leadId}}"
+              ]
             },
             "description": "Updates lead contact info, interest, source, or assigned owner."
           }
@@ -1142,8 +1584,16 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/leads/{{leadId}}/stage",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "leads", "{{leadId}}", "stage"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "leads",
+                "{{leadId}}",
+                "stage"
+              ]
             },
             "description": "Moves lead across stages. Moving to 'lost' requires 'lostReason'. Records activity."
           }
@@ -1165,8 +1615,16 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/leads/{{leadId}}/convert",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "leads", "{{leadId}}", "convert"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "leads",
+                "{{leadId}}",
+                "convert"
+              ]
             },
             "description": "Converts lead into Patient CRM record, linking by phone/email or creating new patient. Converting twice returns 409."
           }
@@ -1188,8 +1646,15 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/leads/{{leadId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "leads", "{{leadId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "leads",
+                "{{leadId}}"
+              ]
             },
             "description": "Soft deletes lead record. Restricted to administrators."
           }
@@ -1225,8 +1690,14 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/appointments",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "appointments"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "appointments"
+              ]
             },
             "description": "Books an appointment slot. Requires verified email for patients. Issues token number and appointmentCode."
           }
@@ -1248,17 +1719,47 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/appointments?date=&from=&to=&doctorId=&patientId=&status=&page=1&limit=20",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "appointments"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "appointments"
+              ],
               "query": [
-                { "key": "date", "value": "" },
-                { "key": "from", "value": "" },
-                { "key": "to", "value": "" },
-                { "key": "doctorId", "value": "" },
-                { "key": "patientId", "value": "" },
-                { "key": "status", "value": "" },
-                { "key": "page", "value": "1" },
-                { "key": "limit", "value": "20" }
+                {
+                  "key": "date",
+                  "value": ""
+                },
+                {
+                  "key": "from",
+                  "value": ""
+                },
+                {
+                  "key": "to",
+                  "value": ""
+                },
+                {
+                  "key": "doctorId",
+                  "value": ""
+                },
+                {
+                  "key": "patientId",
+                  "value": ""
+                },
+                {
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
               ]
             },
             "description": "Role-scoped listing of appointments. Staff receives reception view; admin responses omit reason."
@@ -1281,10 +1782,20 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/appointments/summary?date=2026-11-20",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "appointments", "summary"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "appointments",
+                "summary"
+              ],
               "query": [
-                { "key": "date", "value": "2026-11-20" }
+                {
+                  "key": "date",
+                  "value": "2026-11-20"
+                }
               ]
             },
             "description": "Counts appointments per status for a specific date in Asia/Kolkata timezone."
@@ -1316,8 +1827,15 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/appointments/walk-in",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "appointments", "walk-in"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "appointments",
+                "walk-in"
+              ]
             },
             "description": "Registers a walk-in patient at clinic reception. Issues next queue token without consuming calendar slots."
           }
@@ -1339,8 +1857,15 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/appointments/{{appointmentId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "appointments", "{{appointmentId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "appointments",
+                "{{appointmentId}}"
+              ]
             },
             "description": "Returns full appointment details. Enforces ownership (404 for unauthorized users). Reason is omitted for admin."
           }
@@ -1371,8 +1896,16 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/appointments/{{appointmentId}}/reschedule",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "appointments", "{{appointmentId}}", "reschedule"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "appointments",
+                "{{appointmentId}}",
+                "reschedule"
+              ]
             },
             "description": "Reschedules an appointment to a new slot. Patients must reschedule > 2 hours ahead. Issues new token."
           }
@@ -1403,8 +1936,16 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/appointments/{{appointmentId}}/cancel",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "appointments", "{{appointmentId}}", "cancel"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "appointments",
+                "{{appointmentId}}",
+                "cancel"
+              ]
             },
             "description": "Cancels an appointment and frees slot. Patients must cancel > 2 hours ahead."
           }
@@ -1426,8 +1967,16 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/appointments/{{appointmentId}}/check-in",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "appointments", "{{appointmentId}}", "check-in"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "appointments",
+                "{{appointmentId}}",
+                "check-in"
+              ]
             },
             "description": "Staff/Admin check-in on the scheduled appointment date."
           }
@@ -1449,8 +1998,16 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/appointments/{{appointmentId}}/start",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "appointments", "{{appointmentId}}", "start"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "appointments",
+                "{{appointmentId}}",
+                "start"
+              ]
             },
             "description": "Doctor or Admin starts consultation. Enforces only one active in_consultation per doctor at a time (409)."
           }
@@ -1472,8 +2029,16 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/appointments/{{appointmentId}}/complete",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "appointments", "{{appointmentId}}", "complete"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "appointments",
+                "{{appointmentId}}",
+                "complete"
+              ]
             },
             "description": "Treating doctor completes consultation and closes OPD session."
           }
@@ -1495,8 +2060,16 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/appointments/{{appointmentId}}/no-show",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "appointments", "{{appointmentId}}", "no-show"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "appointments",
+                "{{appointmentId}}",
+                "no-show"
+              ]
             },
             "description": "Marks appointment as no-show after scheduled start time."
           }
@@ -1523,13 +2096,1141 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/queue/today?doctorId={{doctorId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "queue", "today"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "queue",
+                "today"
+              ],
               "query": [
-                { "key": "doctorId", "value": "{{doctorId}}" }
+                {
+                  "key": "doctorId",
+                  "value": "{{doctorId}}"
+                }
               ]
             },
             "description": "Live queue for today ordered by in_consultation, checked_in tokens, booked, and finished, with wait times."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Settings",
+      "item": [
+        {
+          "name": "Get Public Settings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/settings/public",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "settings",
+                "public"
+              ]
+            },
+            "description": "Public endpoint returning clinicName, address, phone, workingHours."
+          }
+        },
+        {
+          "name": "Get Settings (Admin)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "settings"
+              ]
+            },
+            "description": "Admin endpoint returning complete clinic settings document."
+          }
+        },
+        {
+          "name": "Update Settings (Admin)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clinicName\": \"MedConsults Clinic Bandra\",\n  \"cancellationWindowHours\": 2,\n  \"maxBookingDaysAhead\": 30\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "settings"
+              ]
+            },
+            "description": "Admin endpoint to update clinic settings and scheduling constraints with audit logging."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notes",
+      "item": [
+        {
+          "name": "Create Consultation Note",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patientId}}\",\n  \"appointmentId\": \"{{appointmentId}}\",\n  \"body\": \"Patient reports mild fatigue. ECG normal. Advised lifestyle modifications.\",\n  \"visibility\": \"clinical\",\n  \"isDraft\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notes"
+              ]
+            },
+            "description": "Doctors can create clinical, shared, or internal notes for own patients. Staff/admin can create internal notes only."
+          }
+        },
+        {
+          "name": "List Notes for Patient",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notes?patientId={{patientId}}&page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notes"
+              ],
+              "query": [
+                {
+                  "key": "patientId",
+                  "value": "{{patientId}}"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Role-scoped notes list. Clinical: author doctor only. Shared: author and patient (when finalised). Internal: doctors with access, staff, admin."
+          }
+        },
+        {
+          "name": "Get Own Shared Notes (Patient)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notes/mine?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notes",
+                "mine"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Patient shortcut to fetch shared finalised consultation notes."
+          }
+        },
+        {
+          "name": "Get Note by ID",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notes/{{noteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notes",
+                "{{noteId}}"
+              ]
+            },
+            "description": "Returns note if caller has permission; returns 404 if forbidden."
+          }
+        },
+        {
+          "name": "Update Draft Note",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Updated consultation remarks.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notes/{{noteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notes",
+                "{{noteId}}"
+              ]
+            },
+            "description": "Updates note draft. Permitted only for author while isDraft is true."
+          }
+        },
+        {
+          "name": "Finalise Consultation Note",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notes/{{noteId}}/finalise",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notes",
+                "{{noteId}}",
+                "finalise"
+              ]
+            },
+            "description": "Locks note permanently. Finalised notes cannot be edited or deleted."
+          }
+        },
+        {
+          "name": "Delete Draft Note",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notes/{{noteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notes",
+                "{{noteId}}"
+              ]
+            },
+            "description": "Soft delete for author own draft notes only."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tasks",
+      "item": [
+        {
+          "name": "Create Task",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Confirm fasting instructions for MRI\",\n  \"description\": \"Patient needs to fast 6 hours prior to the procedure.\",\n  \"patientId\": \"{{patientId}}\",\n  \"assignedTo\": \"{{userId}}\",\n  \"dueDate\": \"2026-11-25T10:00:00.000Z\",\n  \"priority\": \"high\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks"
+              ]
+            },
+            "description": "Create task for staff, admin, or doctor. Doctors may only assign to themselves."
+          }
+        },
+        {
+          "name": "List Tasks (Tabs: today, upcoming, overdue, completed)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tasks?tab=today&page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks"
+              ],
+              "query": [
+                {
+                  "key": "tab",
+                  "value": "today"
+                },
+                {
+                  "key": "assignedTo",
+                  "value": "{{userId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "priority",
+                  "value": "high",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Lists tasks categorized by today, upcoming, overdue, or completed tabs around Asia/Kolkata midnight."
+          }
+        },
+        {
+          "name": "Get Task Details",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tasks/{{taskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks",
+                "{{taskId}}"
+              ]
+            },
+            "description": "Fetch task details by ID."
+          }
+        },
+        {
+          "name": "Update Task",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"priority\": \"medium\",\n  \"description\": \"Updated instructions.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tasks/{{taskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks",
+                "{{taskId}}"
+              ]
+            },
+            "description": "Update task details. Permitted for assignee, creator, staff, or admin."
+          }
+        },
+        {
+          "name": "Complete Task",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tasks/{{taskId}}/complete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks",
+                "{{taskId}}",
+                "complete"
+              ]
+            },
+            "description": "Marks task as completed and writes activity on associated patient or lead."
+          }
+        },
+        {
+          "name": "Reopen Task",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tasks/{{taskId}}/reopen",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks",
+                "{{taskId}}",
+                "reopen"
+              ]
+            },
+            "description": "Reopens task and writes activity."
+          }
+        },
+        {
+          "name": "Delete Task",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tasks/{{taskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks",
+                "{{taskId}}"
+              ]
+            },
+            "description": "Soft deletes task."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        {
+          "name": "List Notifications",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "read",
+                  "value": "false",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Returns authenticated user notifications and unreadCount."
+          }
+        },
+        {
+          "name": "Mark Notification Read",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/{{notificationId}}/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifications",
+                "{{notificationId}}",
+                "read"
+              ]
+            },
+            "description": "Marks a single notification as read."
+          }
+        },
+        {
+          "name": "Mark All Notifications Read",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/read-all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifications",
+                "read-all"
+              ]
+            },
+            "description": "Marks all notifications for authenticated user as read."
+          }
+        },
+        {
+          "name": "Delete Notification",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/{{notificationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifications",
+                "{{notificationId}}"
+              ]
+            },
+            "description": "Deletes authenticated user notification."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        {
+          "name": "Performance Summary Report",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/summary?from=2026-11-01&to=2026-11-20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "summary"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-11-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-11-20"
+                }
+              ]
+            },
+            "description": "Total leads, conversion rate, appointments, no-show rate with change versus previous period (Staff, Admin)."
+          }
+        },
+        {
+          "name": "Leads by Source",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/leads-by-source?from=2026-11-01&to=2026-11-20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "leads-by-source"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-11-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-11-20"
+                }
+              ]
+            },
+            "description": "Leads breakdown by acquisition source with percentages (Staff, Admin)."
+          }
+        },
+        {
+          "name": "Lead Funnel Stages",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/funnel?from=2026-11-01&to=2026-11-20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "funnel"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-11-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-11-20"
+                }
+              ]
+            },
+            "description": "Lead counts per pipeline stage (Staff, Admin)."
+          }
+        },
+        {
+          "name": "Leads Over Time",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/leads-over-time?granularity=day&from=2026-11-01&to=2026-11-20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "leads-over-time"
+              ],
+              "query": [
+                {
+                  "key": "granularity",
+                  "value": "day"
+                },
+                {
+                  "key": "from",
+                  "value": "2026-11-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-11-20"
+                }
+              ]
+            },
+            "description": "Leads bucketed by day or week in Asia/Kolkata timezone (Admin only)."
+          }
+        },
+        {
+          "name": "Doctor Workload",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/doctor-workload?from=2026-11-01&to=2026-11-20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "doctor-workload"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-11-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-11-20"
+                }
+              ]
+            },
+            "description": "Workload, appointments, completion rates, and fees per doctor (Admin only)."
+          }
+        },
+        {
+          "name": "No-Shows Breakdown",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/no-shows?from=2026-11-01&to=2026-11-20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "no-shows"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-11-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-11-20"
+                }
+              ]
+            },
+            "description": "No-shows categorized by doctor and source (Admin only)."
+          }
+        },
+        {
+          "name": "Top Staff Activity",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/top-staff?from=2026-11-01&to=2026-11-20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "top-staff"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-11-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-11-20"
+                }
+              ]
+            },
+            "description": "Staff member activity counts for patient registrations, bookings, and stage transitions (Admin only)."
+          }
+        },
+        {
+          "name": "Doctor Own Summary",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/my-summary?from=2026-11-01&to=2026-11-20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "my-summary"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-11-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-11-20"
+                }
+              ]
+            },
+            "description": "Doctor own metrics: total appointments, completed, no-shows, and average consultation minutes (Doctor only)."
+          }
+        },
+        {
+          "name": "Export CSV Report",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/export.csv?type=leads&from=2026-11-01&to=2026-11-20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "export.csv"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "leads"
+                },
+                {
+                  "key": "from",
+                  "value": "2026-11-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-11-20"
+                }
+              ]
+            },
+            "description": "Streams sanitized CSV for leads, appointments, or patients with formula injection protection and audit logging (Admin only)."
           }
         }
       ]

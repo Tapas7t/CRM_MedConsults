@@ -193,6 +193,7 @@ All endpoints are prefixed with `/api/v1` and return standard JSON response enve
 | | GET | `/doctors/:id` | Single approved doctor profile | Public |
 | | GET | `/doctors/:id/slots` | Live free slot calculation (Asia/Kolkata) | Public |
 | | GET | `/doctors/me` | Doctor own profile with availability | Doctor |
+| | GET | `/doctors/me/patients` | Doctor assigned patients list (visit stats, no clinical notes) | Doctor |
 | | PATCH | `/doctors/me` | Doctor update own profile and schedule | Doctor |
 | | POST | `/doctors/me/online` | Toggle doctor real-time online status | Doctor |
 | | POST | `/doctors/me/block-dates` | Block leaves or clinic closure dates | Doctor |
@@ -228,6 +229,36 @@ All endpoints are prefixed with `/api/v1` and return standard JSON response enve
 | | POST | `/appointments/:id/complete` | Complete active consultation | Doctor |
 | | POST | `/appointments/:id/no-show` | Mark no-show after scheduled start | Doctor, Staff, Admin |
 | **Queue** | GET | `/queue/today` | Today's OPD queue ordered with wait estimates | Doctor, Staff, Admin |
+| **Settings** | GET | `/settings/public` | Public clinic information (hours, contact, address) | Public |
+| | GET | `/settings` | Complete clinic configuration and scheduling limits | Admin |
+| | PUT | `/settings` | Update clinic configuration (audit logged) | Admin |
+| **Notes** | POST | `/notes` | Create note (clinical, shared, internal per role) | Doctor, Staff, Admin |
+| | GET | `/notes` | List notes for patient (visibility scoped) | Authenticated |
+| | GET | `/notes/mine` | Patient shortcut for shared consultation notes | Patient |
+| | GET | `/notes/:id` | Note details (returns 404 if forbidden) | Authenticated |
+| | PATCH | `/notes/:id` | Update draft note (author only) | Doctor, Staff, Admin |
+| | POST | `/notes/:id/finalise` | Finalise and lock note permanently | Doctor, Staff, Admin |
+| | DELETE | `/notes/:id` | Soft delete draft note (author only) | Doctor, Staff, Admin |
+| **Tasks** | POST | `/tasks` | Create task (doctors self-assign only) | Doctor, Staff, Admin |
+| | GET | `/tasks` | List tasks by tab (today, upcoming, overdue, completed) | Doctor, Staff, Admin |
+| | GET | `/tasks/:id` | Task details | Doctor, Staff, Admin |
+| | PATCH | `/tasks/:id` | Update task details | Doctor, Staff, Admin |
+| | POST | `/tasks/:id/complete` | Complete task (logs activity) | Doctor, Staff, Admin |
+| | POST | `/tasks/:id/reopen` | Reopen completed task (logs activity) | Doctor, Staff, Admin |
+| | DELETE | `/tasks/:id` | Soft delete task | Doctor, Staff, Admin |
+| **Notifications** | GET | `/notifications` | List user notifications with unreadCount | Authenticated |
+| | PATCH | `/notifications/:id/read` | Mark notification as read | Authenticated |
+| | POST | `/notifications/read-all` | Mark all notifications as read | Authenticated |
+| | DELETE | `/notifications/:id` | Delete own notification | Authenticated |
+| **Reports** | GET | `/reports/summary` | Period summary with comparative delta (leads, appointments) | Staff, Admin |
+| | GET | `/reports/leads-by-source` | Leads distribution by acquisition source | Staff, Admin |
+| | GET | `/reports/funnel` | Leads counts grouped by pipeline stage | Staff, Admin |
+| | GET | `/reports/leads-over-time` | Temporal lead aggregation by day/week (Asia/Kolkata) | Admin |
+| | GET | `/reports/doctor-workload` | Appointments, completions, and fee totals per doctor | Admin |
+| | GET | `/reports/no-shows` | No-show distribution across doctors and sources | Admin |
+| | GET | `/reports/top-staff` | Staff activity counts for CRM operations | Admin |
+| | GET | `/reports/my-summary` | Doctor personal metrics and average consultation duration | Doctor |
+| | GET | `/reports/export.csv` | Stream sanitized CSV (formula injection safe) | Admin |
 | **Audit Logs** | GET | `/audit-logs` | Query administrative and security audit trail | Admin |
 
 ## Testing
@@ -251,7 +282,7 @@ For full product requirements, data models, business rules, and API specificatio
 - [x] Phase 2: MongoDB schemas, models, and indexing
 - [x] Phase 3: Authentication, role verification, email validation, account lockout
 - [x] Phase 4: Core modules (doctors, patients, leads, appointments, OPD queue)
-- [ ] Phase 5: Secondary modules (notes, tasks, activities, notifications, reports, audit log)
+- [x] Phase 5: Secondary modules (notes, tasks, activities, notifications, reports, settings, audit log)
 - [ ] Phase 6: Frontend design tokens, layout shell, routing, authentication state
 - [ ] Phase 7: Role-specific screen implementations wired to API
 - [ ] Phase 8: Live OPD queue via WebSockets and automated reminder service

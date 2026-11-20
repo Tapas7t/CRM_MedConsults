@@ -110,3 +110,11 @@ export const doctorIdParamSchema = z.object({
   id: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid doctor ID format'),
 });
 
+export const getDoctorPatientsQuerySchema = z.object({
+  q: z.string().optional(),
+  page: z.string().optional().transform((v) => (v ? Math.max(1, parseInt(v, 10) || 1) : 1)),
+  limit: z.string().optional().transform((v) => (v ? Math.min(100, Math.max(1, parseInt(v, 10) || 20)) : 20)),
+});
+
+export type GetDoctorPatientsQuery = z.infer<typeof getDoctorPatientsQuerySchema>;
+

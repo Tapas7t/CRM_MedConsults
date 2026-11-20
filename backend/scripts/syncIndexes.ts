@@ -24,6 +24,7 @@ import {
   AuditLog,
   Token,
   Counter,
+  Settings,
 } from '../src/modules/index.js';
 
 const models = [
@@ -39,6 +40,7 @@ const models = [
   { name: 'Notification', model: Notification },
   { name: 'AuditLog', model: AuditLog },
   { name: 'Token', model: Token },
+  { name: 'Settings', model: Settings },
 ];
 
 async function syncAllIndexes() {

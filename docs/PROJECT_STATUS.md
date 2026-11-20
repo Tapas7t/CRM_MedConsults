@@ -11,8 +11,8 @@ This document tracks implementation progress, build phases, operational procedur
 | 2 | Models and indexes | Models load; indexes created | Done |
 | 3 | Auth, roles, email verification, lockout | Auth tests pass | Done |
 | 4 | Doctors, patients, leads, appointments, queue | Module tests pass | Done |
-| 5 | Notes, tasks, activities, notifications, reports, audit | Tests pass; Postman collection runs | Next (notes, tasks, notifications, reports) |
-| 6 | Frontend foundation: design tokens, layouts, auth, routing | Login works for all roles | Not started |
+| 5 | Notes, tasks, activities, notifications, reports, audit | Tests pass; Postman collection runs | Done (Backend feature-complete except live queue updates and reminders) |
+| 6 | Frontend foundation: design tokens, layouts, auth, routing | Login works for all roles | Next |
 | 7 | Screens per role, wired to the API | Role flows work end to end | Not started |
 | 8 | Live OPD queue (Socket.io), reminders (cron) | Queue updates without refresh | Not started |
 | 9 | Cleanup pass, accessibility, SEO, privacy and terms pages | Cleanup list cleared | Not started |
@@ -95,6 +95,24 @@ All commands must be executed from the repository root:
 
 - 2026-11-20: Fast Isolated In-Memory Test Architecture
   Integrated `mongodb-memory-server` (MongoDB binary 8.0 matching the major version of the Atlas cluster) for parallel test worker isolation (`medconsults_test_worker_<workerId>`). Model indexes (including partial unique and TTL indexes) are synced and verified before test execution, failing immediately if an expected index is missing or malformed. Added opt-in `npm run test:atlas` script to execute remote smoke tests against `MONGODB_URI_TEST` with safety refusal against `MONGODB_URI`. Test suite runtime dropped from 221.86s to ~27s while maintaining 100% test coverage and isolation.
+
+- 2026-11-20: Dynamic Clinic Settings and In-Memory Caching (60s TTL)
+  A singleton Settings document stores clinic details, cancellationWindowHours (default 2, range 0-48), and maxBookingDaysAhead (default 30, range 1-90). Appointment scheduling, rescheduling, cancellation, and slot generation read these values with a 60-second in-memory cache to prevent repetitive database lookups, falling back to defaults if no document exists.
+
+- 2026-11-20: Consultation Note Visibility Hierarchy and Immutable Finalisation
+  Enforced a three-tier confidentiality hierarchy: `clinical` (strictly author doctor; returns 404 for patient, other doctors, staff, admin), `shared` (author doctor and shared patient once finalised; returns 404 while draft), and `internal` (doctors with patient appointment access, staff, admin). Doctors can only author notes for patients they have appointments with. Draft notes are mutable by the author; finalising locks the note permanently. Subsequent corrections require a new note referencing the original via `amends`. Reads, creates, finalises, and deletes of clinical and shared notes produce audit log records; shared and finalised notes create activity entries with note text stripped for privacy.
+
+- 2026-11-20: Task Scoping, Asia/Kolkata Midnight Boundary, and Self-Assignment Enforcement
+  Tasks support tabs (`today`, `upcoming`, `overdue`, `completed`) computed against the start of today in Asia/Kolkata (`YYYY-MM-DDT00:00:00+05:30`). Overdue tasks are open tasks with `dueDate` prior to today's start. Doctors may only assign tasks to themselves for their own patients, whereas staff and admin may assign tasks to any staff, admin, or doctor. Completing and reopening tasks write activity entries on associated patients or leads.
+
+- 2026-11-20: Asynchronous Resilient Notification Dispatch
+  Introduced a decoupled notification service `notify(userId, type, title, message, link)` hooked into appointment booking, rescheduling, cancellation, doctor approval/blocking, task assignments, and public enquiries. All errors are caught and logged without disrupting primary caller transactions.
+
+- 2026-11-20: Aggregated Performance Reports and CSV Formula Injection Neutralisation
+  Implemented MongoDB aggregation pipelines for summary metrics (with percentage changes over previous period of identical length), leads-by-source, funnel stages, leads over time, doctor workload, no-shows, and staff activities across a maximum range of 366 days in Asia/Kolkata. CSV export streams data while sanitizing formula injection risks by prefixing cells starting with `=`, `+`, `-`, or `@` with `'`, and records audit entries for every export.
+
+- 2026-11-20: Doctor Assigned Patients Endpoint
+  Implemented `GET /api/v1/doctors/me/patients` for doctors to retrieve patients who have appointments with them, populated with `visitCount`, `lastVisitDate`, `nextAppointmentDate`, `q` search, and pagination, while strictly excluding clinical notes.
 
 ## 4. Open Items & Decisions
 

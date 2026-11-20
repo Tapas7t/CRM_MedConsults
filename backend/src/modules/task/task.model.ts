@@ -7,9 +7,11 @@ export interface ITask {
   patientId?: Types.ObjectId;
   leadId?: Types.ObjectId;
   assignedTo: Types.ObjectId;
+  createdBy?: Types.ObjectId;
   dueDate: Date;
   priority: TaskPriority;
   status: TaskStatus;
+  completedAt?: Date;
   isDeleted: boolean;
   deletedAt?: Date;
   createdAt?: Date;
@@ -45,6 +47,14 @@ const taskSchema = new Schema<ITaskDocument>(
       required: [true, 'Assigned user is required'],
       index: true,
     },
+    createdBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      default: function (this: ITaskDocument) {
+        return this.assignedTo;
+      },
+      index: true,
+    },
     dueDate: {
       type: Date,
       required: [true, 'Due date is required'],
@@ -61,6 +71,9 @@ const taskSchema = new Schema<ITaskDocument>(
       enum: TASK_STATUSES,
       default: 'open',
       index: true,
+    },
+    completedAt: {
+      type: Date,
     },
     isDeleted: {
       type: Boolean,

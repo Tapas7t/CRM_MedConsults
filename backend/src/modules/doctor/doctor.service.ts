@@ -1,14 +1,18 @@
 import { Types } from 'mongoose';
 import { Doctor, type IDoctorDocument } from './doctor.model.js';
 import { UserModel, type IUserDocument } from '../user/user.model.js';
+import { Patient } from '../patient/patient.model.js';
 import { Appointment } from '../appointment/appointment.model.js';
 import { AuditLog } from '../auditLog/auditLog.model.js';
+import { settingsService } from '../settings/settings.service.js';
+import { notify } from '../../services/notification.service.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import type {
   GetDoctorsQuery,
   UpdateDoctorMeInput,
   UpdateDoctorAvailabilityInput,
   GetDoctorsAdminQuery,
+  GetDoctorPatientsQuery,
 } from './doctor.schemas.js';
 
 const DAY_NAME_TO_INT: Record<string, number> = {
@@ -193,16 +197,18 @@ export class DoctorService {
       throw new AppError(400, 'INVALID_REQUEST', 'Cannot query slots for past dates.');
     }
 
-    // Limit to at most 30 days ahead
+    // Limit to configured maxBookingDaysAhead
+    const settings = await settingsService.getCachedClinicSettings();
+    const maxDaysAhead = settings.maxBookingDaysAhead;
     const todayMidnightKolkata = new Date(`${todayKolkataStr}T00:00:00+05:30`);
-    const maxDateKolkata = new Date(todayMidnightKolkata.getTime() + 30 * 24 * 60 * 60 * 1000);
+    const maxDateKolkata = new Date(todayMidnightKolkata.getTime() + maxDaysAhead * 24 * 60 * 60 * 1000);
     const maxDateKolkataStr = kolkataFormatter.format(maxDateKolkata);
 
     if (dateStr > maxDateKolkataStr) {
       throw new AppError(
         400,
         'INVALID_REQUEST',
-        'Cannot query slots more than 30 days in advance.'
+        `Cannot query slots more than ${maxDaysAhead} days in advance.`
       );
     }
 
@@ -509,6 +515,14 @@ export class DoctorService {
       at: new Date(),
     });
 
+    notify(
+      doctor.userId,
+      'doctor_approved',
+      'Profile Approved',
+      'Your doctor profile has been approved by the clinic administration.',
+      '/doctors/me'
+    );
+
     return {
       doctor,
       message: 'Doctor approved successfully and account activated.',
@@ -552,9 +566,120 @@ export class DoctorService {
       at: new Date(),
     });
 
+    notify(
+      doctor.userId,
+      'doctor_blocked',
+      'Account Suspended',
+      'Your doctor account has been suspended by the clinic administration.',
+      '/doctors/me'
+    );
+
     return {
       doctor,
       message: 'Doctor blocked successfully and all active sessions revoked.',
+    };
+  }
+
+  /**
+   * Doctor: Get patients who have appointments with this doctor.
+   * Includes lastVisitDate, nextAppointmentDate, visitCount, search q, and pagination.
+   * STRICT: No clinical notes in this response.
+   */
+  async getDoctorPatients(doctorUser: IUserDocument, query: GetDoctorPatientsQuery) {
+    const doctor = await Doctor.findOne({ userId: doctorUser._id, isDeleted: false });
+    if (!doctor) {
+      throw new AppError(404, 'NOT_FOUND', 'Doctor profile not found.');
+    }
+
+    // Find distinct patientIds that have appointments with this doctor
+    const patientIds = await Appointment.distinct('patientId', {
+      doctorId: doctor._id,
+      isDeleted: false,
+    });
+
+    if (!patientIds || patientIds.length === 0) {
+      return {
+        patients: [],
+        pagination: {
+          total: 0,
+          page: query.page,
+          limit: query.limit,
+          totalPages: 1,
+        },
+      };
+    }
+
+    const filter: Record<string, any> = {
+      _id: { $in: patientIds },
+      isDeleted: false,
+    };
+
+    if (query.q) {
+      const regex = new RegExp(query.q.trim(), 'i');
+      filter.$or = [
+        { name: regex },
+        { phone: regex },
+        { email: regex },
+        { patientCode: regex },
+      ];
+    }
+
+    const total = await Patient.countDocuments(filter);
+    const skip = (query.page - 1) * query.limit;
+    const patientDocs = await Patient.find(filter)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(query.limit);
+
+    const now = new Date();
+
+    const patients = await Promise.all(
+      patientDocs.map(async (p) => {
+        const [completedVisits, lastVisit, nextAppt] = await Promise.all([
+          Appointment.countDocuments({
+            doctorId: doctor._id,
+            patientId: p._id,
+            status: 'completed',
+            isDeleted: false,
+          }),
+          Appointment.findOne({
+            doctorId: doctor._id,
+            patientId: p._id,
+            status: 'completed',
+            isDeleted: false,
+          }).sort({ start: -1 }),
+          Appointment.findOne({
+            doctorId: doctor._id,
+            patientId: p._id,
+            status: { $in: ['booked', 'checked_in'] },
+            start: { $gt: now },
+            isDeleted: false,
+          }).sort({ start: 1 }),
+        ]);
+
+        return {
+          _id: p._id.toString(),
+          name: p.name,
+          phone: p.phone,
+          email: p.email,
+          gender: p.gender,
+          dob: p.dob,
+          patientCode: p.patientCode,
+          visitCount: completedVisits,
+          lastVisitDate: lastVisit?.start || null,
+          nextAppointmentDate: nextAppt?.start || null,
+        };
+      })
+    );
+
+    return {
+      patients,
+      pagination: {
+        total,
+        page: query.page,
+        limit: query.limit,
+        totalPages: Math.ceil(total / query.limit) || 1,
+      },
     };
   }
 }

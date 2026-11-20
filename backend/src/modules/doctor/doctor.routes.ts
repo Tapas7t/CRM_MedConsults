@@ -11,6 +11,7 @@ import {
   updateDoctorAvailabilitySchema,
   updateDoctorOnlineSchema,
   getDoctorsAdminQuerySchema,
+  getDoctorPatientsQuerySchema,
   doctorIdParamSchema,
 } from './doctor.schemas.js';
 
@@ -39,6 +40,14 @@ doctorRouter.get(
   requireAuth,
   roleGuard('doctor'),
   doctorController.getDoctorMe
+);
+
+doctorRouter.get(
+  '/me/patients',
+  requireAuth,
+  roleGuard('doctor'),
+  validate(getDoctorPatientsQuerySchema, 'query'),
+  doctorController.getDoctorPatients
 );
 
 doctorRouter.patch(
