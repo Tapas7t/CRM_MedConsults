@@ -14,10 +14,10 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           id={id}
           disabled={disabled}
           aria-invalid={Boolean(error)}
-          className={`w-full bg-surface-container-low text-on-surface font-sans text-sm rounded-xl pl-3.5 pr-10 py-2.5 transition-all outline-none shadow-inner appearance-none disabled:opacity-50 disabled:cursor-not-allowed ${
+          className={`w-full bg-white text-[#0F292B] font-sans text-sm rounded-xl pl-3.5 pr-10 py-2.5 transition-all outline-none shadow-xs appearance-none disabled:opacity-50 disabled:bg-slate-50 disabled:cursor-not-allowed ${
             error
               ? 'border border-error focus:ring-2 focus:ring-error/20 bg-error-container/10'
-              : 'border border-outline-variant/50 focus:border-transparent focus:ring-2 focus:ring-[#0050FF]/25 focus:bg-surface-container-lowest'
+              : 'border border-slate-200 focus:border-[#3FA396] focus:ring-2 focus:ring-[#3FA396]/20'
           } ${className}`}
           {...props}
         >

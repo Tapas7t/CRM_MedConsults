@@ -56,7 +56,7 @@ export function Tabs({
                 </span>
               )}
               {isActive && (
-                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#0050FF] rounded-full" />
+                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#3FA396] rounded-full" />
               )}
             </button>
           );
@@ -67,7 +67,7 @@ export function Tabs({
 
   return (
     <div
-      className={`inline-flex p-1 bg-surface-container-high/60 rounded-full shadow-inner max-w-full overflow-x-auto ${className}`}
+      className={`inline-flex p-1 bg-teal-50 border border-teal-100 rounded-full shadow-inner max-w-full overflow-x-auto ${className}`}
     >
       {tabs.map((tab) => {
         const isActive = tab.id === activeTab;
@@ -78,8 +78,8 @@ export function Tabs({
             onClick={() => onChange(tab.id)}
             className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap outline-none ${
               isActive
-                ? 'bg-surface-container-lowest text-primary shadow-sm'
-                : 'text-on-surface-variant hover:text-primary'
+                ? 'bg-white text-[#0D3B3E] font-bold shadow-sm'
+                : 'text-[#4A6062] hover:text-[#0D3B3E]'
             }`}
           >
             {tab.icon && (
@@ -92,8 +92,8 @@ export function Tabs({
               <span
                 className={`text-[10px] px-1.5 py-0.2 rounded-full ${
                   isActive
-                    ? 'bg-secondary-container text-on-secondary-container'
-                    : 'bg-surface-container-highest text-on-surface-variant'
+                    ? 'bg-teal-100 text-[#0D3B3E]'
+                    : 'bg-teal-50 text-[#4A6062]'
                 }`}
               >
                 {tab.count}

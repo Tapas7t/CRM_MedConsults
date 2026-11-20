@@ -55,24 +55,24 @@ export function Modal({
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-primary/60 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity"
         onClick={onClose}
       />
 
       {/* Modal Surface */}
       <div
-        className={`relative w-full ${sizeClasses} bg-surface-container-lowest rounded-3xl shadow-[0_24px_48px_rgba(11,31,58,0.2)] border border-outline-variant/30 flex flex-col max-h-[90vh] overflow-hidden z-10 animate-fadeIn`}
+        className={`relative w-full ${sizeClasses} bg-white rounded-3xl shadow-2xl border border-teal-100/80 flex flex-col max-h-[90vh] overflow-hidden z-10 animate-fadeIn`}
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-6 pb-4 border-b border-surface-container-high">
+        <div className="flex items-center justify-between p-6 pb-4 border-b border-slate-100">
           <div className="flex flex-col">
             {title && (
-              <h2 className="text-xl font-bold text-on-surface tracking-tight font-headline">
+              <h2 className="text-xl font-bold text-[#0F292B] tracking-tight font-headline">
                 {title}
               </h2>
             )}
             {description && (
-              <p className="text-sm text-on-surface-variant mt-0.5">{description}</p>
+              <p className="text-sm text-[#4A6062] mt-0.5">{description}</p>
             )}
           </div>
           <Button
@@ -80,18 +80,18 @@ export function Modal({
             size="sm"
             onClick={onClose}
             aria-label="Close dialog"
-            className="!p-1.5 rounded-full text-on-surface-variant hover:text-on-surface"
+            className="!p-1.5 rounded-full text-[#4A6062] hover:text-[#0F292B]"
           >
             <span className="material-symbols-outlined text-[20px]">close</span>
           </Button>
         </div>
 
         {/* Body */}
-        <div className="p-6 overflow-y-auto">{children}</div>
+        <div className="p-6 overflow-y-auto text-[#0F292B]">{children}</div>
 
         {/* Footer */}
         {footer && (
-          <div className="p-6 pt-4 border-t border-surface-container-high bg-surface-container-low/40 flex items-center justify-end gap-3">
+          <div className="p-6 pt-4 border-t border-slate-100 bg-[#F4FBF9] flex items-center justify-end gap-3">
             {footer}
           </div>
         )}

@@ -768,48 +768,141 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 7. Final Call to Action Band */}
+      {/* 7. Medical Integrity & Clinic Efficiency (Matches UI Reference Image 2) */}
       <section
-        aria-labelledby="cta-heading"
-        className="py-16 bg-gradient-to-r from-[#0D3B3E] via-[#114548] to-[#154D51] text-white relative overflow-hidden rounded-3xl mx-4 sm:mx-6 lg:mx-8 mb-16 shadow-xl"
+        id="medical-integrity"
+        aria-labelledby="integrity-heading"
+        className="py-16 bg-[#F4FBF9] text-[#0F292B] border-t border-teal-100/60"
       >
-        <div
-          aria-hidden="true"
-          className="absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-[#3FA396]/20 blur-[100px] pointer-events-none"
-        />
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 flex flex-col items-center gap-6">
-          <span className="font-headline text-xs font-bold uppercase tracking-widest text-[#D5F3EC]">
-            Care When You Need It
-          </span>
-          <h2
-            id="cta-heading"
-            className="font-headline text-2xl sm:text-4xl font-bold text-white tracking-tight leading-tight"
-          >
-            Ready to consult with our specialists?
-          </h2>
-          <p className="text-sm sm:text-base text-white/80 max-w-xl leading-relaxed">
-            Reserve your in-clinic consultation slot with verified doctors. Pay nothing online and settle charges at the clinic desk.
-          </p>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-2xl mx-auto mb-12">
+            <span className="font-headline text-xs font-bold uppercase tracking-widest text-[#3FA396]">
+              Built For Integrity
+            </span>
+            <h2
+              id="integrity-heading"
+              className="font-headline text-2xl sm:text-4xl font-bold text-[#0F292B] tracking-tight mt-2"
+            >
+              Engineered for medical integrity and clinic efficiency
+            </h2>
+            <p className="text-sm sm:text-base text-[#4A6062] mt-2 leading-relaxed">
+              Clinical authority meets modern operational systems designed to respect both doctor time and patient well-being.
+            </p>
+          </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* Feature 1 */}
+            <div className="p-7 rounded-2xl bg-white border border-teal-100/90 shadow-sm hover:shadow-md transition-shadow flex flex-col gap-4">
+              <div className="w-12 h-12 rounded-xl bg-teal-50 border border-teal-200/80 flex items-center justify-center text-[#3FA396] shadow-xs">
+                <span className="material-symbols-outlined text-2xl">verified_user</span>
+              </div>
+              <h3 className="font-headline text-lg font-bold text-[#0F292B]">
+                Rigorous Medical Council Verification
+              </h3>
+              <p className="text-xs sm:text-sm text-[#4A6062] leading-relaxed">
+                Every doctor's state medical council registration and super-specialty credential is independently audited before listing. We eliminate unqualified practice claims.
+              </p>
+            </div>
+
+            {/* Feature 2 */}
+            <div className="p-7 rounded-2xl bg-white border border-teal-100/90 shadow-sm hover:shadow-md transition-shadow flex flex-col gap-4">
+              <div className="w-12 h-12 rounded-xl bg-teal-50 border border-teal-200/80 flex items-center justify-center text-[#3FA396] shadow-xs">
+                <span className="material-symbols-outlined text-2xl">radar</span>
+              </div>
+              <h3 className="font-headline text-lg font-bold text-[#0F292B]">
+                Live OPD Wait Time Radar
+              </h3>
+              <p className="text-xs sm:text-sm text-[#4A6062] leading-relaxed">
+                Eliminates overcrowded, stressful waiting rooms with calibrated patient arrival windows that intelligently adapt as consultations progress through the day.
+              </p>
+            </div>
+
+            {/* Feature 3 */}
+            <div className="p-7 rounded-2xl bg-white border border-teal-100/90 shadow-sm hover:shadow-md transition-shadow flex flex-col gap-4">
+              <div className="w-12 h-12 rounded-xl bg-teal-50 border border-teal-200/80 flex items-center justify-center text-[#3FA396] shadow-xs">
+                <span className="material-symbols-outlined text-2xl">currency_rupee</span>
+              </div>
+              <h3 className="font-headline text-lg font-bold text-[#0F292B]">
+                Transparent Fee Architecture
+              </h3>
+              <p className="text-xs sm:text-sm text-[#4A6062] leading-relaxed">
+                Exact consultation charges are shown upfront with absolute zero markup. What the doctor charges at their clinic desk is precisely what you pay in person.
+              </p>
+            </div>
+          </div>
+
+          {/* Pay at Clinic Guarantee Trust Bar */}
+          <div className="mt-8 p-6 rounded-2xl bg-white border border-teal-100/90 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-10 h-10 rounded-full bg-teal-50 border border-teal-200/80 flex items-center justify-center text-[#3FA396] shrink-0">
+                <span className="material-symbols-outlined text-xl">shield</span>
+              </div>
+              <div>
+                <h4 className="font-headline text-sm font-bold text-[#0F292B]">
+                  Pay at Clinic Guarantee
+                </h4>
+                <p className="text-xs text-[#4A6062]">
+                  Zero prepayments. Zero cancellation penalties. Cancel or reschedule freely.
+                </p>
+              </div>
+            </div>
             <Link to="/doctors">
-              <Button
-                variant="primary"
-                size="lg"
-                className="rounded-full bg-white hover:bg-teal-50 text-[#0D3B3E] px-7 py-3.5 font-bold shadow-md hover:shadow-lg hover:-translate-y-0.5"
+              <button
+                type="button"
+                className="px-5 py-2.5 rounded-full bg-[#0D3B3E] hover:bg-[#08282A] text-white text-xs font-bold transition-all shadow-xs hover:shadow-md shrink-0 cursor-pointer"
               >
-                Find a doctor
-              </Button>
+                Learn More About Verification
+              </button>
             </Link>
-            <Link to="/sign-up">
-              <Button
-                variant="outline"
-                size="lg"
-                className="rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/30 px-7 py-3.5 font-bold"
+          </div>
+        </div>
+      </section>
+
+      {/* 8. Interactive Experience Switcher Bar (Matches Image 2) */}
+      <section
+        id="interactive-experience"
+        aria-labelledby="interactive-heading"
+        className="py-8 bg-white border-t border-teal-100/60"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="p-6 sm:p-8 rounded-2xl bg-[#F4FBF9] border border-teal-100/90 shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+            <div className="flex flex-col gap-1.5">
+              <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#3FA396]">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                <span>Interactive Experience</span>
+              </div>
+              <h3
+                id="interactive-heading"
+                className="font-headline text-lg sm:text-xl font-bold text-[#0F292B]"
               >
-                Create patient account
-              </Button>
-            </Link>
+                Experience the verified healthcare ecosystem
+              </h3>
+              <p className="text-xs sm:text-sm text-[#4A6062]">
+                Instantly toggle between patient scheduling, clinician suite, and operations control.
+              </p>
+            </div>
+
+            {/* Segmented Switcher Controls */}
+            <div className="flex items-center gap-1.5 bg-white p-1.5 rounded-full border border-teal-100 shadow-xs shrink-0">
+              <Link
+                to="/doctors"
+                className="px-4 py-2 rounded-full text-xs font-bold bg-[#0D3B3E] text-white shadow-xs transition-all"
+              >
+                Patient View
+              </Link>
+              <Link
+                to="/team/sign-in"
+                className="px-4 py-2 rounded-full text-xs font-semibold text-[#4A6062] hover:text-[#0D3B3E] hover:bg-teal-50 transition-all"
+              >
+                Doctor Suite
+              </Link>
+              <Link
+                to="/team/sign-in"
+                className="px-4 py-2 rounded-full text-xs font-semibold text-[#4A6062] hover:text-[#0D3B3E] hover:bg-teal-50 transition-all"
+              >
+                Admin Console
+              </Link>
+            </div>
           </div>
         </div>
       </section>

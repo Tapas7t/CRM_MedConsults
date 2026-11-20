@@ -24,26 +24,26 @@ export function PrivacyPage() {
           </p>
         </div>
 
-        <div className="prose text-xs sm:text-sm text-on-surface-variant leading-relaxed flex flex-col gap-4 border-t border-outline-variant/30 pt-6">
+        <div className="prose text-xs sm:text-sm text-[#4A6062] leading-relaxed flex flex-col gap-4 border-t border-teal-100/80 pt-6">
           <p>
             MedConsults is a software engineering portfolio demonstration project simulating single-clinic in-person consultation workflows in Bandra West, Mumbai. All clinical schedules, patient profiles, and doctor dossiers are purely fictional.
           </p>
 
-          <h2 className="font-headline text-base font-bold text-on-surface">
+          <h2 className="font-headline text-base font-bold text-[#0F292B]">
             1. Role-Based Information Isolation
           </h2>
           <p>
             Within the simulated platform, clinical consultation records are strictly confidential: clinical diagnoses and notes authored by a doctor are visible exclusively to the authoring doctor and, when marked shared, to the verified patient. Administrative staff and receptionists do not have access to clinical notes.
           </p>
 
-          <h2 className="font-headline text-base font-bold text-on-surface">
+          <h2 className="font-headline text-base font-bold text-[#0F292B]">
             2. Token Security &amp; Storage
           </h2>
           <p>
             Access credentials live exclusively in browser memory during an active session and are never written to permanent web storage (localStorage or sessionStorage). Refresh tokens are managed via secure, HttpOnly browser cookies scoped strictly to the authentication endpoint path.
           </p>
 
-          <h2 className="font-headline text-base font-bold text-on-surface">
+          <h2 className="font-headline text-base font-bold text-[#0F292B]">
             3. Fictional Patient Records
           </h2>
           <p>
@@ -51,7 +51,7 @@ export function PrivacyPage() {
           </p>
         </div>
 
-        <div className="pt-4 border-t border-outline-variant/30">
+        <div className="pt-4 border-t border-teal-100/80">
           <Link to="/">
             <Button variant="outline" size="sm">
               <span className="material-symbols-outlined text-base">arrow_back</span>

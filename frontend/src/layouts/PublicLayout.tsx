@@ -376,44 +376,31 @@ export function PublicLayout() {
         <Outlet />
       </main>
 
-      {/* Footer */}
+      {/* Footer (Matches UI Reference Image 2) */}
       <footer className="bg-[#F4FBF9] text-[#4A6062] border-t border-teal-100/80 pt-16 pb-12 px-4 sm:px-6 lg:px-8 mt-auto shadow-xs">
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
-          {/* Clinic Brand & Info */}
+          {/* Column 1: Brand & Accreditation */}
           <div className="flex flex-col gap-3 lg:col-span-1">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#0D3B3E] to-[#3FA396] text-white flex items-center justify-center font-bold text-base shadow-xs">
                 MC
               </div>
               <span className="font-headline text-lg font-bold text-[#0F292B]">
-                MedConsults Clinic
+                MedConsults
               </span>
             </div>
             <p className="text-xs text-[#3FA396] font-semibold tracking-widest uppercase">
               Book • Consult • Care
             </p>
             <p className="text-xs text-[#4A6062] leading-relaxed mt-1">
-              Modern in-clinic healthcare consultations and digital OPD queues in Bandra West, Mumbai.
-              Pay directly at the clinic with zero advance fee.
+              Nationally accredited specialist consultation network connecting patients with board-certified physicians, dental surgeons, and verified tertiary health centers.
             </p>
-            <div className="text-xs text-[#4A6062] mt-2 flex items-start gap-1.5">
-              <span className="material-symbols-outlined text-[16px] text-[#3FA396] shrink-0 mt-0.5">
-                location_on
-              </span>
-              <span>{clinicAddress}</span>
-            </div>
-            <div className="text-xs text-[#4A6062] flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[16px] text-[#3FA396] shrink-0">
-                call
-              </span>
-              <span>{clinicPhone}</span>
-            </div>
           </div>
 
-          {/* Quick Links */}
+          {/* Column 2: Quick Links */}
           <div className="flex flex-col gap-3 text-xs">
             <span className="font-headline text-xs font-bold text-[#0F292B] uppercase tracking-wider">
-              Patient Services
+              Quick Links
             </span>
             <ul className="flex flex-col gap-2">
               <li>
@@ -422,75 +409,108 @@ export function PublicLayout() {
                 </Link>
               </li>
               <li>
-                <a href="/#specialties" className="hover:text-[#0D3B3E] transition-colors">
-                  Specialties
+                <Link to="/doctors?specialty=Dentistry" className="hover:text-[#0D3B3E] transition-colors">
+                  Dental Specialists
+                </Link>
+              </li>
+              <li>
+                <a href="/#how-it-works" className="hover:text-[#0D3B3E] transition-colors">
+                  In-Clinic Care
                 </a>
               </li>
               <li>
-                <Link to="/sign-in" className="hover:text-[#0D3B3E] transition-colors">
-                  Sign in
-                </Link>
+                <a href="/#clinic-info" className="hover:text-[#0D3B3E] transition-colors">
+                  Emergency Directory
+                </a>
               </li>
               <li>
-                <Link to="/sign-up" className="hover:text-[#0D3B3E] transition-colors">
-                  Create account
-                </Link>
+                <a href="/#available-doctors" className="hover:text-[#0D3B3E] transition-colors">
+                  Fee Transparency
+                </a>
               </li>
             </ul>
           </div>
 
-          {/* Clinician & Team Access */}
+          {/* Column 3: Portals & Operations */}
           <div className="flex flex-col gap-3 text-xs">
             <span className="font-headline text-xs font-bold text-[#0F292B] uppercase tracking-wider">
-              Portals &amp; Careers
+              Portals &amp; Operations
             </span>
             <ul className="flex flex-col gap-2">
               <li>
+                <Link to="/patient" className="hover:text-[#0D3B3E] transition-colors">
+                  Patient Dashboard
+                </Link>
+              </li>
+              <li>
+                <Link to="/doctor" className="hover:text-[#0D3B3E] transition-colors">
+                  Doctor Practice Suite
+                </Link>
+              </li>
+              <li>
+                <a href="/#how-it-works" className="hover:text-[#0D3B3E] transition-colors">
+                  OPD Queue Management
+                </a>
+              </li>
+              <li>
+                <Link to="/admin" className="hover:text-[#0D3B3E] transition-colors">
+                  Admin Console
+                </Link>
+              </li>
+              <li>
                 <Link to="/join-as-doctor" className="hover:text-[#0D3B3E] transition-colors">
-                  Join as a doctor
-                </Link>
-              </li>
-              <li>
-                <Link to="/team/sign-in" className="hover:text-[#0D3B3E] transition-colors">
-                  Clinic team sign in
-                </Link>
-              </li>
-              <li>
-                <Link to="/privacy" className="hover:text-[#0D3B3E] transition-colors">
-                  Privacy Policy
-                </Link>
-              </li>
-              <li>
-                <Link to="/terms" className="hover:text-[#0D3B3E] transition-colors">
-                  Terms of Service
+                  Doctor Verification
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Clinic Hours & Operations */}
+          {/* Column 4: Contact & Support */}
           <div className="flex flex-col gap-3 text-xs">
             <span className="font-headline text-xs font-bold text-[#0F292B] uppercase tracking-wider">
-              Clinic Working Hours
+              Contact &amp; Support
             </span>
-            <p className="text-xs text-[#4A6062] leading-relaxed">
-              {clinicHours}
-            </p>
-            <div className="mt-2 p-3 rounded-xl bg-white border border-teal-100 flex items-center gap-2 shadow-xs">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-              <span className="text-[11px] text-[#0D3B3E] font-semibold">
-                In-Clinic Consultations &amp; Physical OPD Active
-              </span>
+            <div className="flex flex-col gap-2">
+              <p className="text-xs text-[#4A6062] leading-relaxed">
+                <span className="font-semibold text-[#0F292B]">Headquarters:</span> {clinicAddress}
+              </p>
+              <p className="text-xs text-[#4A6062]">
+                <span className="font-semibold text-[#0F292B]">Hours:</span> {clinicHours}
+              </p>
+              <p className="text-xs text-[#4A6062]">
+                <span className="font-semibold text-[#0F292B]">Desk:</span> 24/7 Verification &amp; Care Ops ({clinicPhone})
+              </p>
+              <p className="text-xs text-[#4A6062]">
+                <span className="font-semibold text-[#0F292B]">Direct:</span> contact@medconsults.demo
+              </p>
+              <div className="mt-1 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-teal-50 border border-teal-200/80 text-[#0D3B3E] text-[11px] font-semibold w-fit shadow-xs">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                <span>OPD Care Network Online</span>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Legal Disclaimer & Demonstration Note */}
+        {/* Legal Disclaimer & Demonstration Note (Matches Image 2) */}
         <div className="max-w-7xl mx-auto pt-8 mt-8 border-t border-teal-100/80 flex flex-col md:flex-row items-center justify-between text-xs text-[#4A6062]/80 gap-4 text-center md:text-left">
-          <p>© {new Date().getFullYear()} MedConsults Healthcare. All rights reserved.</p>
-          <p className="font-medium text-[#0D3B3E]">
-            Demonstration project with fictional data. In-clinic consultations only.
-          </p>
+          <p>© {new Date().getFullYear()} MedConsults Healthcare Technologies. Portfolio Demo Platform.</p>
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+            <Link to="/privacy" className="hover:text-[#0D3B3E] transition-colors">
+              Privacy Policy
+            </Link>
+            <span>•</span>
+            <Link to="/terms" className="hover:text-[#0D3B3E] transition-colors">
+              Terms of Service
+            </Link>
+            <span>•</span>
+            <Link to="/terms" className="hover:text-[#0D3B3E] transition-colors">
+              Medical Disclaimer
+            </Link>
+            <span>•</span>
+            <a href="/#how-it-works" className="text-[#3FA396] hover:underline transition-colors font-medium">
+              Pay at Clinic Guarantee
+            </a>
+          </div>
         </div>
       </footer>
     </div>

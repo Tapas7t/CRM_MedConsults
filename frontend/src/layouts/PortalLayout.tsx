@@ -107,16 +107,16 @@ export function PortalLayout() {
   );
 
   return (
-    <div className="min-h-screen flex bg-surface font-sans text-on-surface">
-      {/* Desktop Sidebar (Deep Obsidian Navy: #0B1F3A) */}
-      <aside className="hidden lg:flex flex-col w-64 bg-primary-container text-on-primary-container border-r border-on-primary/10 shrink-0 sticky top-0 h-screen select-none">
+    <div className="min-h-screen flex bg-[#F4FBF9] font-sans text-[#0F292B]">
+      {/* Desktop Sidebar (Deep Forest Teal: #0D3B3E) */}
+      <aside className="hidden lg:flex flex-col w-64 bg-[#0D3B3E] text-white border-r border-[#154D51] shrink-0 sticky top-0 h-screen select-none">
         {/* Brand Header */}
-        <div className="h-20 flex items-center gap-3 px-6 border-b border-on-primary/10">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-secondary to-secondary-container flex items-center justify-center text-on-secondary font-headline font-bold text-base shadow-sm">
+        <div className="h-20 flex items-center gap-3 px-6 border-b border-white/10">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#3FA396] to-[#B5EAE0] flex items-center justify-center text-[#0D3B3E] font-headline font-bold text-base shadow-sm">
             MC
           </div>
           <div className="flex flex-col">
-            <span className="font-headline font-bold text-on-primary text-base leading-tight">
+            <span className="font-headline font-bold text-white text-base leading-tight">
               MedConsults
             </span>
             <div className="flex items-center gap-1.5 mt-0.5">
@@ -131,14 +131,14 @@ export function PortalLayout() {
         {renderNavLinks()}
 
         {/* User Card & Sign Out */}
-        <div className="p-4 border-t border-on-primary/10 flex items-center justify-between gap-2">
+        <div className="p-4 border-t border-white/10 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <Avatar name={user.name} size="md" />
             <div className="flex flex-col min-w-0">
-              <span className="text-xs font-semibold text-on-primary truncate">
+              <span className="text-xs font-semibold text-white truncate">
                 {user.name}
               </span>
-              <span className="text-[11px] text-on-primary-container/70 truncate capitalize">
+              <span className="text-[11px] text-teal-200/80 truncate capitalize">
                 {user.role}
               </span>
             </div>
@@ -147,7 +147,7 @@ export function PortalLayout() {
             type="button"
             onClick={handleLogout}
             title="Sign Out"
-            className="p-1.5 rounded-lg text-on-primary-container hover:text-on-primary hover:bg-on-primary/10 transition-colors"
+            className="p-1.5 rounded-lg text-teal-200 hover:text-white hover:bg-white/10 transition-colors"
           >
             <span className="material-symbols-outlined text-[18px]">logout</span>
           </button>
@@ -159,25 +159,25 @@ export function PortalLayout() {
         <div className="fixed inset-0 z-50 lg:hidden flex">
           {/* Backdrop */}
           <div
-            className="fixed inset-0 bg-primary/60 backdrop-blur-sm"
+            className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm"
             onClick={() => setMobileDrawerOpen(false)}
           />
 
           {/* Drawer content */}
-          <div className="relative w-72 max-w-[80vw] bg-primary-container text-on-primary-container flex flex-col h-full z-10 shadow-2xl">
-            <div className="h-16 flex items-center justify-between px-5 border-b border-on-primary/10">
+          <div className="relative w-72 max-w-[80vw] bg-[#0D3B3E] text-white flex flex-col h-full z-10 shadow-2xl">
+            <div className="h-16 flex items-center justify-between px-5 border-b border-white/10">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-secondary text-on-secondary flex items-center justify-center font-bold text-sm">
+                <div className="w-8 h-8 rounded-lg bg-[#3FA396] text-white flex items-center justify-center font-bold text-sm">
                   MC
                 </div>
-                <span className="font-headline font-bold text-on-primary text-sm">
+                <span className="font-headline font-bold text-white text-sm">
                   {navConfig.title}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(false)}
-                className="text-on-primary-container hover:text-on-primary p-1"
+                className="text-teal-200 hover:text-white p-1"
                 aria-label="Close menu"
               >
                 <span className="material-symbols-outlined text-[20px]">close</span>
@@ -186,10 +186,10 @@ export function PortalLayout() {
 
             {renderNavLinks(() => setMobileDrawerOpen(false))}
 
-            <div className="p-4 border-t border-on-primary/10 flex items-center justify-between">
+            <div className="p-4 border-t border-white/10 flex items-center justify-between">
               <div className="flex items-center gap-2 min-w-0">
                 <Avatar name={user.name} size="sm" />
-                <span className="text-xs font-semibold text-on-primary truncate">
+                <span className="text-xs font-semibold text-white truncate">
                   {user.name}
                 </span>
               </div>
@@ -197,7 +197,7 @@ export function PortalLayout() {
                 variant="ghost"
                 size="sm"
                 onClick={handleLogout}
-                className="!text-xs text-on-primary-container hover:text-on-primary"
+                className="!text-xs text-white hover:bg-white/10"
               >
                 Sign out
               </Button>
@@ -209,13 +209,13 @@ export function PortalLayout() {
       {/* Main Content Viewport */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Bar */}
-        <header className="h-16 bg-surface-container-lowest border-b border-outline-variant/30 px-4 sm:px-6 lg:px-8 flex items-center justify-between sticky top-0 z-30 shadow-xs">
+        <header className="h-16 bg-white/90 backdrop-blur-md border-b border-teal-100/60 px-4 sm:px-6 lg:px-8 flex items-center justify-between sticky top-0 z-30 shadow-xs">
           <div className="flex items-center gap-3">
             {/* Mobile Hamburger toggle */}
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
-              className="lg:hidden p-2 rounded-lg text-on-surface hover:bg-surface-container"
+              className="lg:hidden p-2 rounded-lg text-[#0F292B] hover:bg-teal-50"
               aria-label="Open sidebar menu"
             >
               <span className="material-symbols-outlined text-[22px]">menu</span>
@@ -224,7 +224,7 @@ export function PortalLayout() {
             {/* Breadcrumb / Location Indicator */}
             <div className="flex items-center gap-2">
               <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="text-xs font-semibold text-on-surface-variant">
+              <span className="text-xs font-semibold text-[#4A6062]">
                 Bandra West OPD Live
               </span>
             </div>
@@ -232,13 +232,13 @@ export function PortalLayout() {
 
           {/* Right actions: User pill & Role indicator */}
           <div className="flex items-center gap-3">
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/40">
+            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#F4FBF9] border border-teal-100">
               <Avatar name={user.name} size="sm" />
               <div className="flex flex-col text-left">
-                <span className="text-xs font-bold text-on-surface leading-tight">
+                <span className="text-xs font-bold text-[#0F292B] leading-tight">
                   {user.name}
                 </span>
-                <span className="text-[10px] text-on-surface-variant capitalize">
+                <span className="text-[10px] text-[#4A6062] capitalize">
                   {user.role}
                 </span>
               </div>
