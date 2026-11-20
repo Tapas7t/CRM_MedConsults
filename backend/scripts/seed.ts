@@ -50,7 +50,9 @@ export function validateSeedSafety(
 
   if (
     normalizedUri.includes('medconsults_crm_test') ||
+    normalizedUri.includes('test') ||
     normalizedDb === 'medconsults_crm_test' ||
+    normalizedDb.includes('test') ||
     (env.MONGODB_URI_TEST && connectionUri === env.MONGODB_URI_TEST)
   ) {
     throw new Error('Safety violation: Seed script cannot target the test database.');

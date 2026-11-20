@@ -29,7 +29,31 @@ if (!global.mongooseCache) {
 }
 
 export async function connectDB(): Promise<typeof mongoose> {
-  const uri = env.NODE_ENV === 'test' ? env.MONGODB_URI_TEST : env.MONGODB_URI;
+  let uri = env.MONGODB_URI;
+
+  if (env.NODE_ENV === 'test') {
+    if (process.env.TEST_TARGET === 'atlas') {
+      if (env.MONGODB_URI_TEST === env.MONGODB_URI) {
+        throw new Error(
+          'Refusing to connect: MONGODB_URI_TEST is identical to development database MONGODB_URI!'
+        );
+      }
+      uri = env.MONGODB_URI_TEST;
+    } else {
+      const testUri = process.env.TEST_MONGODB_URI || process.env.MONGODB_MEMORY_SERVER_URI;
+      if (testUri) {
+        uri = testUri;
+      } else {
+        uri = env.MONGODB_URI_TEST;
+      }
+    }
+
+    if (uri === env.MONGODB_URI) {
+      throw new Error(
+        'Refusing to connect to development database MONGODB_URI during test execution!'
+      );
+    }
+  }
 
   if (cached.conn && mongoose.connection.readyState === 1) {
     return cached.conn;

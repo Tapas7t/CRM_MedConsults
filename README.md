@@ -151,7 +151,8 @@ For local development and testing, fictional accounts on the reserved domain `me
 | dev | tsx watch src/server.ts | Runs the development server with live reload |
 | build | tsc | Compiles TypeScript into JavaScript in dist/ |
 | start | node dist/server.js | Runs the compiled production server |
-| test | vitest run | Executes automated API test suite |
+| test | vitest run | Executes automated API test suite (in-memory MongoDB) |
+| test:atlas | vitest run tests/smoke.atlas.test.ts | Runs remote smoke tests against MongoDB Atlas test database |
 | typecheck | tsc --noEmit | Validates TypeScript types across the backend |
 | db:indexes | tsx scripts/syncIndexes.ts | Synchronizes MongoDB collection schema indexes |
 | db:seed | tsx scripts/seed.ts | Seeds development database with fictional demo accounts |

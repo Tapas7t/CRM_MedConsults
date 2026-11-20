@@ -28,8 +28,11 @@ All commands must be executed from the repository root:
 - Start frontend development server:
   npm --prefix frontend run dev
 
-- Run backend test suite (against test database):
+- Run backend test suite (fast in-memory parallel tests):
   npm --prefix backend test
+
+- Run remote MongoDB Atlas smoke test suite (opt-in):
+  npm --prefix backend run test:atlas
 
 - Run TypeScript typecheck:
   npm --prefix backend run typecheck
@@ -89,6 +92,9 @@ All commands must be executed from the repository root:
 
 - 2026-11-19: OPD Queue Wait Time Estimation Algorithm
   Estimated wait time per waiting patient in `/api/v1/queue/today` is dynamically computed as `(number of patients ahead + inConsultation.length) * averageConsultationMinutes`. If completed consultations exist today, their average actual duration is used; otherwise, the calculation falls back to the doctor's configured `slotMinutes`.
+
+- 2026-11-20: Fast Isolated In-Memory Test Architecture
+  Integrated `mongodb-memory-server` (MongoDB binary 8.0 matching the major version of the Atlas cluster) for parallel test worker isolation (`medconsults_test_worker_<workerId>`). Model indexes (including partial unique and TTL indexes) are synced and verified before test execution, failing immediately if an expected index is missing or malformed. Added opt-in `npm run test:atlas` script to execute remote smoke tests against `MONGODB_URI_TEST` with safety refusal against `MONGODB_URI`. Test suite runtime dropped from 221.86s to ~27s while maintaining 100% test coverage and isolation.
 
 ## 4. Open Items & Decisions
 

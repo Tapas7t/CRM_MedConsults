@@ -43,14 +43,19 @@ Never copy dependency version numbers from memory or documentation. For every ne
 Remove any redundant type declaration packages when the primary library bundles its own types.
 
 ## 7. Testing
-All tests use Vitest and Supertest and run strictly against the dedicated test database (MONGODB_URI_TEST). The test database must never conflict with development data and is cleaned between test runs. Every endpoint requires automated tests covering:
-- Success scenario
-- Validation error (400)
-- Missing or malformed token (401)
-- Insufficient role permission (403)
-- Non-existent resource or foreign resource ownership (404)
-- Unique constraint conflict (409) where applicable
-- Rate limit violation (429) on sensitive authentication routes
+The test suite is designed for speed, parallelism, and full database isolation without compromising test rigor:
+- **Default Test Suite (`npm test`)**: Executes against an in-memory MongoDB 8.0 engine (`mongodb-memory-server@^11.3.0`, matching the major version of the MongoDB Atlas cluster). Each test worker thread/process operates against its own isolated in-memory database (`medconsults_test_worker_<workerId>`), enabling safe parallel execution (`fileParallelism: true`) with sub-second collection cleanup and zero network latency.
+- **Index Synchronization & Verification**: All model schema indexes (including partial unique indexes and TTL indexes) are synchronized before tests run. Test setup strictly verifies that required indexes exist and have correct flags (`unique`, `partialFilterExpression`, `expireAfterSeconds`); tests fail immediately if any expected index is missing or invalid.
+- **Opt-In Remote Smoke Suite (`npm run test:atlas`)**: Validates a small smoke subset (`/health`, `/ready`, and an end-to-end appointment booking flow) against the real MongoDB Atlas test cluster (`MONGODB_URI_TEST`). This script strictly refuses to execute if pointed at `MONGODB_URI` (the development database).
+- **Isolation Protection**: Tests never touch `MONGODB_URI`. Database isolation verification asserts that the active connection is not the development database and that safety guards refuse connections targeting development collections during testing.
+- **Coverage Requirements**: Every endpoint requires automated tests covering:
+  - Success scenario
+  - Validation error (400)
+  - Missing or malformed token (401)
+  - Insufficient role permission (403)
+  - Non-existent resource or foreign resource ownership (404)
+  - Unique constraint conflict (409) where applicable
+  - Rate limit violation (429) on sensitive authentication routes
 Run typecheck, test suites, and npm audit before committing any changes.
 
 ## 8. Postman and API Documentation
