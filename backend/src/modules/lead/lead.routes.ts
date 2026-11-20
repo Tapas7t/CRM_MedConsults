@@ -20,7 +20,12 @@ export const publicEnquiryRouter = Router();
 // Rate limiter for public website enquiries: 5 requests per hour per IP (elevated in test mode)
 export const publicEnquiryLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
-  max: process.env.NODE_ENV === 'test' ? 50 : 5,
+  max: (_req) =>
+    process.env.RATE_LIMIT_MAX_ENQUIRY
+      ? parseInt(process.env.RATE_LIMIT_MAX_ENQUIRY, 10)
+      : process.env.NODE_ENV === 'test'
+      ? 50
+      : 5,
   standardHeaders: true,
   legacyHeaders: false,
   message: {

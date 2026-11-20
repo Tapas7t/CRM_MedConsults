@@ -1,12 +1,8 @@
 import { z } from 'zod';
-import { Types } from 'mongoose';
 import { LEAD_STAGES, LEAD_SOURCES, LeadStage, LeadSource } from '../../types/index.js';
+import { idParamSchema, objectIdSchema } from '../../middleware/validate.js';
 
-export const leadIdParamSchema = z.object({
-  id: z.string().refine((val) => Types.ObjectId.isValid(val), {
-    message: 'Invalid lead ID format',
-  }),
-});
+export const leadIdParamSchema = idParamSchema;
 
 export const createLeadSchema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters long').max(100),
@@ -18,12 +14,7 @@ export const createLeadSchema = z.object({
   email: z.string().trim().email('Invalid email address').toLowerCase().optional(),
   interest: z.string().trim().max(500).optional(),
   source: z.enum(LEAD_SOURCES as [LeadSource, ...LeadSource[]]).default('website'),
-  ownerId: z
-    .string()
-    .refine((val) => Types.ObjectId.isValid(val), {
-      message: 'Invalid owner user ID',
-    })
-    .optional(),
+  ownerId: objectIdSchema.optional(),
 });
 
 export const updateLeadSchema = z.object({
@@ -32,13 +23,7 @@ export const updateLeadSchema = z.object({
   email: z.string().trim().email('Invalid email address').toLowerCase().optional(),
   interest: z.string().trim().max(500).optional(),
   source: z.enum(LEAD_SOURCES as [LeadSource, ...LeadSource[]]).optional(),
-  ownerId: z
-    .string()
-    .refine((val) => Types.ObjectId.isValid(val), {
-      message: 'Invalid owner user ID',
-    })
-    .nullable()
-    .optional(),
+  ownerId: objectIdSchema.nullable().optional(),
 });
 
 export const changeLeadStageSchema = z
@@ -62,17 +47,12 @@ export const changeLeadStageSchema = z
 export const getLeadsQuerySchema = z.object({
   stage: z.enum(LEAD_STAGES as [LeadStage, ...LeadStage[]]).optional(),
   source: z.enum(LEAD_SOURCES as [LeadSource, ...LeadSource[]]).optional(),
-  ownerId: z
-    .string()
-    .refine((val) => Types.ObjectId.isValid(val), {
-      message: 'Invalid owner ID',
-    })
-    .optional(),
+  ownerId: objectIdSchema.optional(),
   q: z.string().trim().optional(),
-  from: z.string().datetime({ offset: true }).optional(),
-  to: z.string().datetime({ offset: true }).optional(),
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
+  from: z.string().refine((val) => !isNaN(Date.parse(val.includes('T') ? val : `${val}T00:00:00+05:30`)), { message: 'Invalid date format' }).optional(),
+  to: z.string().refine((val) => !isNaN(Date.parse(val.includes('T') ? val : `${val}T00:00:00+05:30`)), { message: 'Invalid date format' }).optional(),
+  page: z.coerce.number().int().min(1, 'Page must be a positive integer').default(1),
+  limit: z.coerce.number().int().min(1, 'Limit must be at least 1').max(100, 'Limit cannot exceed 100').default(20),
 });
 
 export const publicEnquirySchema = z.object({

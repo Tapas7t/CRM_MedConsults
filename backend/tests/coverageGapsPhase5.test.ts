@@ -1089,4 +1089,441 @@ describe('Phase 5 Coverage Gaps & Edge Cases Suite', () => {
       expect(resDoc2.body.data.patients.length).toBe(0);
     });
   });
+
+  describe('Universal Validation, Rate Limiting & Filter Edge Cases', () => {
+    afterEach(() => {
+      delete process.env.RATE_LIMIT_MAX_APPOINTMENTS;
+      delete process.env.RATE_LIMIT_MAX_SENSITIVE;
+      delete process.env.RATE_LIMIT_MAX_AUTH;
+      delete process.env.RATE_LIMIT_MAX_ENQUIRY;
+      delete process.env.RATE_LIMIT_MAX_DOCTORS;
+      delete process.env.RATE_LIMIT_MAX_API;
+    });
+
+    describe('Auth Login Validation & Edge Cases', () => {
+      it('returns 400 VALIDATION_ERROR on POST /auth/login with missing body', async () => {
+        const res = await request(app).post('/api/v1/auth/login').send({});
+        expect(res.status).toBe(400);
+        expect(res.body.success).toBe(false);
+        expect(res.body.error.code).toBe('VALIDATION_ERROR');
+        expect(res.body.error.fields).toBeDefined();
+        expect(res.body.error.fields.email).toBeDefined();
+        expect(res.body.error.fields.password).toBeDefined();
+      });
+
+      it('returns 400 VALIDATION_ERROR on POST /auth/login with malformed body', async () => {
+        const res = await request(app).post('/api/v1/auth/login').send({
+          email: 'not-an-email',
+          password: '',
+        });
+        expect(res.status).toBe(400);
+        expect(res.body.success).toBe(false);
+        expect(res.body.error.code).toBe('VALIDATION_ERROR');
+        expect(res.body.error.fields.email).toBeDefined();
+      });
+    });
+
+    describe('Rate Limiter 429 Violations', () => {
+      it('enforces 429 RATE_LIMIT_EXCEEDED on POST /appointments', async () => {
+        process.env.RATE_LIMIT_MAX_APPOINTMENTS = '1';
+
+        const futureSlot = new Date(Date.now() + 24 * 3600000);
+        while (futureSlot.getDay() === 0 || futureSlot.getDay() === 6) {
+          futureSlot.setDate(futureSlot.getDate() + 1);
+        }
+        futureSlot.setHours(10, 0, 0, 0);
+
+        // First booking attempt
+        await request(app)
+          .post('/api/v1/appointments')
+          .set('Authorization', `Bearer ${patient1Token}`)
+          .send({
+            doctorId: doctor1DocId,
+            start: futureSlot.toISOString(),
+          });
+
+        // Second booking attempt exceeds rate limit
+        const resLimited = await request(app)
+          .post('/api/v1/appointments')
+          .set('Authorization', `Bearer ${patient1Token}`)
+          .send({
+            doctorId: doctor1DocId,
+            start: futureSlot.toISOString(),
+          });
+
+        expect(resLimited.status).toBe(429);
+        expect(resLimited.body.success).toBe(false);
+        expect(resLimited.body.error.code).toBe('RATE_LIMIT_EXCEEDED');
+      });
+
+      it('enforces 429 on forgot-password, reset-password, and resend-verification', async () => {
+        process.env.RATE_LIMIT_MAX_SENSITIVE = '1';
+
+        // 1. forgot-password
+        await request(app).post('/api/v1/auth/forgot-password').send({ email: 'admin.cov@example.com' });
+        const resForgotLimited = await request(app).post('/api/v1/auth/forgot-password').send({ email: 'admin.cov@example.com' });
+        expect(resForgotLimited.status).toBe(429);
+        expect(resForgotLimited.body.error.code).toBe('RATE_LIMIT_EXCEEDED');
+
+        // 2. reset-password
+        const resResetLimited = await request(app).post('/api/v1/auth/reset-password').send({ token: 'abc', password: 'Password123!' });
+        expect(resResetLimited.status).toBe(429);
+        expect(resResetLimited.body.error.code).toBe('RATE_LIMIT_EXCEEDED');
+
+        // 3. resend-verification
+        const resResendLimited = await request(app).post('/api/v1/auth/resend-verification').send({ email: 'patient.cov@example.com' });
+        expect(resResendLimited.status).toBe(429);
+        expect(resResendLimited.body.error.code).toBe('RATE_LIMIT_EXCEEDED');
+      });
+
+      it('enforces 429 on authLimiter (POST /auth/login)', async () => {
+        process.env.RATE_LIMIT_MAX_AUTH = '1';
+
+        // 1st failed attempt
+        await request(app).post('/api/v1/auth/login').send({ email: 'unknown@example.com', password: 'WrongPassword123!' });
+        // 2nd failed attempt -> rate limited
+        const resLoginLimited = await request(app).post('/api/v1/auth/login').send({ email: 'unknown@example.com', password: 'WrongPassword123!' });
+        expect(resLoginLimited.status).toBe(429);
+        expect(resLoginLimited.body.error.code).toBe('RATE_LIMIT_EXCEEDED');
+      });
+
+      it('enforces 429 on publicEnquiryLimiter (POST /public/enquiries)', async () => {
+        process.env.RATE_LIMIT_MAX_ENQUIRY = '1';
+
+        await request(app).post('/api/v1/public/enquiries').send({
+          name: 'Enquiry One',
+          phone: '+919820011222',
+          concern: 'Skin rash',
+        });
+
+        const resLimited = await request(app).post('/api/v1/public/enquiries').send({
+          name: 'Enquiry Two',
+          phone: '+919820011223',
+          concern: 'Followup',
+        });
+        expect(resLimited.status).toBe(429);
+        expect(resLimited.body.error.code).toBe('RATE_LIMIT_EXCEEDED');
+      });
+    });
+
+    describe('Appointment 404 for Unknown Doctor or Patient', () => {
+      it('returns 404 NOT_FOUND when booking for non-existent doctor', async () => {
+        const fakeDoctorId = new Types.ObjectId().toString();
+        const futureSlot = new Date(Date.now() + 24 * 3600000);
+        futureSlot.setHours(10, 0, 0, 0);
+
+        const res = await request(app)
+          .post('/api/v1/appointments')
+          .set('Authorization', `Bearer ${patient1Token}`)
+          .send({
+            doctorId: fakeDoctorId,
+            start: futureSlot.toISOString(),
+          });
+
+        expect(res.status).toBe(404);
+        expect(res.body.success).toBe(false);
+        expect(res.body.error.code).toBe('NOT_FOUND');
+        expect(res.body.error.message).toContain('Doctor not found');
+      });
+
+      it('returns 404 NOT_FOUND when staff books for non-existent patient', async () => {
+        const fakePatientId = new Types.ObjectId().toString();
+        const futureSlot = new Date(Date.now() + 24 * 3600000);
+        futureSlot.setHours(10, 0, 0, 0);
+
+        const res = await request(app)
+          .post('/api/v1/appointments')
+          .set('Authorization', `Bearer ${staffToken}`)
+          .send({
+            patientId: fakePatientId,
+            doctorId: doctor1DocId,
+            start: futureSlot.toISOString(),
+          });
+
+        expect(res.status).toBe(404);
+        expect(res.body.success).toBe(false);
+        expect(res.body.error.code).toBe('NOT_FOUND');
+        expect(res.body.error.message).toContain('Patient record not found');
+      });
+    });
+
+    describe('Query Filter 400 Validation on Appointments, Summary and Leads', () => {
+      it('returns 400 VALIDATION_ERROR on GET /appointments with invalid status, date or page', async () => {
+        // Invalid status
+        const resStatus = await request(app)
+          .get('/api/v1/appointments?status=nonexistent_status')
+          .set('Authorization', `Bearer ${staffToken}`);
+        expect(resStatus.status).toBe(400);
+        expect(resStatus.body.error.code).toBe('VALIDATION_ERROR');
+
+        // Invalid date format
+        const resDate = await request(app)
+          .get('/api/v1/appointments?date=20-11-2026')
+          .set('Authorization', `Bearer ${staffToken}`);
+        expect(resDate.status).toBe(400);
+        expect(resDate.body.error.code).toBe('VALIDATION_ERROR');
+
+        // Invalid page <= 0
+        const resPage = await request(app)
+          .get('/api/v1/appointments?page=0')
+          .set('Authorization', `Bearer ${staffToken}`);
+        expect(resPage.status).toBe(400);
+        expect(resPage.body.error.code).toBe('VALIDATION_ERROR');
+      });
+
+      it('returns 400 VALIDATION_ERROR on GET /appointments/summary with invalid date', async () => {
+        const res = await request(app)
+          .get('/api/v1/appointments/summary?date=invalid-date')
+          .set('Authorization', `Bearer ${staffToken}`);
+        expect(res.status).toBe(400);
+        expect(res.body.error.code).toBe('VALIDATION_ERROR');
+      });
+
+      it('returns 400 VALIDATION_ERROR on GET /leads with invalid stage, source or page', async () => {
+        // Invalid stage
+        const resStage = await request(app)
+          .get('/api/v1/leads?stage=nonexistent_stage')
+          .set('Authorization', `Bearer ${staffToken}`);
+        expect(resStage.status).toBe(400);
+        expect(resStage.body.error.code).toBe('VALIDATION_ERROR');
+
+        // Invalid source
+        const resSource = await request(app)
+          .get('/api/v1/leads?source=nonexistent_source')
+          .set('Authorization', `Bearer ${staffToken}`);
+        expect(resSource.status).toBe(400);
+        expect(resSource.body.error.code).toBe('VALIDATION_ERROR');
+
+        // Invalid page <= 0
+        const resPage = await request(app)
+          .get('/api/v1/leads?page=0')
+          .set('Authorization', `Bearer ${staffToken}`);
+        expect(resPage.status).toBe(400);
+        expect(resPage.body.error.code).toBe('VALIDATION_ERROR');
+      });
+    });
+
+    describe('Universal Invalid ObjectId Path Parameter Validation (400 on Every Route)', () => {
+      it('returns consistent 400 VALIDATION_ERROR for invalid ObjectId on users', async () => {
+        const resPatch = await request(app)
+          .patch('/api/v1/users/not-an-object-id')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ name: 'Valid Name' });
+        expect(resPatch.status).toBe(400);
+        expect(resPatch.body.error.code).toBe('VALIDATION_ERROR');
+        expect(resPatch.body.error.fields.id).toBe('Invalid ID format');
+
+        const resBlock = await request(app)
+          .post('/api/v1/users/not-an-object-id/block')
+          .set('Authorization', `Bearer ${adminToken}`);
+        expect(resBlock.status).toBe(400);
+        expect(resBlock.body.error.code).toBe('VALIDATION_ERROR');
+        expect(resBlock.body.error.fields.id).toBe('Invalid ID format');
+      });
+
+      it('returns consistent 400 VALIDATION_ERROR for invalid ObjectId on patients', async () => {
+        const resGet = await request(app)
+          .get('/api/v1/patients/not-an-object-id')
+          .set('Authorization', `Bearer ${staffToken}`);
+        expect(resGet.status).toBe(400);
+        expect(resGet.body.error.code).toBe('VALIDATION_ERROR');
+        expect(resGet.body.error.fields.id).toBe('Invalid ID format');
+
+        const resTimeline = await request(app)
+          .get('/api/v1/patients/not-an-object-id/timeline')
+          .set('Authorization', `Bearer ${staffToken}`);
+        expect(resTimeline.status).toBe(400);
+        expect(resTimeline.body.error.code).toBe('VALIDATION_ERROR');
+        expect(resTimeline.body.error.fields.id).toBe('Invalid ID format');
+      });
+
+      it('returns consistent 400 VALIDATION_ERROR for invalid ObjectId on leads', async () => {
+        const resGet = await request(app)
+          .get('/api/v1/leads/not-an-object-id')
+          .set('Authorization', `Bearer ${staffToken}`);
+        expect(resGet.status).toBe(400);
+        expect(resGet.body.error.code).toBe('VALIDATION_ERROR');
+        expect(resGet.body.error.fields.id).toBe('Invalid ID format');
+
+        const resStage = await request(app)
+          .post('/api/v1/leads/not-an-object-id/stage')
+          .set('Authorization', `Bearer ${staffToken}`)
+          .send({ stage: 'contacted' });
+        expect(resStage.status).toBe(400);
+        expect(resStage.body.error.code).toBe('VALIDATION_ERROR');
+        expect(resStage.body.error.fields.id).toBe('Invalid ID format');
+      });
+
+      it('returns consistent 400 VALIDATION_ERROR for invalid ObjectId on appointments', async () => {
+        const resGet = await request(app)
+          .get('/api/v1/appointments/not-an-object-id')
+          .set('Authorization', `Bearer ${patient1Token}`);
+        expect(resGet.status).toBe(400);
+        expect(resGet.body.error.code).toBe('VALIDATION_ERROR');
+        expect(resGet.body.error.fields.id).toBe('Invalid ID format');
+
+        const resCancel = await request(app)
+          .post('/api/v1/appointments/not-an-object-id/cancel')
+          .set('Authorization', `Bearer ${patient1Token}`)
+          .send({ reason: 'Cancelling' });
+        expect(resCancel.status).toBe(400);
+        expect(resCancel.body.error.code).toBe('VALIDATION_ERROR');
+        expect(resCancel.body.error.fields.id).toBe('Invalid ID format');
+      });
+
+      it('returns consistent 400 VALIDATION_ERROR for invalid ObjectId on tasks', async () => {
+        const resGet = await request(app)
+          .get('/api/v1/tasks/not-an-object-id')
+          .set('Authorization', `Bearer ${staffToken}`);
+        expect(resGet.status).toBe(400);
+        expect(resGet.body.error.code).toBe('VALIDATION_ERROR');
+        expect(resGet.body.error.fields.id).toBe('Invalid ID format');
+
+        const resComplete = await request(app)
+          .post('/api/v1/tasks/not-an-object-id/complete')
+          .set('Authorization', `Bearer ${staffToken}`);
+        expect(resComplete.status).toBe(400);
+        expect(resComplete.body.error.code).toBe('VALIDATION_ERROR');
+        expect(resComplete.body.error.fields.id).toBe('Invalid ID format');
+      });
+
+      it('returns consistent 400 VALIDATION_ERROR for invalid ObjectId on notes', async () => {
+        const resGet = await request(app)
+          .get('/api/v1/notes/not-an-object-id')
+          .set('Authorization', `Bearer ${doctor1Token}`);
+        expect(resGet.status).toBe(400);
+        expect(resGet.body.error.code).toBe('VALIDATION_ERROR');
+        expect(resGet.body.error.fields.id).toBe('Invalid ID format');
+
+        const resFinalise = await request(app)
+          .post('/api/v1/notes/not-an-object-id/finalise')
+          .set('Authorization', `Bearer ${doctor1Token}`);
+        expect(resFinalise.status).toBe(400);
+        expect(resFinalise.body.error.code).toBe('VALIDATION_ERROR');
+        expect(resFinalise.body.error.fields.id).toBe('Invalid ID format');
+      });
+
+      it('returns consistent 400 VALIDATION_ERROR for invalid ObjectId on notifications', async () => {
+        const resPatch = await request(app)
+          .patch('/api/v1/notifications/not-an-object-id/read')
+          .set('Authorization', `Bearer ${patient1Token}`);
+        expect(resPatch.status).toBe(400);
+        expect(resPatch.body.error.code).toBe('VALIDATION_ERROR');
+        expect(resPatch.body.error.fields.id).toBe('Invalid ID format');
+
+        const resDelete = await request(app)
+          .delete('/api/v1/notifications/not-an-object-id')
+          .set('Authorization', `Bearer ${patient1Token}`);
+        expect(resDelete.status).toBe(400);
+        expect(resDelete.body.error.code).toBe('VALIDATION_ERROR');
+        expect(resDelete.body.error.fields.id).toBe('Invalid ID format');
+      });
+
+      it('returns consistent 400 VALIDATION_ERROR for invalid ObjectId on doctors', async () => {
+        const resGet = await request(app).get('/api/v1/doctors/not-an-object-id');
+        expect(resGet.status).toBe(400);
+        expect(resGet.body.error.code).toBe('VALIDATION_ERROR');
+        expect(resGet.body.error.fields.id).toBe('Invalid ID format');
+
+        const resSlots = await request(app).get('/api/v1/doctors/not-an-object-id/slots?date=2026-11-20');
+        expect(resSlots.status).toBe(400);
+        expect(resSlots.body.error.code).toBe('VALIDATION_ERROR');
+        expect(resSlots.body.error.fields.id).toBe('Invalid ID format');
+      });
+    });
+
+    describe('Universal Invalid Query Values (Page, Limit, Dates, Enums)', () => {
+      it('rejects invalid query values across modules with 400 VALIDATION_ERROR', async () => {
+        // Users invalid page & role
+        const resUsersPage = await request(app)
+          .get('/api/v1/users?page=-1')
+          .set('Authorization', `Bearer ${adminToken}`);
+        expect(resUsersPage.status).toBe(400);
+        expect(resUsersPage.body.error.code).toBe('VALIDATION_ERROR');
+
+        const resUsersRole = await request(app)
+          .get('/api/v1/users?role=superadmin')
+          .set('Authorization', `Bearer ${adminToken}`);
+        expect(resUsersRole.status).toBe(400);
+        expect(resUsersRole.body.error.code).toBe('VALIDATION_ERROR');
+
+        // Patients invalid limit & status
+        const resPatientsLimit = await request(app)
+          .get('/api/v1/patients?limit=999')
+          .set('Authorization', `Bearer ${staffToken}`);
+        expect(resPatientsLimit.status).toBe(400);
+        expect(resPatientsLimit.body.error.code).toBe('VALIDATION_ERROR');
+
+        const resPatientsStatus = await request(app)
+          .get('/api/v1/patients?status=invalid_status')
+          .set('Authorization', `Bearer ${staffToken}`);
+        expect(resPatientsStatus.status).toBe(400);
+        expect(resPatientsStatus.body.error.code).toBe('VALIDATION_ERROR');
+
+        // Tasks invalid tab & priority
+        const resTasksTab = await request(app)
+          .get('/api/v1/tasks?tab=invalid_tab')
+          .set('Authorization', `Bearer ${staffToken}`);
+        expect(resTasksTab.status).toBe(400);
+        expect(resTasksTab.body.error.code).toBe('VALIDATION_ERROR');
+
+        const resTasksPriority = await request(app)
+          .get('/api/v1/tasks?priority=extreme')
+          .set('Authorization', `Bearer ${staffToken}`);
+        expect(resTasksPriority.status).toBe(400);
+        expect(resTasksPriority.body.error.code).toBe('VALIDATION_ERROR');
+
+        // Notes invalid page
+        const resNotesPage = await request(app)
+          .get('/api/v1/notes?page=0')
+          .set('Authorization', `Bearer ${doctor1Token}`);
+        expect(resNotesPage.status).toBe(400);
+        expect(resNotesPage.body.error.code).toBe('VALIDATION_ERROR');
+
+        // Notifications invalid read boolean & page
+        const resNotifRead = await request(app)
+          .get('/api/v1/notifications?read=maybe')
+          .set('Authorization', `Bearer ${patient1Token}`);
+        expect(resNotifRead.status).toBe(400);
+        expect(resNotifRead.body.error.code).toBe('VALIDATION_ERROR');
+
+        const resNotifPage = await request(app)
+          .get('/api/v1/notifications?page=0')
+          .set('Authorization', `Bearer ${patient1Token}`);
+        expect(resNotifPage.status).toBe(400);
+        expect(resNotifPage.body.error.code).toBe('VALIDATION_ERROR');
+
+        // Doctors invalid page
+        const resDocPage = await request(app).get('/api/v1/doctors?page=0');
+        expect(resDocPage.status).toBe(400);
+        expect(resDocPage.body.error.code).toBe('VALIDATION_ERROR');
+
+        // Doctors admin invalid approvalStatus
+        const resDocAdmin = await request(app)
+          .get('/api/v1/doctors/admin/list?approvalStatus=revoked')
+          .set('Authorization', `Bearer ${adminToken}`);
+        expect(resDocAdmin.status).toBe(400);
+        expect(resDocAdmin.body.error.code).toBe('VALIDATION_ERROR');
+
+        // Reports invalid dates and enums
+        const resRepSummary = await request(app)
+          .get('/api/v1/reports/summary?from=not-a-date')
+          .set('Authorization', `Bearer ${staffToken}`);
+        expect(resRepSummary.status).toBe(400);
+        expect(resRepSummary.body.error.code).toBe('VALIDATION_ERROR');
+
+        const resRepGran = await request(app)
+          .get('/api/v1/reports/leads-over-time?granularity=monthly')
+          .set('Authorization', `Bearer ${adminToken}`);
+        expect(resRepGran.status).toBe(400);
+        expect(resRepGran.body.error.code).toBe('VALIDATION_ERROR');
+
+        const resRepCsv = await request(app)
+          .get('/api/v1/reports/export.csv?type=billing')
+          .set('Authorization', `Bearer ${adminToken}`);
+        expect(resRepCsv.status).toBe(400);
+        expect(resRepCsv.body.error.code).toBe('VALIDATION_ERROR');
+      });
+    });
+  });
 });

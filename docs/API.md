@@ -3,7 +3,9 @@
 Base Path: `/api/v1`  
 Protocol: `HTTP/REST (JSON)`  
 Authentication: `Authorization: Bearer <accessToken>` (15-minute access JWT)  
-Session Cookie: `refreshToken` (HttpOnly, Secure in production, SameSite=Strict, Path=/api/v1/auth, 7-day lifespan)
+Session Cookie: `refreshToken` (HttpOnly, Secure in production, SameSite=Strict, Path=/api/v1/auth, 7-day lifespan)  
+Password Hashing: `bcryptjs` (cost factor 12)  
+Token Security: SHA-256 for opaque random tokens (verification, reset, refresh); `timingSafeEqual` comparison
 
 ---
 

@@ -18,7 +18,12 @@ export const authRouter = Router();
 // 1. General auth rate limiter: 10 per minute per IP, skipping successful requests
 const authLimiter = rateLimit({
   windowMs: 60 * 1000,
-  limit: process.env.NODE_ENV === 'test' ? 1000 : 10,
+  limit: (_req) =>
+    process.env.RATE_LIMIT_MAX_AUTH
+      ? parseInt(process.env.RATE_LIMIT_MAX_AUTH, 10)
+      : process.env.NODE_ENV === 'test'
+      ? 1000
+      : 10,
   skipSuccessfulRequests: true,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
@@ -30,7 +35,12 @@ const authLimiter = rateLimit({
 // 2. Sensitive endpoint rate limiter for email triggering endpoints: 5 per 15 minutes per IP
 const sensitiveLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: process.env.NODE_ENV === 'test' ? 1000 : 5,
+  limit: (_req) =>
+    process.env.RATE_LIMIT_MAX_SENSITIVE
+      ? parseInt(process.env.RATE_LIMIT_MAX_SENSITIVE, 10)
+      : process.env.NODE_ENV === 'test'
+      ? 1000
+      : 5,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   handler: (_req, _res, next) => {
@@ -64,4 +74,4 @@ authRouter.post(
   validate(forgotPasswordSchema),
   authController.forgotPassword
 );
-authRouter.post('/reset-password', validate(resetPasswordSchema), authController.resetPassword);
+authRouter.post('/reset-password', sensitiveLimiter, validate(resetPasswordSchema), authController.resetPassword);

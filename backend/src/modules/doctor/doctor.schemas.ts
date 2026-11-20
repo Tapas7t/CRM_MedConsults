@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { DOCTOR_APPROVAL_STATUSES } from '../../types/index.js';
+import { idParamSchema } from '../../middleware/validate.js';
 
 export const getDoctorsQuerySchema = z.object({
   q: z.string().trim().optional(),
@@ -106,9 +107,7 @@ export const getDoctorsAdminQuerySchema = z.object({
 
 export type GetDoctorsAdminQuery = z.infer<typeof getDoctorsAdminQuerySchema>;
 
-export const doctorIdParamSchema = z.object({
-  id: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid doctor ID format'),
-});
+export const doctorIdParamSchema = idParamSchema;
 
 export const getDoctorPatientsQuerySchema = z.object({
   q: z.string().optional(),

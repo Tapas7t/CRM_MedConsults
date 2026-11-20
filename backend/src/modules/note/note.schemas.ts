@@ -1,12 +1,13 @@
 import { z } from 'zod';
+import { idParamSchema, objectIdSchema } from '../../middleware/validate.js';
 
 export const createNoteSchema = z.object({
-  patientId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid patientId format'),
-  appointmentId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid appointmentId format').optional(),
+  patientId: objectIdSchema,
+  appointmentId: objectIdSchema.optional(),
   body: z.string().min(1, 'Note body is required').max(5000, 'Note body cannot exceed 5000 characters'),
   visibility: z.enum(['clinical', 'shared', 'internal']),
   isDraft: z.boolean().default(false),
-  amends: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid amends note ID format').optional(),
+  amends: objectIdSchema.optional(),
 });
 
 export const updateNoteSchema = z.object({
@@ -16,14 +17,12 @@ export const updateNoteSchema = z.object({
 });
 
 export const getNotesQuerySchema = z.object({
-  patientId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid patientId format').optional(),
-  page: z.string().optional().transform((v) => (v ? Math.max(1, parseInt(v, 10) || 1) : 1)),
-  limit: z.string().optional().transform((v) => (v ? Math.min(100, Math.max(1, parseInt(v, 10) || 20)) : 20)),
+  patientId: objectIdSchema.optional(),
+  page: z.coerce.number().int().min(1, 'Page must be a positive integer').default(1),
+  limit: z.coerce.number().int().min(1, 'Limit must be at least 1').max(100, 'Limit cannot exceed 100').default(20),
 });
 
-export const noteIdParamSchema = z.object({
-  id: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid note ID format'),
-});
+export const noteIdParamSchema = idParamSchema;
 
 export type CreateNoteInput = z.infer<typeof createNoteSchema>;
 export type UpdateNoteInput = z.infer<typeof updateNoteSchema>;

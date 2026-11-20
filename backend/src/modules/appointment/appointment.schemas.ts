@@ -1,35 +1,20 @@
 import { z } from 'zod';
 import { Types } from 'mongoose';
 import { APPOINTMENT_STATUSES, AppointmentStatus, GENDERS, Gender } from '../../types/index.js';
+import { idParamSchema, objectIdSchema } from '../../middleware/validate.js';
 
-export const appointmentIdParamSchema = z.object({
-  id: z.string().refine((val) => Types.ObjectId.isValid(val), {
-    message: 'Invalid appointment ID format',
-  }),
-});
+export const appointmentIdParamSchema = idParamSchema;
 
 export const bookAppointmentSchema = z.object({
-  doctorId: z.string().refine((val) => Types.ObjectId.isValid(val), {
-    message: 'Invalid doctor ID',
-  }),
+  doctorId: objectIdSchema,
   start: z.string().datetime({ offset: true }),
   reason: z.string().trim().max(120, 'Reason cannot exceed 120 characters').optional(),
-  patientId: z
-    .string()
-    .refine((val) => Types.ObjectId.isValid(val), {
-      message: 'Invalid patient ID',
-    })
-    .optional(),
+  patientId: objectIdSchema.optional(),
 });
 
 export const rescheduleAppointmentSchema = z.object({
   start: z.string().datetime({ offset: true }),
-  doctorId: z
-    .string()
-    .refine((val) => Types.ObjectId.isValid(val), {
-      message: 'Invalid doctor ID',
-    })
-    .optional(),
+  doctorId: objectIdSchema.optional(),
 });
 
 export const cancelAppointmentSchema = z.object({
@@ -38,16 +23,9 @@ export const cancelAppointmentSchema = z.object({
 
 export const walkInAppointmentSchema = z
   .object({
-    doctorId: z.string().refine((val) => Types.ObjectId.isValid(val), {
-      message: 'Invalid doctor ID',
-    }),
+    doctorId: objectIdSchema,
     reason: z.string().trim().max(120, 'Reason cannot exceed 120 characters').optional(),
-    patientId: z
-      .string()
-      .refine((val) => Types.ObjectId.isValid(val), {
-        message: 'Invalid patient ID',
-      })
-      .optional(),
+    patientId: objectIdSchema.optional(),
     name: z.string().trim().min(2).max(100).optional(),
     phone: z.string().trim().min(10).max(15).optional(),
     gender: z.enum(GENDERS as [Gender, ...Gender[]]).optional().default('prefer_not_to_say'),
@@ -66,23 +44,13 @@ export const walkInAppointmentSchema = z
 
 export const getAppointmentsQuerySchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD').optional(),
-  from: z.string().datetime({ offset: true }).optional(),
-  to: z.string().datetime({ offset: true }).optional(),
-  doctorId: z
-    .string()
-    .refine((val) => Types.ObjectId.isValid(val), {
-      message: 'Invalid doctor ID',
-    })
-    .optional(),
-  patientId: z
-    .string()
-    .refine((val) => Types.ObjectId.isValid(val), {
-      message: 'Invalid patient ID',
-    })
-    .optional(),
+  from: z.string().refine((val) => !isNaN(Date.parse(val.includes('T') ? val : `${val}T00:00:00+05:30`)), { message: 'Invalid date format' }).optional(),
+  to: z.string().refine((val) => !isNaN(Date.parse(val.includes('T') ? val : `${val}T00:00:00+05:30`)), { message: 'Invalid date format' }).optional(),
+  doctorId: objectIdSchema.optional(),
+  patientId: objectIdSchema.optional(),
   status: z.enum(APPOINTMENT_STATUSES as [AppointmentStatus, ...AppointmentStatus[]]).optional(),
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
+  page: z.coerce.number().int().min(1, 'Page must be a positive integer').default(1),
+  limit: z.coerce.number().int().min(1, 'Limit must be at least 1').max(100, 'Limit cannot exceed 100').default(20),
 });
 
 export const appointmentSummaryQuerySchema = z.object({
@@ -90,12 +58,7 @@ export const appointmentSummaryQuerySchema = z.object({
 });
 
 export const queueTodayQuerySchema = z.object({
-  doctorId: z
-    .string()
-    .refine((val) => Types.ObjectId.isValid(val), {
-      message: 'Invalid doctor ID',
-    })
-    .optional(),
+  doctorId: objectIdSchema.optional(),
 });
 
 export type BookAppointmentInput = z.infer<typeof bookAppointmentSchema>;

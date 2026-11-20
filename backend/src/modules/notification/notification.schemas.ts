@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { idParamSchema } from '../../middleware/validate.js';
 
 export const getNotificationsQuerySchema = z.object({
   read: z
@@ -6,13 +7,11 @@ export const getNotificationsQuerySchema = z.object({
     .optional()
     .transform((v) => (v === undefined ? undefined : v === 'true')),
   type: z.string().optional(),
-  page: z.string().optional().transform((v) => (v ? Math.max(1, parseInt(v, 10) || 1) : 1)),
-  limit: z.string().optional().transform((v) => (v ? Math.min(100, Math.max(1, parseInt(v, 10) || 20)) : 20)),
+  page: z.coerce.number().int().min(1, 'Page must be a positive integer').default(1),
+  limit: z.coerce.number().int().min(1, 'Limit must be at least 1').max(100, 'Limit cannot exceed 100').default(20),
 });
 
-export const notificationIdParamSchema = z.object({
-  id: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid notification ID format'),
-});
+export const notificationIdParamSchema = idParamSchema;
 
 export type GetNotificationsQuery = z.infer<typeof getNotificationsQuerySchema>;
 export type NotificationIdParam = z.infer<typeof notificationIdParamSchema>;

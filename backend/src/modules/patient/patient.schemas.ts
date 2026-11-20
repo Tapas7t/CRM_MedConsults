@@ -1,16 +1,14 @@
 import { z } from 'zod';
 import { GENDERS, PATIENT_STATUSES } from '../../types/index.js';
+import { idParamSchema, objectIdSchema } from '../../middleware/validate.js';
 
 export const getPatientsQuerySchema = z.object({
   q: z.string().trim().optional(),
   status: z.enum(PATIENT_STATUSES).optional(),
   source: z.string().trim().optional(),
-  assignedStaffId: z
-    .string()
-    .regex(/^[0-9a-fA-F]{24}$/, 'Invalid staff ID format')
-    .optional(),
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
+  assignedStaffId: objectIdSchema.optional(),
+  page: z.coerce.number().int().min(1, 'Page must be a positive integer').default(1),
+  limit: z.coerce.number().int().min(1, 'Limit must be at least 1').max(100, 'Limit cannot exceed 100').default(20),
 });
 
 export type GetPatientsQuery = z.infer<typeof getPatientsQuerySchema>;
@@ -64,6 +62,4 @@ export const updatePatientSchema = z
 
 export type UpdatePatientInput = z.infer<typeof updatePatientSchema>;
 
-export const patientIdParamSchema = z.object({
-  id: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid patient ID format'),
-});
+export const patientIdParamSchema = idParamSchema;

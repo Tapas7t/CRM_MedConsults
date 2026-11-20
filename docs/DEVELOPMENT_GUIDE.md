@@ -27,6 +27,7 @@ All endpoints are exposed under the base path /api/v1 and speak JSON exclusively
 
 ## 5. Security Rules
 - Environment files (.env) and configuration secrets must never be read, displayed, copied, or committed. Never ask the user to paste secrets into conversation.
+- Passwords are hashed using bcryptjs with cost factor 12 (salt rounds 12).
 - Authentication tokens, email verification codes, and password reset codes are stored strictly as SHA-256 hashes, never in plaintext.
 - Authentication failures return generic error messages to prevent account enumeration.
 - Passwords, secret tokens, and patient personal health data must never be logged.
@@ -40,7 +41,7 @@ Never copy dependency version numbers from memory or documentation. For every ne
 3. Confirm the version using npm show <package> version.
 4. Install using caret (^) ranges in package.json.
 5. Run npm audit and report what was verified.
-Remove any redundant type declaration packages when the primary library bundles its own types.
+Remove any redundant type declaration packages when the primary library bundles its own types (e.g. bcryptjs 3.0.3 and nodemailer 10.6.0 bundle native TypeScript definitions).
 
 ## 7. Testing
 The test suite is designed for speed, parallelism, and full database isolation without compromising test rigor:

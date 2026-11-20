@@ -2,6 +2,19 @@ import type { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { AppError } from './errorHandler.js';
 
+export const objectIdRegex = /^[0-9a-fA-F]{24}$/;
+export const objectIdSchema = z.string().regex(objectIdRegex, 'Invalid ID format');
+export const idParamSchema = z.object({ id: objectIdSchema });
+
+export const commonPaginationSchema = z.object({
+  page: z.coerce.number().int().min(1, 'Page must be a positive integer').default(1),
+  limit: z.coerce.number().int().min(1, 'Limit must be at least 1').max(100, 'Limit cannot exceed 100').default(20),
+});
+
+export const commonDateSchema = z.string().refine((val) => !isNaN(Date.parse(val.includes('T') ? val : `${val}T00:00:00+05:30`)), {
+  message: 'Invalid date format',
+});
+
 export interface ValidationSchemas {
   body?: z.ZodTypeAny;
   query?: z.ZodTypeAny;

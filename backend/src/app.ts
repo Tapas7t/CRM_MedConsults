@@ -6,7 +6,7 @@ import mongoSanitize from 'express-mongo-sanitize';
 import rateLimit from 'express-rate-limit';
 import { env } from './config/env.js';
 import { isDBConnected } from './config/db.js';
-import { errorHandler } from './middleware/errorHandler.js';
+import { errorHandler, AppError } from './middleware/errorHandler.js';
 import { requireAuth } from './middleware/requireAuth.js';
 import { roleGuard } from './middleware/roleGuard.js';
 import { authRouter } from './modules/auth/auth.routes.js';
@@ -88,7 +88,12 @@ app.get('/ready', (_req: Request, res: Response) => {
 // 6. Global rate limiter on /api
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: process.env.NODE_ENV === 'test' ? 10000 : 100,
+  max: (_req) =>
+    process.env.RATE_LIMIT_MAX_API
+      ? parseInt(process.env.RATE_LIMIT_MAX_API, 10)
+      : process.env.NODE_ENV === 'test'
+      ? 10000
+      : 100,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -97,6 +102,9 @@ const apiLimiter = rateLimit({
       code: 'RATE_LIMIT_EXCEEDED',
       message: 'Too many requests, please try again later.',
     },
+  },
+  handler: (_req, _res, next) => {
+    next(new AppError(429, 'RATE_LIMIT_EXCEEDED', 'Too many requests, please try again later.'));
   },
 });
 app.use('/api', apiLimiter);
@@ -110,6 +118,18 @@ app.get('/api/v1', (_req: Request, res: Response) => {
       version: '1.0.0',
     },
   });
+});
+
+// Global path parameter validator for :id
+app.param('id', (_req, _res, next, id) => {
+  if (!/^[0-9a-fA-F]{24}$/.test(id)) {
+    return next(
+      new AppError(400, 'VALIDATION_ERROR', 'Validation failed', {
+        id: 'Invalid ID format',
+      })
+    );
+  }
+  next();
 });
 
 // 8. Module routers

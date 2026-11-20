@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { USER_ROLES, USER_STATUSES } from '../../types/index.js';
+import { idParamSchema } from '../../middleware/validate.js';
 
 export const updateMeSchema = z
   .object({
@@ -59,6 +60,4 @@ export const updateUserSchema = z
 
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
 
-export const userIdParamSchema = z.object({
-  id: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid user ID format'),
-});
+export const userIdParamSchema = idParamSchema;

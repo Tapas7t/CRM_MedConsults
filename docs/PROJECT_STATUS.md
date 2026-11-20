@@ -114,6 +114,15 @@ All commands must be executed from the repository root:
 - 2026-11-20: Doctor Assigned Patients Endpoint
   Implemented `GET /api/v1/doctors/me/patients` for doctors to retrieve patients who have appointments with them, populated with `visitCount`, `lastVisitDate`, `nextAppointmentDate`, `q` search, and pagination, while strictly excluding clinical notes.
 
+- 2026-11-20: Shared Path & Query Validation Framework
+  Centralized ObjectId validation (`/^[0-9a-fA-F]{24}$/`) and query parameter schemas (`page`, `limit`, dates, enums) through one shared validator in `middleware/validate.ts`. Added global `:id` route parameter validation and Mongoose `CastError` handler in `middleware/errorHandler.ts` ensuring all routes (`users`, `patients`, `leads`, `appointments`, `tasks`, `notes`, `notifications`, `doctors`, `reports`) return consistent `400 VALIDATION_ERROR` with structured `{ fields }`.
+
+- 2026-11-20: Password Hashing Alignment (bcryptjs cost 12)
+  Aligned technical specifications (`docs/PROJECT_SPEC.md`, `docs/API.md`, `docs/DEVELOPMENT_GUIDE.md`) with the codebase's use of `bcryptjs` (version ^3.0.3) with cost factor 12, resolving discrepancies with earlier reports.
+
+- 2026-11-20: Universal 429 Rate Limiting Verification
+  Equipped all rate limiters (`appointmentCreationLimiter`, `sensitiveLimiter`, `authLimiter`, `publicEnquiryLimiter`, `doctorPublicLimiter`, `apiLimiter`) with dynamic testable thresholds and added automated test coverage for 429 violations across all sensitive routes (`POST /appointments`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `POST /auth/resend-verification`, `POST /auth/login`, `POST /public/enquiries`).
+
 ## 4. Open Items & Decisions
 
 - Production Email Provider: Final selection between Resend, Brevo, and standard Gmail SMTP when moving toward deployment.

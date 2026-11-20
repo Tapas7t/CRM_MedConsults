@@ -74,6 +74,23 @@ export function errorHandler(
     return;
   }
 
+  // 2b. Mongoose CastError (e.g., malformed ObjectId)
+  if (err && typeof err === 'object' && 'name' in err && err.name === 'CastError') {
+    const castErr = err as { path?: string; message?: string };
+    const fieldName = castErr.path || 'id';
+    res.status(400).json({
+      success: false,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Validation failed',
+        fields: {
+          [fieldName]: 'Invalid ID format',
+        },
+      },
+    });
+    return;
+  }
+
   // 3. JWT expired error
   if (err && typeof err === 'object' && 'name' in err && err.name === 'TokenExpiredError') {
     res.status(401).json({

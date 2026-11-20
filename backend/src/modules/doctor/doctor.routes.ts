@@ -15,12 +15,19 @@ import {
   doctorIdParamSchema,
 } from './doctor.schemas.js';
 
+import { AppError } from '../../middleware/errorHandler.js';
+
 export const doctorRouter = Router();
 
 // Dedicated rate limiter for public doctor search and profile routes
 export const doctorPublicLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: process.env.NODE_ENV === 'test' ? 25 : 100,
+  max: (_req) =>
+    process.env.RATE_LIMIT_MAX_DOCTORS
+      ? parseInt(process.env.RATE_LIMIT_MAX_DOCTORS, 10)
+      : process.env.NODE_ENV === 'test'
+      ? 25
+      : 100,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -29,6 +36,9 @@ export const doctorPublicLimiter = rateLimit({
       code: 'RATE_LIMIT_EXCEEDED',
       message: 'Too many doctor requests, please try again later.',
     },
+  },
+  handler: (_req, _res, next) => {
+    next(new AppError(429, 'RATE_LIMIT_EXCEEDED', 'Too many doctor requests, please try again later.'));
   },
 });
 

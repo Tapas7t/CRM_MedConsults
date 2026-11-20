@@ -20,7 +20,12 @@ export const appointmentRouter = Router();
 // Rate limit: 20 per minute per user
 export const appointmentCreationLimiter = rateLimit({
   windowMs: 60 * 1000,
-  limit: process.env.NODE_ENV === 'test' ? 1000 : 20,
+  limit: (_req) =>
+    process.env.RATE_LIMIT_MAX_APPOINTMENTS
+      ? parseInt(process.env.RATE_LIMIT_MAX_APPOINTMENTS, 10)
+      : process.env.NODE_ENV === 'test'
+      ? 1000
+      : 20,
   keyGenerator: (req) => (req as any).user?._id?.toString() || req.ip || 'anonymous',
   validate: { keyGeneratorIpFallback: false },
   standardHeaders: 'draft-8',
