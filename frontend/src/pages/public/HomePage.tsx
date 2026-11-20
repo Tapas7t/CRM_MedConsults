@@ -58,14 +58,54 @@ function WavyConnector({ id, isVisible, delay }: WavyConnectorProps) {
 }
 
 const SPECIALTIES = [
-  { name: 'Cardiology', icon: 'favorite', description: 'Preventive cardiology & heart health' },
-  { name: 'Dermatology', icon: 'healing', description: 'Clinical skin care & cosmetologist' },
-  { name: 'Orthopedics', icon: 'accessibility_new', description: 'Joint preservation & bone care' },
-  { name: 'Pediatrics', icon: 'child_care', description: 'Newborn wellness & child health' },
-  { name: 'General Medicine', icon: 'medical_services', description: 'Chronic metabolic & internal care' },
-  { name: 'Gynecology', icon: 'female', description: 'Women health & maternal care' },
-  { name: 'ENT', icon: 'hearing', description: 'Ear, nose, throat & sinus care' },
-  { name: 'Neurology', icon: 'psychology', description: 'Headache, nerve & neurological care' },
+  {
+    name: 'Cardiology',
+    icon: 'favorite',
+    description: 'Preventive cardiology & heart health',
+    image: 'https://images.unsplash.com/photo-1628348068343-c6a848d2b6dd?auto=format&fit=crop&w=600&q=80',
+  },
+  {
+    name: 'Dermatology',
+    icon: 'healing',
+    description: 'Clinical skin care & cosmetologist',
+    image: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=600&q=80',
+  },
+  {
+    name: 'Orthopedics',
+    icon: 'accessibility_new',
+    description: 'Joint preservation & bone care',
+    image: 'https://images.unsplash.com/photo-1588776814546-1ffcf47267a5?auto=format&fit=crop&w=600&q=80',
+  },
+  {
+    name: 'Pediatrics',
+    icon: 'child_care',
+    description: 'Newborn wellness & child health',
+    image: 'https://images.unsplash.com/photo-1631815589968-fdb09a223b1e?auto=format&fit=crop&w=600&q=80',
+  },
+  {
+    name: 'General Medicine',
+    icon: 'medical_services',
+    description: 'Chronic metabolic & internal care',
+    image: 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&w=600&q=80',
+  },
+  {
+    name: 'Gynecology',
+    icon: 'female',
+    description: 'Women health & maternal care',
+    image: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=600&q=80',
+  },
+  {
+    name: 'ENT',
+    icon: 'hearing',
+    description: 'Ear, nose, throat & sinus care',
+    image: 'https://images.unsplash.com/photo-1666214280557-f1b5022eb634?auto=format&fit=crop&w=600&q=80',
+  },
+  {
+    name: 'Neurology',
+    icon: 'psychology',
+    description: 'Headache, nerve & neurological care',
+    image: 'https://images.unsplash.com/photo-1559757175-5700dde675bc?auto=format&fit=crop&w=600&q=80',
+  },
 ];
 
 function formatRupees(amount: number): string {
@@ -686,22 +726,41 @@ export function HomePage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
             {SPECIALTIES.map((spec) => (
               <Link
                 key={spec.name}
                 to={`/doctors?specialty=${encodeURIComponent(spec.name)}`}
-                className="p-5 rounded-2xl bg-white border border-teal-100/80 hover:border-[#3FA396] hover:shadow-md hover:-translate-y-0.5 transition-all group flex flex-col gap-2 text-left"
+                className="rounded-2xl bg-white border border-teal-100/80 hover:border-[#3FA396] hover:shadow-md hover:-translate-y-0.5 transition-all group overflow-hidden flex flex-col text-left"
               >
-                <div className="w-10 h-10 rounded-xl bg-teal-50 text-[#3FA396] group-hover:bg-[#0D3B3E] group-hover:text-white transition-colors flex items-center justify-center">
-                  <span className="material-symbols-outlined text-2xl">{spec.icon}</span>
+                {/* Photo Top */}
+                <div className="h-40 w-full overflow-hidden bg-teal-50/60 relative">
+                  <img
+                    src={spec.image}
+                    alt={`${spec.name} specialist`}
+                    loading="lazy"
+                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
+                    onError={(e) => {
+                      const target = e.currentTarget;
+                      target.style.display = 'none';
+                      if (target.parentElement) {
+                        target.parentElement.classList.add('bg-gradient-to-br', 'from-teal-50', 'to-teal-100/60');
+                      }
+                    }}
+                  />
                 </div>
-                <h3 className="font-headline text-sm font-bold text-[#0F292B] group-hover:text-[#3FA396] transition-colors mt-1">
-                  {spec.name}
-                </h3>
-                <p className="text-xs text-[#4A6062] leading-relaxed">
-                  {spec.description}
-                </p>
+
+                {/* Text Bottom */}
+                <div className="p-4 sm:p-5 flex flex-col gap-1.5 flex-1 justify-between">
+                  <div>
+                    <h3 className="font-headline text-sm sm:text-base font-bold text-[#0F292B] group-hover:text-[#3FA396] transition-colors">
+                      {spec.name}
+                    </h3>
+                    <p className="text-xs text-[#4A6062] leading-relaxed mt-1">
+                      {spec.description}
+                    </p>
+                  </div>
+                </div>
               </Link>
             ))}
           </div>
