@@ -36,13 +36,13 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     const variantStyles = {
       primary:
-        'bg-gradient-to-r from-[#0050FF] to-[#00D6FF] text-white shadow-[0_4px_14px_rgba(0,80,255,0.25)] hover:shadow-[0_6px_20px_rgba(0,80,255,0.4)] hover:brightness-105 active:scale-[0.99] focus-visible:ring-[#0050FF]',
+        'bg-[#0D3B3E] hover:bg-[#08282A] text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] focus-visible:ring-[#3FA396]',
       secondary:
-        'bg-secondary text-on-secondary hover:bg-secondary/90 active:scale-[0.99] shadow-sm focus-visible:ring-secondary',
+        'bg-[#3FA396] hover:bg-[#348A7F] text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] focus-visible:ring-[#3FA396]',
       outline:
-        'border border-outline-variant/60 bg-surface-container-lowest text-on-surface hover:bg-surface-container-low active:bg-surface-container focus-visible:ring-[#0050FF]',
+        'border border-slate-200/90 bg-white text-[#0F292B] hover:bg-teal-50/70 hover:border-[#3FA396]/60 active:bg-teal-100/60 focus-visible:ring-[#3FA396]',
       ghost:
-        'text-on-surface hover:bg-surface-container-high/60 active:bg-surface-container-highest focus-visible:ring-[#0050FF]',
+        'text-[#0F292B] hover:bg-teal-50/80 active:bg-teal-100/80 focus-visible:ring-[#3FA396]',
       danger:
         'bg-error text-on-error hover:bg-error/90 active:scale-[0.99] shadow-sm focus-visible:ring-error',
     }[variant];

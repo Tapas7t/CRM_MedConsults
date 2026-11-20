@@ -163,11 +163,11 @@ export function DemoMenu({
         aria-expanded={isOpen}
         aria-haspopup="menu"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary/15 hover:bg-secondary/25 border border-secondary/30 text-secondary-fixed text-xs font-bold tracking-tight transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
+        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-teal-50/90 hover:bg-teal-100/90 border border-teal-200 text-[#0D3B3E] text-xs font-bold tracking-tight transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396] shadow-xs"
       >
-        <span className="w-1.5 h-1.5 rounded-full bg-secondary-fixed animate-ping" />
+        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
         <span>Try a Demo</span>
-        <span className="material-symbols-outlined text-[16px] transition-transform duration-200">
+        <span className="material-symbols-outlined text-[16px] transition-transform duration-200 text-[#3FA396]">
           {isOpen ? 'expand_less' : 'expand_more'}
         </span>
       </button>

@@ -81,59 +81,72 @@ export function HomePage() {
       {/* 1. Hero Section */}
       <section
         aria-labelledby="hero-heading"
-        className="relative bg-primary-container text-on-primary overflow-hidden pt-12 lg:pt-20 pb-20 lg:pb-28 border-b border-on-primary/10"
+        className="relative bg-gradient-to-b from-white via-[#F8FCFB] to-[#F1F9F6] text-[#0F292B] overflow-hidden pt-12 lg:pt-20 pb-20 lg:pb-28 border-b border-teal-100/60"
       >
-        {/* Ambient Gradient Glows (CSS only) */}
+        {/* Soft Organic Mint-Teal Radial Gradients */}
         <div
           aria-hidden="true"
-          className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-gradient-to-br from-[#0050FF]/25 to-secondary/20 blur-[120px] pointer-events-none"
+          className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-gradient-to-br from-[#D5F3EC]/60 to-[#B5EAE0]/40 blur-[100px] pointer-events-none"
         />
         <div
           aria-hidden="true"
-          className="absolute top-1/4 -right-20 w-96 h-96 rounded-full bg-gradient-to-bl from-secondary-fixed/20 to-transparent blur-[120px] pointer-events-none"
+          className="absolute top-1/4 -right-20 w-[550px] h-[550px] rounded-full bg-gradient-to-bl from-[#D5F3EC]/80 via-[#B5EAE0]/50 to-transparent blur-[120px] pointer-events-none"
         />
+
+        {/* Subtle curve accent along the bottom */}
+        <div
+          aria-hidden="true"
+          className="absolute bottom-0 left-0 right-0 h-8 sm:h-12 overflow-hidden pointer-events-none text-white fill-current opacity-90"
+        >
+          <svg viewBox="0 0 1200 120" preserveAspectRatio="none" className="w-full h-full">
+            <path d="M0,0 C150,90 350,-40 500,60 C650,160 900,10 1200,40 L1200,120 L0,120 Z" />
+          </svg>
+        </div>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             {/* Left Hero Content */}
             <div className="lg:col-span-7 flex flex-col gap-6">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-surface-container-lowest/10 backdrop-blur-md border border-on-primary/15 w-fit">
-                <span className="w-2 h-2 rounded-full bg-secondary-fixed animate-ping" />
-                <span className="font-headline text-xs font-bold uppercase tracking-wider text-secondary-fixed">
+              {/* Status Badge */}
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-teal-50 border border-teal-200/80 text-teal-900 w-fit shadow-xs">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+                <span className="font-headline text-xs font-bold uppercase tracking-wider text-[#0D3B3E]">
                   Bandra West Clinic • Live OPD Active
                 </span>
               </div>
 
+              {/* Headline */}
               <h1
                 id="hero-heading"
-                className="font-headline text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-on-primary leading-tight"
+                className="font-headline text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-[#0F292B] leading-tight"
               >
                 Verified In-Clinic Healthcare,{' '}
-                <span className="font-editorial text-secondary-fixed font-normal italic">
+                <span className="text-[#3FA396]">
                   reimagined
                 </span>{' '}
                 for clarity.
               </h1>
 
-              <p className="text-base sm:text-lg text-on-primary-container max-w-xl leading-relaxed">
+              {/* Supporting Sentence */}
+              <p className="text-base sm:text-lg text-[#4A6062] max-w-xl leading-relaxed">
                 Book a doctor at our Bandra West clinic, pay at the clinic, and get a digital queue pass
               </p>
 
-              {/* Master Search Bar */}
+              {/* Master Search Bar (Elevated Floating Light Bar) */}
               <form
                 onSubmit={handleSearchSubmit}
-                className="p-2 sm:p-2.5 rounded-2xl bg-surface-container-lowest/10 backdrop-blur-xl border border-on-primary/15 shadow-clinical-elevated flex flex-col sm:flex-row items-stretch gap-2"
+                className="p-2.5 sm:p-3 rounded-2xl bg-white shadow-lg shadow-teal-900/5 border border-teal-100 flex flex-col sm:flex-row items-stretch gap-2.5"
               >
                 {/* Specialty Select */}
-                <div className="flex-1 flex items-center gap-2 px-3 py-2 bg-surface-container-lowest/5 rounded-xl border border-on-primary/10">
-                  <span className="material-symbols-outlined text-secondary-fixed text-xl">
+                <div className="flex-1 flex items-center gap-2.5 px-3.5 py-2.5 bg-teal-50/40 rounded-xl border border-teal-100/80 focus-within:border-[#3FA396] focus-within:ring-2 focus-within:ring-[#3FA396]/20 transition-all">
+                  <span className="material-symbols-outlined text-[#3FA396] text-xl">
                     stethoscope
                   </span>
                   <select
                     value={searchSpecialty}
                     onChange={(e) => setSearchSpecialty(e.target.value)}
                     aria-label="Select medical specialty"
-                    className="w-full bg-transparent text-on-primary text-xs sm:text-sm font-medium focus:outline-none cursor-pointer [&>option]:bg-primary-container [&>option]:text-on-primary"
+                    className="w-full bg-transparent text-[#0F292B] text-xs sm:text-sm font-medium focus:outline-none cursor-pointer [&>option]:bg-white [&>option]:text-[#0F292B]"
                   >
                     <option value="">All Specialties</option>
                     {SPECIALTIES.map((spec) => (
@@ -145,8 +158,8 @@ export function HomePage() {
                 </div>
 
                 {/* Doctor Name Search */}
-                <div className="flex-1 flex items-center gap-2 px-3 py-2 bg-surface-container-lowest/5 rounded-xl border border-on-primary/10">
-                  <span className="material-symbols-outlined text-secondary-fixed text-xl">
+                <div className="flex-1 flex items-center gap-2.5 px-3.5 py-2.5 bg-teal-50/40 rounded-xl border border-teal-100/80 focus-within:border-[#3FA396] focus-within:ring-2 focus-within:ring-[#3FA396]/20 transition-all">
+                  <span className="material-symbols-outlined text-[#3FA396] text-xl">
                     search
                   </span>
                   <input
@@ -155,7 +168,7 @@ export function HomePage() {
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Doctor name or condition"
                     aria-label="Search doctor name or condition"
-                    className="w-full bg-transparent text-on-primary placeholder:text-on-primary-container text-xs sm:text-sm focus:outline-none"
+                    className="w-full bg-transparent text-[#0F292B] placeholder:text-[#4A6062]/60 text-xs sm:text-sm focus:outline-none"
                   />
                 </div>
 
@@ -163,16 +176,20 @@ export function HomePage() {
                   type="submit"
                   variant="primary"
                   size="md"
-                  className="font-bold shrink-0 shadow-clinical-glow"
+                  className="rounded-full bg-[#0D3B3E] hover:bg-[#08282A] text-white px-6 py-2.5 shadow-sm hover:shadow-md font-bold shrink-0 whitespace-nowrap"
                 >
                   Find Doctors
                 </Button>
               </form>
 
-              {/* Action Buttons */}
+              {/* Action Buttons (Pill-shaped) */}
               <div className="flex flex-wrap items-center gap-4 pt-2">
                 <Link to="/doctors">
-                  <Button variant="primary" size="lg" className="font-bold">
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    className="rounded-full bg-[#0D3B3E] hover:bg-[#08282A] text-white px-7 py-3.5 shadow-md shadow-teal-900/10 hover:shadow-lg hover:-translate-y-0.5 font-bold transition-all"
+                  >
                     <span className="material-symbols-outlined text-[20px]">search</span>
                     <span>Find a doctor</span>
                   </Button>
@@ -181,7 +198,7 @@ export function HomePage() {
                   <Button
                     variant="outline"
                     size="lg"
-                    className="text-on-primary border-on-primary/30 hover:bg-on-primary/10 font-semibold"
+                    className="rounded-full bg-white hover:bg-teal-50/60 border border-slate-200 text-[#0D3B3E] hover:border-[#3FA396] px-7 py-3.5 shadow-xs hover:shadow-sm font-semibold transition-all"
                   >
                     <span className="material-symbols-outlined text-[20px]">person_add</span>
                     <span>Create patient account</span>
@@ -190,103 +207,122 @@ export function HomePage() {
               </div>
             </div>
 
-            {/* Right: Stylized CSS & Inline SVG Visual (No Stock Photos) */}
+            {/* Right: Digital OPD Queue Pass UI Showcase */}
             <div className="lg:col-span-5 flex items-center justify-center pt-6 lg:pt-0">
-              <div className="relative w-full max-w-sm sm:max-w-md p-6 rounded-3xl bg-surface-container-lowest/10 backdrop-blur-2xl border border-on-primary/20 shadow-clinical-elevated flex flex-col gap-5 text-on-primary">
-                {/* Decorative background glow */}
+              <div className="relative w-full max-w-sm sm:max-w-md pt-2">
+                {/* Glowing mint-teal ambient backdrop */}
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 rounded-3xl bg-gradient-to-tr from-secondary/15 via-transparent to-transparent pointer-events-none"
+                  className="absolute inset-0 bg-gradient-to-tr from-[#D5F3EC]/80 to-[#B5EAE0]/50 rounded-3xl blur-2xl transform rotate-1 scale-95 opacity-80 pointer-events-none"
                 />
 
-                {/* Card Top: Header & Live Indicator */}
-                <div className="flex items-center justify-between pb-3 border-b border-on-primary/15 relative z-10">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-secondary text-on-secondary flex items-center justify-center font-bold text-xs shadow-sm">
-                      MC
+                {/* Floating Glass Badges */}
+                <div
+                  aria-hidden="true"
+                  className="absolute -top-3 -right-3 w-11 h-11 rounded-full bg-white/90 backdrop-blur-md border border-teal-100 shadow-md flex items-center justify-center text-[#3FA396] pointer-events-none z-20"
+                >
+                  <span className="material-symbols-outlined text-lg">health_and_safety</span>
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="absolute -bottom-3 -left-3 w-10 h-10 rounded-full bg-white/90 backdrop-blur-md border border-teal-100 shadow-md flex items-center justify-center text-[#0D3B3E] pointer-events-none z-20"
+                >
+                  <span className="material-symbols-outlined text-base">verified</span>
+                </div>
+
+                {/* Card Container */}
+                <div className="relative z-10 p-6 sm:p-7 rounded-2xl bg-white/95 backdrop-blur-md border border-teal-100/80 shadow-2xl shadow-teal-900/10 flex flex-col gap-4 text-[#0F292B] transition-transform duration-300 hover:scale-[1.01]">
+                  {/* Card Top: Header & Live Indicator */}
+                  <div className="flex items-center justify-between pb-3.5 border-b border-teal-100/70 relative z-10">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-9 h-9 rounded-xl bg-[#0D3B3E] text-white flex items-center justify-center font-bold text-xs shadow-xs">
+                        MC
+                      </div>
+                      <div>
+                        <p className="text-xs font-bold text-[#0F292B] leading-tight">
+                          Digital OPD Queue Pass
+                        </p>
+                        <p className="text-[10px] text-[#4A6062]">
+                          Bandra West Clinic Desk
+                        </p>
+                      </div>
                     </div>
+                    <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-[10px] font-bold">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      <span>Confirmed</span>
+                    </div>
+                  </div>
+
+                  {/* Card Middle: Token & Wait Time */}
+                  <div className="flex items-baseline justify-between py-2 relative z-10">
                     <div>
-                      <p className="text-xs font-bold text-on-primary leading-tight">
-                        Digital OPD Queue Pass
-                      </p>
-                      <p className="text-[10px] text-on-primary-container">
-                        Bandra West Clinic Desk
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    <span>Confirmed</span>
-                  </div>
-                </div>
-
-                {/* Card Middle: Token & Wait Time */}
-                <div className="flex items-baseline justify-between py-2 relative z-10">
-                  <div>
-                    <span className="text-[10px] uppercase font-bold text-secondary-fixed tracking-wider">
-                      Assigned Token
-                    </span>
-                    <div className="font-headline text-4xl sm:text-5xl font-extrabold text-on-primary tracking-tight">
-                      Token #04
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-[10px] uppercase font-bold text-on-primary-container tracking-wider">
-                      Est. Wait Time
-                    </span>
-                    <div className="font-headline text-xl sm:text-2xl font-bold text-secondary-fixed">
-                      ~12 mins
-                    </div>
-                  </div>
-                </div>
-
-                {/* Card Details: Doctor & Room */}
-                <div className="p-3 rounded-xl bg-surface-container-lowest/5 border border-on-primary/10 flex flex-col gap-1 relative z-10">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-on-primary">Dr. Rajesh Kulkarni</span>
-                    <span className="text-secondary-fixed text-[11px] font-semibold">Room 101</span>
-                  </div>
-                  <p className="text-[11px] text-on-primary-container">
-                    Cardiology • In-Clinic Consultation
-                  </p>
-                </div>
-
-                {/* Decorative Geometric SVG Code (No external images) */}
-                <div className="flex items-center justify-between pt-2 border-t border-on-primary/15 relative z-10">
-                  <div className="flex items-center gap-2">
-                    <svg
-                      className="w-10 h-10 text-secondary-fixed"
-                      viewBox="0 0 40 40"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                      aria-label="Stylized verification code"
-                    >
-                      <rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="2" />
-                      <rect x="5" y="5" width="6" height="6" fill="currentColor" />
-                      <rect x="26" y="2" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="2" />
-                      <rect x="29" y="5" width="6" height="6" fill="currentColor" />
-                      <rect x="2" y="26" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="2" />
-                      <rect x="5" y="29" width="6" height="6" fill="currentColor" />
-                      <rect x="18" y="6" width="4" height="4" fill="currentColor" />
-                      <rect x="18" y="18" width="4" height="4" fill="currentColor" />
-                      <rect x="30" y="18" width="4" height="4" fill="currentColor" />
-                      <rect x="18" y="30" width="4" height="4" fill="currentColor" />
-                      <rect x="26" y="26" width="4" height="4" fill="currentColor" />
-                      <rect x="34" y="34" width="4" height="4" fill="currentColor" />
-                    </svg>
-                    <div className="flex flex-col">
-                      <span className="font-mono text-xs font-bold text-on-primary tracking-wider">
-                        APT-8X92KM
+                      <span className="text-[10px] uppercase font-bold text-[#4A6062] tracking-wider">
+                        Assigned Token
                       </span>
-                      <span className="text-[10px] text-on-primary-container">
-                        Scan at reception desk
+                      <div className="font-headline text-4xl sm:text-5xl font-extrabold text-[#0D3B3E] tracking-tight">
+                        Token #04
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] uppercase font-bold text-[#4A6062] tracking-wider">
+                        Est. Wait Time
+                      </span>
+                      <div className="font-headline text-xl sm:text-2xl font-bold text-[#3FA396]">
+                        ~12 mins
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Card Details: Doctor & Room */}
+                  <div className="p-3.5 rounded-xl bg-teal-50/50 border border-teal-100/70 flex flex-col gap-1 relative z-10">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-[#0F292B]">Dr. Rajesh Kulkarni</span>
+                      <span className="text-[#3FA396] text-[11px] font-semibold bg-white px-2 py-0.5 rounded-md border border-teal-100">
+                        Room 101
                       </span>
                     </div>
+                    <p className="text-[11px] text-[#4A6062]">
+                      Cardiology • In-Clinic Consultation
+                    </p>
                   </div>
 
-                  <span className="px-2.5 py-1 rounded-lg bg-surface-container-lowest/15 text-[10px] font-bold text-on-primary">
-                    Pay at clinic
-                  </span>
+                  {/* Decorative Geometric SVG Code (No external images) */}
+                  <div className="flex items-center justify-between pt-3 border-t border-teal-100/70 relative z-10">
+                    <div className="flex items-center gap-2.5">
+                      <svg
+                        className="w-10 h-10 text-[#0D3B3E]"
+                        viewBox="0 0 40 40"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                        aria-label="Stylized verification code"
+                      >
+                        <rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="2" />
+                        <rect x="5" y="5" width="6" height="6" fill="currentColor" />
+                        <rect x="26" y="2" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="2" />
+                        <rect x="29" y="5" width="6" height="6" fill="currentColor" />
+                        <rect x="2" y="26" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="2" />
+                        <rect x="5" y="29" width="6" height="6" fill="currentColor" />
+                        <rect x="18" y="6" width="4" height="4" fill="currentColor" />
+                        <rect x="18" y="18" width="4" height="4" fill="currentColor" />
+                        <rect x="30" y="18" width="4" height="4" fill="currentColor" />
+                        <rect x="18" y="30" width="4" height="4" fill="currentColor" />
+                        <rect x="26" y="26" width="4" height="4" fill="currentColor" />
+                        <rect x="34" y="34" width="4" height="4" fill="currentColor" />
+                      </svg>
+                      <div className="flex flex-col">
+                        <span className="font-mono text-xs font-bold text-[#0F292B] tracking-wider">
+                          APT-8X92KM
+                        </span>
+                        <span className="text-[10px] text-[#4A6062]">
+                          Scan at reception desk
+                        </span>
+                      </div>
+                    </div>
+
+                    <span className="px-3 py-1.5 rounded-full bg-teal-100/70 border border-teal-200/60 text-[10px] font-bold text-[#0D3B3E]">
+                      Pay at clinic
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -297,7 +333,7 @@ export function HomePage() {
       {/* 2. Four-Point Trust Strip */}
       <section
         aria-labelledby="trust-strip-heading"
-        className="py-14 bg-surface-container-low border-b border-outline-variant/30"
+        className="py-16 bg-[#F4FBF9] border-b border-teal-100/60"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 id="trust-strip-heading" className="sr-only">
@@ -305,53 +341,53 @@ export function HomePage() {
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {/* 1. Pay at the clinic */}
-            <Card variant="default" padding="lg" className="flex flex-col gap-2">
-              <div className="w-12 h-12 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center mb-1">
+            <Card variant="default" padding="lg" className="flex flex-col gap-2.5">
+              <div className="w-12 h-12 rounded-xl bg-teal-50 border border-teal-100 text-[#0D3B3E] flex items-center justify-center mb-1">
                 <span className="material-symbols-outlined text-2xl">price_check</span>
               </div>
-              <h3 className="font-headline text-base font-bold text-on-surface">
+              <h3 className="font-headline text-base font-bold text-[#0F292B]">
                 Pay at the clinic
               </h3>
-              <p className="text-xs text-on-surface-variant leading-relaxed">
+              <p className="text-xs text-[#4A6062] leading-relaxed">
                 Zero booking fees and no advance payment barriers. Settle doctor consultation charges directly at reception.
               </p>
             </Card>
 
             {/* 2. Slot locking */}
-            <Card variant="default" padding="lg" className="flex flex-col gap-2">
-              <div className="w-12 h-12 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center mb-1">
+            <Card variant="default" padding="lg" className="flex flex-col gap-2.5">
+              <div className="w-12 h-12 rounded-xl bg-teal-50 border border-teal-100 text-[#0D3B3E] flex items-center justify-center mb-1">
                 <span className="material-symbols-outlined text-2xl">event_available</span>
               </div>
-              <h3 className="font-headline text-base font-bold text-on-surface">
+              <h3 className="font-headline text-base font-bold text-[#0F292B]">
                 Slot locking
               </h3>
-              <p className="text-xs text-on-surface-variant leading-relaxed">
+              <p className="text-xs text-[#4A6062] leading-relaxed">
                 Instant confirmed slot reservation so nobody double-books your preferred consultation time.
               </p>
             </Card>
 
             {/* 3. Digital OPD queue pass */}
-            <Card variant="default" padding="lg" className="flex flex-col gap-2">
-              <div className="w-12 h-12 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center mb-1">
+            <Card variant="default" padding="lg" className="flex flex-col gap-2.5">
+              <div className="w-12 h-12 rounded-xl bg-teal-50 border border-teal-100 text-[#0D3B3E] flex items-center justify-center mb-1">
                 <span className="material-symbols-outlined text-2xl">confirmation_number</span>
               </div>
-              <h3 className="font-headline text-base font-bold text-on-surface">
+              <h3 className="font-headline text-base font-bold text-[#0F292B]">
                 Digital OPD queue pass
               </h3>
-              <p className="text-xs text-on-surface-variant leading-relaxed">
+              <p className="text-xs text-[#4A6062] leading-relaxed">
                 Receive a sequential daily token with estimated wait times directly on your device.
               </p>
             </Card>
 
             {/* 4. In-clinic care only */}
-            <Card variant="default" padding="lg" className="flex flex-col gap-2">
-              <div className="w-12 h-12 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center mb-1">
+            <Card variant="default" padding="lg" className="flex flex-col gap-2.5">
+              <div className="w-12 h-12 rounded-xl bg-teal-50 border border-teal-100 text-[#0D3B3E] flex items-center justify-center mb-1">
                 <span className="material-symbols-outlined text-2xl">stethoscope</span>
               </div>
-              <h3 className="font-headline text-base font-bold text-on-surface">
+              <h3 className="font-headline text-base font-bold text-[#0F292B]">
                 In-clinic care only
               </h3>
-              <p className="text-xs text-on-surface-variant leading-relaxed">
+              <p className="text-xs text-[#4A6062] leading-relaxed">
                 Focused exclusively on verified in-person clinical examinations and personal doctor continuity.
               </p>
             </Card>
@@ -363,29 +399,29 @@ export function HomePage() {
       <section
         id="available-doctors"
         aria-labelledby="available-doctors-heading"
-        className="py-16 sm:py-20 bg-background"
+        className="py-16 sm:py-20 bg-white"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary/10 text-secondary text-xs font-bold uppercase tracking-wider mb-2">
-                <span className="material-symbols-outlined text-sm">hub</span>
+              <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-teal-50 border border-teal-200/60 text-[#0D3B3E] text-xs font-bold uppercase tracking-wider mb-2">
+                <span className="material-symbols-outlined text-sm text-[#3FA396]">hub</span>
                 <span>Bandra West Clinic</span>
               </div>
               <h2
                 id="available-doctors-heading"
-                className="font-headline text-2xl sm:text-3xl font-bold text-on-surface tracking-tight"
+                className="font-headline text-2xl sm:text-3xl font-bold text-[#0F292B] tracking-tight"
               >
                 Available Doctors
               </h2>
-              <p className="text-xs sm:text-sm text-on-surface-variant mt-1">
+              <p className="text-xs sm:text-sm text-[#4A6062] mt-1">
                 Approved clinicians offering in-clinic consultation slots this week.
               </p>
             </div>
 
             <Link
               to="/doctors"
-              className="inline-flex items-center gap-1 text-xs font-bold text-secondary hover:text-on-secondary-container transition-colors"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#3FA396] hover:text-[#0D3B3E] transition-colors"
             >
               <span>View all doctors</span>
               <span className="material-symbols-outlined text-base">arrow_forward</span>
@@ -398,7 +434,7 @@ export function HomePage() {
               {[1, 2, 3, 4].map((i) => (
                 <div
                   key={i}
-                  className="p-5 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 flex flex-col gap-4"
+                  className="p-5 rounded-2xl bg-white border border-teal-100 flex flex-col gap-4 shadow-xs"
                 >
                   <div className="flex items-center gap-3">
                     <Skeleton variant="circular" width="48px" height="48px" />
@@ -418,13 +454,18 @@ export function HomePage() {
           {isDoctorsError && (
             <div className="p-8 rounded-2xl bg-error-container/20 border border-error/30 text-center flex flex-col items-center gap-3 max-w-lg mx-auto">
               <span className="material-symbols-outlined text-3xl text-error">error</span>
-              <h3 className="font-headline text-base font-bold text-on-surface">
+              <h3 className="font-headline text-base font-bold text-[#0F292B]">
                 Unable to load doctors
               </h3>
-              <p className="text-xs text-on-surface-variant">
+              <p className="text-xs text-[#4A6062]">
                 Could not retrieve available doctors at this time.
               </p>
-              <Button variant="secondary" size="sm" onClick={() => refetchDoctors()}>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => refetchDoctors()}
+                className="rounded-full"
+              >
                 Retry
               </Button>
             </div>
@@ -440,6 +481,7 @@ export function HomePage() {
                 <Button
                   variant="outline"
                   size="sm"
+                  className="rounded-full"
                   onClick={() => {
                     const el = document.getElementById('clinic-info');
                     el?.scrollIntoView({ behavior: 'smooth' });
@@ -457,9 +499,9 @@ export function HomePage() {
               {doctorsData.map((doc) => (
                 <Card
                   key={doc._id}
-                  variant="elevated"
+                  variant="default"
                   padding="md"
-                  className="flex flex-col justify-between hover:-translate-y-1 transition-transform"
+                  className="flex flex-col justify-between hover:-translate-y-1 hover:border-[#3FA396]/50 transition-all"
                 >
                   <div className="flex flex-col gap-3">
                     {/* Header: Avatar, Name & Online Badge */}
@@ -467,10 +509,10 @@ export function HomePage() {
                       <div className="flex items-center gap-3 min-w-0">
                         <Avatar name={doc.name} size="md" />
                         <div className="flex flex-col min-w-0">
-                          <h3 className="font-headline text-sm font-bold text-on-surface truncate">
+                          <h3 className="font-headline text-sm font-bold text-[#0F292B] truncate">
                             {doc.name}
                           </h3>
-                          <span className="text-xs font-semibold text-secondary truncate">
+                          <span className="text-xs font-semibold text-[#3FA396] truncate">
                             {doc.specialty}
                           </span>
                         </div>
@@ -488,15 +530,15 @@ export function HomePage() {
                     </div>
 
                     {/* Metadata & Room */}
-                    <div className="text-xs text-on-surface-variant flex flex-col gap-1 pt-1">
+                    <div className="text-xs text-[#4A6062] flex flex-col gap-1 pt-1">
                       <div className="flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-[15px] text-outline">
+                        <span className="material-symbols-outlined text-[15px] text-[#3FA396]">
                           work_history
                         </span>
                         <span>{doc.experienceYears} years experience</span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-[15px] text-outline">
+                        <span className="material-symbols-outlined text-[15px] text-[#3FA396]">
                           meeting_room
                         </span>
                         <span>{doc.clinicRoom || 'Room 101'}</span>
@@ -505,18 +547,22 @@ export function HomePage() {
                   </div>
 
                   {/* Pricing & Action */}
-                  <div className="mt-4 pt-3 border-t border-outline-variant/20 flex flex-col gap-2">
+                  <div className="mt-4 pt-3 border-t border-teal-100/70 flex flex-col gap-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] text-on-surface-variant font-medium">
+                      <span className="text-[11px] text-[#4A6062] font-medium">
                         Consultation Fee
                       </span>
-                      <span className="font-headline text-sm font-bold text-on-surface">
+                      <span className="font-headline text-sm font-bold text-[#0D3B3E]">
                         {formatRupees(doc.consultationFee)}
                       </span>
                     </div>
 
                     <Link to={`/doctors/${doc._id}`} className="w-full">
-                      <Button variant="outline" size="sm" className="w-full font-semibold">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full rounded-full border-teal-200 text-[#0D3B3E] hover:bg-teal-50 font-semibold"
+                      >
                         View profile
                       </Button>
                     </Link>
@@ -532,20 +578,20 @@ export function HomePage() {
       <section
         id="specialties"
         aria-labelledby="specialties-heading"
-        className="py-16 bg-surface-container-low border-y border-outline-variant/30"
+        className="py-16 bg-[#F4FBF9] border-y border-teal-100/60"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-12">
-            <span className="font-headline text-xs font-bold text-secondary uppercase tracking-widest">
+            <span className="font-headline text-xs font-bold text-[#3FA396] uppercase tracking-widest">
               Clinical Disciplines
             </span>
             <h2
               id="specialties-heading"
-              className="font-headline text-2xl sm:text-3xl font-bold text-on-surface tracking-tight mt-1"
+              className="font-headline text-2xl sm:text-3xl font-bold text-[#0F292B] tracking-tight mt-1"
             >
               Explore by Specialty
             </h2>
-            <p className="text-xs sm:text-sm text-on-surface-variant mt-2">
+            <p className="text-xs sm:text-sm text-[#4A6062] mt-2">
               Book dedicated physical consultations across core specialist clinics in Bandra West.
             </p>
           </div>
@@ -555,15 +601,15 @@ export function HomePage() {
               <Link
                 key={spec.name}
                 to={`/doctors?specialty=${encodeURIComponent(spec.name)}`}
-                className="p-5 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 hover:border-secondary hover:shadow-clinical-card hover:-translate-y-0.5 transition-all group flex flex-col gap-2 text-left"
+                className="p-5 rounded-2xl bg-white border border-teal-100/80 hover:border-[#3FA396] hover:shadow-md hover:-translate-y-0.5 transition-all group flex flex-col gap-2 text-left"
               >
-                <div className="w-10 h-10 rounded-xl bg-surface-container text-secondary group-hover:bg-secondary group-hover:text-on-secondary flex items-center justify-center transition-colors">
+                <div className="w-10 h-10 rounded-xl bg-teal-50 text-[#3FA396] group-hover:bg-[#0D3B3E] group-hover:text-white transition-colors flex items-center justify-center">
                   <span className="material-symbols-outlined text-2xl">{spec.icon}</span>
                 </div>
-                <h3 className="font-headline text-sm font-bold text-on-surface group-hover:text-secondary transition-colors mt-1">
+                <h3 className="font-headline text-sm font-bold text-[#0F292B] group-hover:text-[#3FA396] transition-colors mt-1">
                   {spec.name}
                 </h3>
-                <p className="text-xs text-on-surface-variant leading-relaxed">
+                <p className="text-xs text-[#4A6062] leading-relaxed">
                   {spec.description}
                 </p>
               </Link>
@@ -576,91 +622,91 @@ export function HomePage() {
       <section
         id="how-it-works"
         aria-labelledby="how-it-works-heading"
-        className="py-16 sm:py-20 bg-background"
+        className="py-16 sm:py-20 bg-white"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-14">
-            <span className="font-headline text-xs font-bold text-secondary uppercase tracking-widest">
+            <span className="font-headline text-xs font-bold text-[#3FA396] uppercase tracking-widest">
               Frictionless Process
             </span>
             <h2
               id="how-it-works-heading"
-              className="font-headline text-2xl sm:text-3xl font-bold text-on-surface tracking-tight mt-1"
+              className="font-headline text-2xl sm:text-3xl font-bold text-[#0F292B] tracking-tight mt-1"
             >
               How MedConsults Works
             </h2>
-            <p className="text-xs sm:text-sm text-on-surface-variant mt-2">
+            <p className="text-xs sm:text-sm text-[#4A6062] mt-2">
               From choosing your specialist to consulting in person in four transparent steps.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {/* Step 1 */}
-            <div className="p-6 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 flex flex-col gap-3 relative">
+            <div className="p-6 rounded-2xl bg-[#F8FCFB] border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs">
               <div className="flex items-center justify-between">
-                <span className="font-headline text-2xl font-extrabold text-secondary bg-surface-container px-3 py-1 rounded-xl">
+                <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
                   01
                 </span>
-                <span className="material-symbols-outlined text-secondary text-2xl">search</span>
+                <span className="material-symbols-outlined text-[#3FA396] text-2xl">search</span>
               </div>
-              <h3 className="font-headline text-base font-bold text-on-surface">
+              <h3 className="font-headline text-base font-bold text-[#0F292B]">
                 Choose a doctor
               </h3>
-              <p className="text-xs text-on-surface-variant leading-relaxed">
+              <p className="text-xs text-[#4A6062] leading-relaxed">
                 Browse our approved specialists by medical discipline or doctor name.
               </p>
             </div>
 
             {/* Step 2 */}
-            <div className="p-6 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 flex flex-col gap-3 relative">
+            <div className="p-6 rounded-2xl bg-[#F8FCFB] border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs">
               <div className="flex items-center justify-between">
-                <span className="font-headline text-2xl font-extrabold text-secondary bg-surface-container px-3 py-1 rounded-xl">
+                <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
                   02
                 </span>
-                <span className="material-symbols-outlined text-secondary text-2xl">
+                <span className="material-symbols-outlined text-[#3FA396] text-2xl">
                   calendar_clock
                 </span>
               </div>
-              <h3 className="font-headline text-base font-bold text-on-surface">
+              <h3 className="font-headline text-base font-bold text-[#0F292B]">
                 Pick a slot
               </h3>
-              <p className="text-xs text-on-surface-variant leading-relaxed">
+              <p className="text-xs text-[#4A6062] leading-relaxed">
                 Select a confirmed in-clinic consultation slot that suits your schedule.
               </p>
             </div>
 
             {/* Step 3 */}
-            <div className="p-6 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 flex flex-col gap-3 relative">
+            <div className="p-6 rounded-2xl bg-[#F8FCFB] border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs">
               <div className="flex items-center justify-between">
-                <span className="font-headline text-2xl font-extrabold text-secondary bg-surface-container px-3 py-1 rounded-xl">
+                <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
                   03
                 </span>
-                <span className="material-symbols-outlined text-secondary text-2xl">
+                <span className="material-symbols-outlined text-[#3FA396] text-2xl">
                   qr_code_2
                 </span>
               </div>
-              <h3 className="font-headline text-base font-bold text-on-surface">
+              <h3 className="font-headline text-base font-bold text-[#0F292B]">
                 Get your queue pass
               </h3>
-              <p className="text-xs text-on-surface-variant leading-relaxed">
+              <p className="text-xs text-[#4A6062] leading-relaxed">
                 Receive an instant digital OPD token with estimated wait times on your device.
               </p>
             </div>
 
             {/* Step 4 */}
-            <div className="p-6 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 flex flex-col gap-3 relative">
+            <div className="p-6 rounded-2xl bg-[#F8FCFB] border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs">
               <div className="flex items-center justify-between">
-                <span className="font-headline text-2xl font-extrabold text-secondary bg-surface-container px-3 py-1 rounded-xl">
+                <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
                   04
                 </span>
-                <span className="material-symbols-outlined text-secondary text-2xl">
+                <span className="material-symbols-outlined text-[#3FA396] text-2xl">
                   payments
                 </span>
               </div>
-              <h3 className="font-headline text-base font-bold text-on-surface">
+              <h3 className="font-headline text-base font-bold text-[#0F292B]">
                 Visit and pay at clinic
               </h3>
-              <p className="text-xs text-on-surface-variant leading-relaxed">
+              <p className="text-xs text-[#4A6062] leading-relaxed">
                 Walk into our Bandra West clinic, complete your consultation, and settle fees at reception.
               </p>
             </div>
@@ -672,33 +718,33 @@ export function HomePage() {
       <section
         id="clinic-info"
         aria-labelledby="clinic-info-heading"
-        className="py-14 bg-surface-container-low border-t border-outline-variant/30"
+        className="py-14 bg-[#F4FBF9] border-t border-teal-100/60"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="p-8 sm:p-10 rounded-3xl bg-surface-container-lowest border border-outline-variant/30 shadow-clinical-card flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
+          <div className="p-8 sm:p-10 rounded-3xl bg-white border border-teal-100/80 shadow-md flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
             <div className="flex flex-col gap-3 max-w-xl">
-              <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-secondary">
+              <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#3FA396]">
                 <span className="material-symbols-outlined text-base">location_city</span>
                 <span>Bandra West Facility</span>
               </div>
               <h2
                 id="clinic-info-heading"
-                className="font-headline text-2xl sm:text-3xl font-bold text-on-surface tracking-tight"
+                className="font-headline text-2xl sm:text-3xl font-bold text-[#0F292B] tracking-tight"
               >
                 {clinicName}
               </h2>
-              <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#4A6062] leading-relaxed">
                 Our central facility houses modern consultation suites, in-house ECG and basic diagnostic panels, and a dedicated reception team managing digital and walk-in OPD queues.
               </p>
-              <div className="flex flex-col sm:flex-row gap-4 pt-2 text-xs text-on-surface font-medium">
+              <div className="flex flex-col sm:flex-row gap-4 pt-2 text-xs text-[#0F292B] font-medium">
                 <div className="flex items-start gap-2">
-                  <span className="material-symbols-outlined text-secondary text-base shrink-0 mt-0.5">
+                  <span className="material-symbols-outlined text-[#3FA396] text-base shrink-0 mt-0.5">
                     location_on
                   </span>
                   <span>{clinicAddress}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-secondary text-base shrink-0">
+                  <span className="material-symbols-outlined text-[#3FA396] text-base shrink-0">
                     call
                   </span>
                   <span>{clinicPhone}</span>
@@ -706,14 +752,14 @@ export function HomePage() {
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-surface-container-low border border-outline-variant/20 flex flex-col gap-2 shrink-0 w-full lg:w-72">
-              <span className="font-headline text-xs font-bold text-on-surface uppercase tracking-wider">
+            <div className="p-5 rounded-2xl bg-teal-50/50 border border-teal-100 flex flex-col gap-2 shrink-0 w-full lg:w-72 shadow-xs">
+              <span className="font-headline text-xs font-bold text-[#0F292B] uppercase tracking-wider">
                 Operating Schedule
               </span>
-              <p className="text-xs text-on-surface-variant leading-relaxed">{clinicHours}</p>
-              <div className="mt-2 pt-2 border-t border-outline-variant/20 flex items-center gap-2">
+              <p className="text-xs text-[#4A6062] leading-relaxed">{clinicHours}</p>
+              <div className="mt-2 pt-2 border-t border-teal-100 flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-                <span className="text-[11px] font-semibold text-on-surface">
+                <span className="text-[11px] font-semibold text-[#0D3B3E]">
                   OPD Desk Open for Walk-Ins
                 </span>
               </div>
@@ -725,29 +771,33 @@ export function HomePage() {
       {/* 7. Final Call to Action Band */}
       <section
         aria-labelledby="cta-heading"
-        className="py-16 bg-primary-container text-on-primary relative overflow-hidden"
+        className="py-16 bg-gradient-to-r from-[#0D3B3E] via-[#114548] to-[#154D51] text-white relative overflow-hidden rounded-3xl mx-4 sm:mx-6 lg:mx-8 mb-16 shadow-xl"
       >
         <div
           aria-hidden="true"
-          className="absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-secondary/20 blur-[100px] pointer-events-none"
+          className="absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-[#3FA396]/20 blur-[100px] pointer-events-none"
         />
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 flex flex-col items-center gap-6">
-          <span className="font-headline text-xs font-bold uppercase tracking-widest text-secondary-fixed">
+          <span className="font-headline text-xs font-bold uppercase tracking-widest text-[#D5F3EC]">
             Care When You Need It
           </span>
           <h2
             id="cta-heading"
-            className="font-headline text-2xl sm:text-4xl font-bold text-on-primary tracking-tight leading-tight"
+            className="font-headline text-2xl sm:text-4xl font-bold text-white tracking-tight leading-tight"
           >
             Ready to consult with our specialists?
           </h2>
-          <p className="text-sm sm:text-base text-on-primary-container max-w-xl leading-relaxed">
+          <p className="text-sm sm:text-base text-white/80 max-w-xl leading-relaxed">
             Reserve your in-clinic consultation slot with verified doctors. Pay nothing online and settle charges at the clinic desk.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
             <Link to="/doctors">
-              <Button variant="primary" size="lg" className="font-bold shadow-clinical-glow">
+              <Button
+                variant="primary"
+                size="lg"
+                className="rounded-full bg-white hover:bg-teal-50 text-[#0D3B3E] px-7 py-3.5 font-bold shadow-md hover:shadow-lg hover:-translate-y-0.5"
+              >
                 Find a doctor
               </Button>
             </Link>
@@ -755,7 +805,7 @@ export function HomePage() {
               <Button
                 variant="outline"
                 size="lg"
-                className="text-on-primary border-on-primary/30 hover:bg-on-primary/10 font-semibold"
+                className="rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/30 px-7 py-3.5 font-bold"
               >
                 Create patient account
               </Button>
