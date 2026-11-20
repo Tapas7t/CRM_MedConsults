@@ -1,17 +1,85 @@
-import { Link, Outlet } from 'react-router-dom';
-import { useAuth } from '../auth/AuthContext';
+import { useState, useRef, useEffect } from 'react';
+import { Link, Outlet, useNavigate } from 'react-router-dom';
+import { useAuth, getDefaultRouteForRole } from '../auth/AuthContext';
+import { usePublicSettings } from '../lib/usePublicSettings';
+import { DemoMenu } from '../components/DemoMenu';
 import { Button } from '../components/ui/Button';
+import { Avatar } from '../components/ui/Avatar';
 
 export function PublicLayout() {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, logout } = useAuth();
+  const { data: settings } = usePublicSettings();
+  const navigate = useNavigate();
+
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement>(null);
+
+  // Close user dropdown on outside click
+  useEffect(() => {
+    if (!userDropdownOpen) return;
+
+    function handleClickOutside(e: MouseEvent) {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setUserDropdownOpen(false);
+      }
+    }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setUserDropdownOpen(false);
+      }
+    }
+
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [userDropdownOpen]);
+
+  // Lock body scroll when mobile drawer is open
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [mobileMenuOpen]);
+
+  const handleSignOut = async () => {
+    await logout();
+    setUserDropdownOpen(false);
+    setMobileMenuOpen(false);
+    navigate('/');
+  };
+
+  const clinicAddress = settings?.address || '14 Turner Road, Bandra West, Mumbai 400050';
+  const clinicHours = settings?.workingHours || 'Monday – Saturday: 08:00 AM – 08:00 PM, Sunday: Closed';
+  const clinicPhone = settings?.phone || '+91 98201 22334';
+  const demoEnabled = Boolean(settings?.demoEnabled);
 
   return (
     <div className="min-h-screen flex flex-col bg-surface font-sans text-on-surface">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-primary-container/95 backdrop-blur-md shadow-[0_4px_24px_rgba(11,31,58,0.25)] border-b border-on-primary/10">
+      {/* Accessibility: Skip to Content */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 z-[100] px-4 py-2 bg-secondary text-on-secondary font-bold text-sm rounded-lg shadow-lg"
+      >
+        Skip to main content
+      </a>
+
+      {/* Sticky Header with Safe-Area Inset Handling */}
+      <header className="sticky top-0 z-50 bg-primary-container/95 backdrop-blur-md shadow-[0_4px_24px_rgba(11,31,58,0.25)] border-b border-on-primary/10 pt-[env(safe-area-inset-top,0px)]">
         <div className="h-20 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-          {/* Logo & Brand */}
-          <Link to="/" className="flex items-center gap-3">
+          {/* Left: Logo and Brand */}
+          <Link
+            to="/"
+            className="flex items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary rounded-lg p-1"
+          >
             <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-secondary to-secondary-container flex items-center justify-center text-on-secondary shadow-md font-headline font-bold text-lg">
               MC
             </div>
@@ -19,126 +87,402 @@ export function PublicLayout() {
               <span className="font-headline text-lg text-on-primary font-bold tracking-tight leading-tight">
                 MedConsults
               </span>
-              <span className="text-[10px] tracking-widest text-on-primary-container font-semibold uppercase">
+              <span className="text-[10px] tracking-widest text-secondary-fixed font-semibold uppercase">
                 BOOK • CONSULT • CARE
               </span>
             </div>
           </Link>
 
-          {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center gap-2">
+          {/* Centre: Main Navigation Links (Desktop) */}
+          <nav
+            aria-label="Main Navigation"
+            className="hidden lg:flex items-center gap-1 xl:gap-2"
+          >
             <Link
-              to="/"
-              className="text-on-primary-container hover:text-on-primary text-xs font-semibold px-4 py-2 rounded-full transition-colors"
+              to="/doctors"
+              className="text-on-primary/80 hover:text-on-primary text-xs font-semibold px-3 py-2 rounded-full hover:bg-on-primary/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
             >
               Find Doctors
             </Link>
-            <Link
-              to="/sign-in"
-              className="text-on-primary-container hover:text-on-primary text-xs font-semibold px-4 py-2 rounded-full transition-colors"
+            <a
+              href="/#specialties"
+              className="text-on-primary/80 hover:text-on-primary text-xs font-semibold px-3 py-2 rounded-full hover:bg-on-primary/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
             >
-              Doctor Portal
-            </Link>
-            <Link
-              to="/sign-in"
-              className="text-on-primary-container hover:text-on-primary text-xs font-semibold px-4 py-2 rounded-full transition-colors"
+              Specialties
+            </a>
+            <a
+              href="/#how-it-works"
+              className="text-on-primary/80 hover:text-on-primary text-xs font-semibold px-3 py-2 rounded-full hover:bg-on-primary/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
             >
-              Admin Login
-            </Link>
+              How it works
+            </a>
+            <a
+              href="/#clinic-info"
+              className="text-on-primary/80 hover:text-on-primary text-xs font-semibold px-3 py-2 rounded-full hover:bg-on-primary/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
+            >
+              Contact
+            </a>
           </nav>
 
-          {/* User / Auth Actions */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          {/* Right: Actions / Auth State */}
+          <div className="hidden sm:flex items-center gap-2 md:gap-3">
+            {/* Optional Demo Menu */}
+            {demoEnabled && <DemoMenu demoEnabled={demoEnabled} variant="dropdown" />}
+
             {isAuthenticated && user ? (
-              <Link to={`/${user.role}`}>
-                <Button variant="secondary" size="sm">
-                  <span className="material-symbols-outlined text-[16px]">space_dashboard</span>
-                  <span>My Portal ({user.role})</span>
-                </Button>
-              </Link>
+              /* Signed In: Avatar Menu */
+              <div className="relative" ref={userMenuRef}>
+                <button
+                  type="button"
+                  aria-expanded={userDropdownOpen}
+                  aria-haspopup="menu"
+                  onClick={() => setUserDropdownOpen((prev) => !prev)}
+                  className="flex items-center gap-2 p-1.5 rounded-full bg-surface-container-lowest/10 hover:bg-surface-container-lowest/20 border border-on-primary/15 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
+                >
+                  <Avatar name={user.name} size="sm" />
+                  <div className="hidden md:flex flex-col text-left pr-2">
+                    <span className="text-xs font-bold text-on-primary leading-tight truncate max-w-[120px]">
+                      {user.name}
+                    </span>
+                    <span className="text-[10px] text-secondary-fixed font-semibold uppercase tracking-wider capitalize">
+                      {user.role}
+                    </span>
+                  </div>
+                  <span className="material-symbols-outlined text-on-primary text-[18px]">
+                    {userDropdownOpen ? 'expand_less' : 'expand_more'}
+                  </span>
+                </button>
+
+                {userDropdownOpen && (
+                  <div
+                    role="menu"
+                    aria-label="User account menu"
+                    className="absolute right-0 mt-2 w-56 rounded-2xl bg-surface-container-lowest shadow-clinical-elevated border border-outline-variant/30 py-2 z-50 animate-fadeIn text-on-surface"
+                  >
+                    <div className="px-4 py-2 border-b border-outline-variant/20">
+                      <p className="text-xs font-bold text-on-surface truncate">{user.name}</p>
+                      <p className="text-[11px] text-on-surface-variant truncate">{user.email}</p>
+                      <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-secondary-container/40 text-on-secondary-container text-[10px] font-bold uppercase tracking-wider">
+                        {user.role}
+                      </span>
+                    </div>
+
+                    <div className="p-1">
+                      <Link
+                        to={getDefaultRouteForRole(user.role)}
+                        role="menuitem"
+                        onClick={() => setUserDropdownOpen(false)}
+                        className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-on-surface hover:bg-surface-container-low transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-[18px] text-secondary">
+                          space_dashboard
+                        </span>
+                        <span>Go to dashboard</span>
+                      </Link>
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={handleSignOut}
+                        className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-error hover:bg-error-container/30 transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-[18px]">logout</span>
+                        <span>Sign out</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             ) : (
+              /* Signed Out: Sign In (WCAG AA High Contrast) + Book Appointment */
               <>
                 <Link to="/sign-in">
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-on-primary-container hover:text-on-primary hover:bg-on-primary/10"
+                    className="text-on-primary hover:text-white hover:bg-on-primary/15 border border-on-primary/20 font-semibold"
                   >
-                    Log In
+                    Sign in
                   </Button>
                 </Link>
-                <Link to="/sign-up">
-                  <Button variant="primary" size="sm">
-                    Sign Up
+                <Link to="/doctors">
+                  <Button variant="primary" size="sm" className="font-bold">
+                    Book appointment
                   </Button>
                 </Link>
               </>
             )}
           </div>
+
+          {/* Mobile Menu Hamburger Button */}
+          <div className="flex items-center gap-2 sm:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open mobile menu"
+              className="p-2 rounded-lg text-on-primary hover:bg-on-primary/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
+            >
+              <span className="material-symbols-outlined text-2xl">menu</span>
+            </button>
+          </div>
         </div>
       </header>
 
-      {/* Main Content Viewport */}
-      <main className="flex-1">
+      {/* Mobile Drawer */}
+      {mobileMenuOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile Navigation"
+          className="fixed inset-0 z-50 flex justify-end"
+        >
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 bg-primary/60 backdrop-blur-sm transition-opacity"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-hidden="true"
+          />
+
+          {/* Drawer Surface */}
+          <div className="relative w-full max-w-xs bg-primary-container text-on-primary h-full shadow-2xl flex flex-col justify-between p-6 z-10 animate-slideInRight">
+            <div>
+              {/* Drawer Header */}
+              <div className="flex items-center justify-between pb-6 border-b border-on-primary/10">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-lg bg-secondary text-on-secondary flex items-center justify-center font-bold text-sm">
+                    MC
+                  </div>
+                  <span className="font-headline font-bold text-base text-on-primary">
+                    MedConsults
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(false)}
+                  aria-label="Close mobile menu"
+                  className="p-1 rounded-lg text-on-primary hover:bg-on-primary/10 focus:outline-none"
+                >
+                  <span className="material-symbols-outlined text-2xl">close</span>
+                </button>
+              </div>
+
+              {/* Navigation Links */}
+              <nav className="flex flex-col gap-2 mt-6">
+                <Link
+                  to="/doctors"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="px-3 py-2.5 rounded-xl text-sm font-semibold text-on-primary hover:bg-on-primary/10 transition-colors"
+                >
+                  Find Doctors
+                </Link>
+                <a
+                  href="/#specialties"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="px-3 py-2.5 rounded-xl text-sm font-semibold text-on-primary hover:bg-on-primary/10 transition-colors"
+                >
+                  Specialties
+                </a>
+                <a
+                  href="/#how-it-works"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="px-3 py-2.5 rounded-xl text-sm font-semibold text-on-primary hover:bg-on-primary/10 transition-colors"
+                >
+                  How it works
+                </a>
+                <a
+                  href="/#clinic-info"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="px-3 py-2.5 rounded-xl text-sm font-semibold text-on-primary hover:bg-on-primary/10 transition-colors"
+                >
+                  Contact
+                </a>
+              </nav>
+
+              {/* Optional Demo Menu in Mobile Drawer */}
+              {demoEnabled && (
+                <div className="mt-6 pt-6 border-t border-on-primary/10">
+                  <DemoMenu
+                    demoEnabled={demoEnabled}
+                    variant="panel"
+                    onSelectRole={() => setMobileMenuOpen(false)}
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Drawer Bottom Actions */}
+            <div className="pt-6 border-t border-on-primary/10 flex flex-col gap-3">
+              {isAuthenticated && user ? (
+                <>
+                  <div className="flex items-center gap-3 p-3 rounded-xl bg-surface-container-lowest/10">
+                    <Avatar name={user.name} size="sm" />
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-xs font-bold text-on-primary truncate">{user.name}</span>
+                      <span className="text-[10px] text-secondary-fixed uppercase font-semibold">
+                        {user.role}
+                      </span>
+                    </div>
+                  </div>
+                  <Link
+                    to={getDefaultRouteForRole(user.role)}
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    <Button variant="primary" size="md" className="w-full">
+                      Go to dashboard
+                    </Button>
+                  </Link>
+                  <Button
+                    variant="ghost"
+                    size="md"
+                    onClick={handleSignOut}
+                    className="w-full text-error hover:bg-error-container/30 border border-error/30"
+                  >
+                    Sign out
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Link to="/sign-in" onClick={() => setMobileMenuOpen(false)}>
+                    <Button
+                      variant="ghost"
+                      size="md"
+                      className="w-full text-on-primary border border-on-primary/30"
+                    >
+                      Sign in
+                    </Button>
+                  </Link>
+                  <Link to="/doctors" onClick={() => setMobileMenuOpen(false)}>
+                    <Button variant="primary" size="md" className="w-full font-bold">
+                      Book appointment
+                    </Button>
+                  </Link>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Main Content Landmark */}
+      <main id="main-content" className="flex-1 focus:outline-none">
         <Outlet />
       </main>
 
       {/* Footer */}
-      <footer className="bg-primary-container text-on-primary-container border-t border-on-primary/10 py-12 px-4 sm:px-6 lg:px-8 mt-auto">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8">
-          <div className="flex flex-col gap-3 md:col-span-2">
+      <footer className="bg-primary-container text-on-primary-container border-t border-on-primary/10 pt-16 pb-12 px-4 sm:px-6 lg:px-8 mt-auto shadow-[0_-4px_24px_rgba(11,31,58,0.2)]">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
+          {/* Clinic Brand & Info */}
+          <div className="flex flex-col gap-3 lg:col-span-1">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-secondary text-on-secondary flex items-center justify-center font-bold text-sm">
+              <div className="w-9 h-9 rounded-xl bg-secondary text-on-secondary flex items-center justify-center font-bold text-base shadow-sm">
                 MC
               </div>
               <span className="font-headline text-lg font-bold text-on-primary">
                 MedConsults Clinic
               </span>
             </div>
-            <p className="text-sm text-on-primary-container/80 max-w-md leading-relaxed">
-              Modern in-clinic healthcare consultations and digital OPD queues. Bandra West,
-              Mumbai. Pay directly at the clinic with ₹0 advance commitment.
+            <p className="text-xs text-secondary-fixed font-semibold tracking-widest uppercase">
+              Book • Consult • Care
             </p>
-            <div className="text-xs text-on-primary-container/70 mt-2 flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[16px] text-secondary-fixed">
+            <p className="text-xs text-on-primary-container/80 leading-relaxed mt-1">
+              Modern in-clinic healthcare consultations and digital OPD queues in Bandra West, Mumbai.
+              Pay directly at the clinic with zero advance fee.
+            </p>
+            <div className="text-xs text-on-primary-container/90 mt-2 flex items-start gap-1.5">
+              <span className="material-symbols-outlined text-[16px] text-secondary-fixed shrink-0 mt-0.5">
                 location_on
               </span>
-              <span>14 Turner Road, Bandra West, Mumbai 400050</span>
+              <span>{clinicAddress}</span>
+            </div>
+            <div className="text-xs text-on-primary-container/90 flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-[16px] text-secondary-fixed shrink-0">
+                call
+              </span>
+              <span>{clinicPhone}</span>
             </div>
           </div>
 
-          <div className="flex flex-col gap-2 text-sm">
-            <span className="font-headline text-xs font-bold text-on-primary uppercase tracking-wider mb-1">
-              Clinic Hours
+          {/* Quick Links */}
+          <div className="flex flex-col gap-3 text-xs">
+            <span className="font-headline text-xs font-bold text-on-primary uppercase tracking-wider">
+              Patient Services
             </span>
-            <span className="text-xs text-on-primary-container/80">Monday – Saturday</span>
-            <span className="text-xs font-semibold text-on-primary">8:00 AM – 8:00 PM</span>
-            <span className="text-xs text-on-primary-container/80 mt-2">Sunday</span>
-            <span className="text-xs font-semibold text-on-primary">9:00 AM – 1:00 PM (Emergency OPD)</span>
+            <ul className="flex flex-col gap-2">
+              <li>
+                <Link to="/doctors" className="hover:text-on-primary transition-colors">
+                  Find Doctors
+                </Link>
+              </li>
+              <li>
+                <a href="/#specialties" className="hover:text-on-primary transition-colors">
+                  Specialties
+                </a>
+              </li>
+              <li>
+                <Link to="/sign-in" className="hover:text-on-primary transition-colors">
+                  Sign in
+                </Link>
+              </li>
+              <li>
+                <Link to="/sign-up" className="hover:text-on-primary transition-colors">
+                  Create account
+                </Link>
+              </li>
+            </ul>
           </div>
 
-          <div className="flex flex-col gap-2 text-sm">
-            <span className="font-headline text-xs font-bold text-on-primary uppercase tracking-wider mb-1">
-              Portals
+          {/* Clinician & Team Access */}
+          <div className="flex flex-col gap-3 text-xs">
+            <span className="font-headline text-xs font-bold text-on-primary uppercase tracking-wider">
+              Portals &amp; Careers
             </span>
-            <Link to="/sign-in" className="text-xs hover:text-on-primary transition-colors">
-              Patient Portal Login
-            </Link>
-            <Link to="/sign-in" className="text-xs hover:text-on-primary transition-colors">
-              Doctor Consultation Suite
-            </Link>
-            <Link to="/sign-in" className="text-xs hover:text-on-primary transition-colors">
-              Reception Staff CRM
-            </Link>
-            <Link to="/sign-in" className="text-xs hover:text-on-primary transition-colors">
-              Administrative Console
-            </Link>
+            <ul className="flex flex-col gap-2">
+              <li>
+                <Link to="/join-as-doctor" className="hover:text-on-primary transition-colors">
+                  Join as a doctor
+                </Link>
+              </li>
+              <li>
+                <Link to="/team/sign-in" className="hover:text-on-primary transition-colors">
+                  Clinic team sign in
+                </Link>
+              </li>
+              <li>
+                <Link to="/privacy" className="hover:text-on-primary transition-colors">
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
+                <Link to="/terms" className="hover:text-on-primary transition-colors">
+                  Terms of Service
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Clinic Hours & Operations */}
+          <div className="flex flex-col gap-3 text-xs">
+            <span className="font-headline text-xs font-bold text-on-primary uppercase tracking-wider">
+              Clinic Working Hours
+            </span>
+            <p className="text-xs text-on-primary-container/80 leading-relaxed">
+              {clinicHours}
+            </p>
+            <div className="mt-2 p-3 rounded-xl bg-surface-container-lowest/5 border border-on-primary/10 flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-secondary-fixed animate-pulse shrink-0" />
+              <span className="text-[11px] text-secondary-fixed font-semibold">
+                In-Clinic Consultations &amp; Physical OPD Active
+              </span>
+            </div>
           </div>
         </div>
 
-        <div className="max-w-7xl mx-auto pt-8 mt-8 border-t border-on-primary/10 flex flex-col sm:flex-row items-center justify-between text-xs text-on-primary-container/60 gap-4">
-          <p>© {new Date().getFullYear()} MedConsults CRM. All rights reserved.</p>
-          <p>Secure, role-based healthcare portal for single-clinic operational management.</p>
+        {/* Legal Disclaimer & Demonstration Note */}
+        <div className="max-w-7xl mx-auto pt-8 mt-8 border-t border-on-primary/10 flex flex-col md:flex-row items-center justify-between text-xs text-on-primary-container/60 gap-4 text-center md:text-left">
+          <p>© {new Date().getFullYear()} MedConsults Healthcare. All rights reserved.</p>
+          <p className="font-medium text-secondary-fixed/90">
+            Demonstration project with fictional data. In-clinic consultations only.
+          </p>
         </div>
       </footer>
     </div>

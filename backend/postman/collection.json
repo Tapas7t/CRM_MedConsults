@@ -283,6 +283,35 @@
             },
             "description": "Consumes reset token, updates password, and revokes all active sessions."
           }
+        },
+        {
+          "name": "Demo Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"patient\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/demo-login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "demo-login"
+              ]
+            },
+            "description": "Authenticates as a seeded demo account for rapid evaluation when DEMO_MODE is true."
+          }
         }
       ]
     },

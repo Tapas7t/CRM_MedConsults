@@ -62,6 +62,14 @@ export const resetPasswordSchema = z.object({
   password: passwordSchema,
 });
 
+export const demoLoginSchema = z.object({
+  role: z.enum(['patient', 'doctor', 'staff', 'admin'], {
+    errorMap: () => ({ message: 'Role must be one of patient, doctor, staff, admin' }),
+  }),
+});
+
+export type DemoLoginInput = z.infer<typeof demoLoginSchema>;
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type RegisterDoctorInput = z.infer<typeof registerDoctorSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;

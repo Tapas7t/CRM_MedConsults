@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useSearchParams, Link } from 'react-router-dom';
+import { useSearchParams, useLocation, Link } from 'react-router-dom';
 import { api, getApiError } from '../../lib/api';
+import { useDocumentMeta } from '../../lib/seo';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { FormField } from '../../components/ui/FormField';
@@ -28,7 +29,16 @@ type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>;
 
 export function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const token = searchParams.get('token');
+  const isSetPassword = location.pathname.includes('set-password');
+
+  useDocumentMeta(
+    isSetPassword ? 'Set Your Password' : 'Reset Password',
+    isSetPassword
+      ? 'Set your password to activate your MedConsults staff or clinician portal account.'
+      : 'Set a new password for your MedConsults account.'
+  );
 
   const [submitted, setSubmitted] = useState(false);
   const [generalError, setGeneralError] = useState<string | null>(null);
@@ -98,10 +108,12 @@ export function ResetPasswordPage() {
           </span>
         </div>
         <h1 className="font-headline text-2xl font-bold text-on-surface tracking-tight mt-1">
-          Set New Password
+          {isSetPassword ? 'Set Your Password' : 'Set New Password'}
         </h1>
         <p className="text-sm text-on-surface-variant max-w-sm">
-          Please enter your new strong password below.
+          {isSetPassword
+            ? 'Welcome to the clinic team. Please create your secure password below to activate your account.'
+            : 'Please enter your new strong password below.'}
         </p>
       </div>
 
@@ -122,9 +134,13 @@ export function ResetPasswordPage() {
           <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
             <span className="material-symbols-outlined text-[28px]">check_circle</span>
           </div>
-          <h2 className="text-lg font-bold text-on-surface">Password Updated</h2>
+          <h2 className="text-lg font-bold text-on-surface">
+            {isSetPassword ? 'Password Set Successfully' : 'Password Updated'}
+          </h2>
           <p className="text-xs text-on-surface-variant leading-relaxed">
-            Your password has been reset successfully. You may now sign in using your new credentials.
+            {isSetPassword
+              ? 'Your account password has been established. You may now sign in to your clinic portal.'
+              : 'Your password has been reset successfully. You may now sign in using your new credentials.'}
           </p>
           <Link to="/sign-in" className="w-full mt-2">
             <Button variant="primary" size="lg" className="w-full">

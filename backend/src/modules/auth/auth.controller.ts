@@ -141,6 +141,22 @@ export class AuthController {
       next(err);
     }
   }
+
+  async demoLogin(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { accessToken, refreshToken, user } = await authService.demoLogin(req.body.role, req.ip);
+      res.cookie(REFRESH_COOKIE_NAME, refreshToken, getRefreshCookieOptions());
+      res.status(200).json({
+        success: true,
+        data: {
+          accessToken,
+          user,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
 }
 
 export const authController = new AuthController();

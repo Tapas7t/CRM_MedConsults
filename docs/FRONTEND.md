@@ -131,6 +131,8 @@ Design tokens are mapped directly from `design/ui-reference/clinical_prestige/DE
 
 | Portal | Base Route | Allowed Role | Key Views |
 | :--- | :--- | :--- | :--- |
+| **Public Site** | `/` | All / Public | Home, Find Doctors (`/doctors`), Privacy (`/privacy`), Terms (`/terms`) |
+| **Authentication** | `/sign-in` | Public | Sign In, Clinic Team Sign In (`/team/sign-in`), Doctor Application (`/join-as-doctor`), Sign Up, Verify, Reset |
 | **Patient** | `/patient` | `patient` | Overview, Appointments, OPD Passes, Notes, Profile |
 | **Doctor** | `/doctor` | `doctor` | Overview, Calendar, Patients, Availability, Notes, Profile |
 | **Staff** | `/staff` | `staff`, `admin` | Overview, Leads, Patients, Appointments, Tasks, Reports |
@@ -143,7 +145,33 @@ Design tokens are mapped directly from `design/ui-reference/clinical_prestige/DE
 
 ---
 
-## 6. Testing & Quality Verification
+## 6. Public Landing & Navigation Architecture
+
+### Public Layout (`src/layouts/PublicLayout.tsx`)
+- **Sticky Clinical Header**: Dark navy base (`#0B1F3A`) with subtle blur and safe-area inset preservation on mobile devices.
+- **Navigation Controls**: Clean WCAG AA compliant navigation links (Find Doctors, Specialties, How it works, Contact). "Doctor Portal" and "Admin Login" are excluded from public navigation.
+- **Dynamic Auth Actions**: When signed out, displays high-contrast "Sign in" and primary gradient "Book appointment" buttons alongside an optional "Try a Demo" menu (when `demoEnabled` is true). When signed in, transitions to an accessible Avatar dropdown displaying user name, role badge, "Go to dashboard", and "Sign out".
+- **Mobile Drawer**: Slide-in sheet accessible on mobile viewports (<640px) providing full access to search links, demo accounts, and session controls.
+- **Footer**: Comprehensive navigation with patient services, portal links, doctor onboarding links, operating hours, clinic address, and demo disclaimer.
+
+### Home Page (`src/pages/public/HomePage.tsx`)
+- **Hero Canvas**: Patient-centric headline ("Verified In-Clinic Healthcare, reimagined for clarity") paired with clear clinic value ("Book a doctor at our Bandra West clinic, pay at the clinic, and get a digital queue pass"). Houses an inline master search bar filtering by specialty and query.
+- **Stylized CSS/SVG Digital Pass**: Pure CSS and inline geometric SVG representation of an OPD pass (Token #04, wait estimation, doctor details, and scan code) avoiding all external stock photos.
+- **Four-Point Trust Strip**: Highlights zero advance fees, confirmed slot locking, digital queue pass, and physical in-clinic care. Strips all unbuilt compliance claims.
+- **Featured Doctors Matrix**: Dynamically queries the first 4 approved doctors from `/api/v1/doctors`, complete with loading skeletons, empty state, and retryable error state.
+- **Specialty Grid**: 8 core specialties (Cardiology, Dermatology, Orthopedics, Pediatrics, General Medicine, Gynecology, ENT, Neurology) linked to specialist filtering.
+- **How It Works**: 4-step clear workflow (Choose a doctor, Pick a slot, Get your queue pass, Visit and pay at clinic).
+- **Clinic Facility Card**: Dynamic display of address, phone, and operating hours backed by `/api/v1/settings/public`.
+
+### Dedicated Role Entry Points
+- `/sign-in`: Shared login entry point for patients, doctors, and staff with direct links to create a patient profile, apply as a doctor, or open clinic team sign in.
+- `/team/sign-in`: Dedicated reception staff and administrator gateway explicitly stating that team credentials are administrative-provisioned.
+- `/join-as-doctor`: Comprehensive onboarding form capturing credentials, registration number, qualifications, fee, and room preferences, resulting in a pending approval confirmation screen.
+- `/set-password`: Adaptable password establishment view for newly provisioned staff links.
+
+---
+
+## 7. Testing & Quality Verification
 
 Run commands from the repository root:
 - `npm --prefix frontend test` — executes 27 Vitest unit and integration tests across components, guards, tokenStore, and API client.

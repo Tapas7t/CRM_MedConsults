@@ -11,6 +11,7 @@ import {
   loginSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
+  demoLoginSchema,
 } from './auth.schemas.js';
 
 export const authRouter = Router();
@@ -75,3 +76,21 @@ authRouter.post(
   authController.forgotPassword
 );
 authRouter.post('/reset-password', sensitiveLimiter, validate(resetPasswordSchema), authController.resetPassword);
+
+// 3. Demo login rate limiter: 10 per minute per IP
+const demoLoginLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: (_req) =>
+    process.env.RATE_LIMIT_MAX_DEMO
+      ? parseInt(process.env.RATE_LIMIT_MAX_DEMO, 10)
+      : process.env.NODE_ENV === 'test'
+      ? 1000
+      : 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: (_req, _res, next) => {
+    next(new AppError(429, 'RATE_LIMIT_EXCEEDED', 'Too many demo login requests. Please try again later.'));
+  },
+});
+
+authRouter.post('/demo-login', demoLoginLimiter, validate(demoLoginSchema), authController.demoLogin);

@@ -288,6 +288,42 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
 
 ---
 
+### 9b. Demo Account Login (`POST /auth/demo-login`)
+- **Description**: Authenticates as a pre-seeded demo account for rapid portfolio workflow evaluation without entering passwords. Disabled by default; returns `404 NOT_FOUND` when `DEMO_MODE` environment variable is `false`. Strictly maps the requested `role` to fixed seed emails (`patient@medconsults.example`, `dr1@medconsults.example`, `staff@medconsults.example`, `admin@medconsults.example`) and never accepts an email address from the client request. Issues standard 15-minute access JWT in JSON, sets a 7-day rotated refresh token in an HttpOnly cookie, and writes an audit log entry.
+- **Safety Restriction**: Demo mode must only be enabled on deployments that contain purely fictional demonstration data.
+- **Auth**: Public
+- **Rate Limit**: 10 requests per minute per IP.
+- **Request Body**:
+```json
+{
+  "role": "patient"
+}
+```
+- **Responses**:
+  - `200 OK`:
+    ```json
+    {
+      "success": true,
+      "data": {
+        "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+        "user": {
+          "_id": "673b22e18d6a36bc6ad5021a",
+          "name": "Aarav Sharma",
+          "email": "patient@medconsults.example",
+          "role": "patient",
+          "emailVerified": true,
+          "status": "active"
+        }
+      }
+    }
+    ```
+  - `400 Bad Request` (`VALIDATION_ERROR`): Role is missing or not one of `patient`, `doctor`, `staff`, `admin`.
+  - `403 Forbidden` (`FORBIDDEN`): Seeded demo account is blocked.
+  - `404 Not Found` (`NOT_FOUND`): Demo mode is disabled (`DEMO_MODE=false`) or seeded account does not exist in the database.
+  - `429 Too Many Requests` (`RATE_LIMIT_EXCEEDED`): Exceeded 10 requests per minute.
+
+---
+
 ## User Profile Endpoints (`/api/v1/users`)
 
 ### 10. Get Current Profile (`GET /users/me`)
@@ -1186,7 +1222,7 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
 ## Settings Module Endpoints (`/api/v1/settings`)
 
 ### 58. Get Public Clinic Settings (`GET /settings/public`)
-- **Description**: Returns public clinic details (name, address, phone, working hours). Does not expose internal scheduling configuration.
+- **Description**: Returns public clinic details (name, address, phone, working hours) and whether demo mode is enabled on the server. Does not expose internal scheduling configuration.
 - **Auth**: None (Public)
 - **Responses**:
   - `200 OK`:
@@ -1196,9 +1232,10 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
       "data": {
         "settings": {
           "clinicName": "MedConsults Clinic",
-          "address": "Hill Road, Bandra West, Mumbai, Maharashtra 400050",
-          "phone": "+919820098200",
-          "workingHours": "Mon-Sat: 09:00 - 20:00, Sun: Closed"
+          "address": "14 Turner Road, Bandra West, Mumbai 400050",
+          "phone": "+91 98201 22334",
+          "workingHours": "Monday – Saturday: 08:00 AM – 08:00 PM, Sunday: Closed",
+          "demoEnabled": false
         }
       }
     }

@@ -2,6 +2,7 @@ import { Settings, type ISettings } from './settings.model.js';
 import { AuditLog } from '../auditLog/auditLog.model.js';
 import { type IUserDocument } from '../user/user.model.js';
 import type { UpdateSettingsInput } from './settings.schemas.js';
+import { env } from '../../config/env.js';
 
 const DEFAULT_SETTINGS: ISettings = {
   clinicName: 'MedConsults Clinic',
@@ -41,15 +42,17 @@ export class SettingsService {
   }
 
   /**
-   * Public: returns only clinicName, address, phone, workingHours.
+   * Public: returns only clinicName, address, phone, workingHours, demoEnabled.
    */
   async getPublicSettings() {
     const settings = await this.getCachedClinicSettings();
+    const isDemoEnabled = Boolean(env.DEMO_MODE || process.env.DEMO_MODE === 'true');
     return {
       clinicName: settings.clinicName,
       address: settings.address,
       phone: settings.phone,
       workingHours: settings.workingHours,
+      demoEnabled: isDemoEnabled,
     };
   }
 

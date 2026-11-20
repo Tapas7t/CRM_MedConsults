@@ -9,7 +9,8 @@ import { hashToken, generateRandomToken } from '../../utils/tokenHash.js';
 import { signAccess } from '../../utils/jwt.js';
 import { emailService } from '../../services/email.service.js';
 import { AppError } from '../../middleware/errorHandler.js';
-import type { RegisterInput, RegisterDoctorInput, LoginInput } from './auth.schemas.js';
+import { env } from '../../config/env.js';
+import type { RegisterInput, RegisterDoctorInput, LoginInput, DemoLoginInput } from './auth.schemas.js';
 
 export class AuthService {
   /**
@@ -465,6 +466,86 @@ export class AuthService {
     });
 
     return { message: 'Password reset successfully. Please log in with your new password.' };
+  }
+
+  /**
+   * Demo mode login: Authenticates pre-seeded demo accounts without passwords.
+   * Returns 404 when DEMO_MODE is disabled.
+   * Strictly uses fixed seed emails; never accepts an email from client.
+   */
+  async demoLogin(role: string, ip?: string) {
+    const isDemoEnabled = Boolean(env.DEMO_MODE || process.env.DEMO_MODE === 'true');
+    if (!isDemoEnabled) {
+      throw new AppError(404, 'NOT_FOUND', 'Demo mode is disabled on this server.');
+    }
+
+    const DEMO_EMAILS: Record<string, string> = {
+      patient: 'patient@medconsults.example',
+      doctor: 'dr1@medconsults.example',
+      staff: 'staff@medconsults.example',
+      admin: 'admin@medconsults.example',
+    };
+
+    const targetEmail = DEMO_EMAILS[role];
+    if (!targetEmail) {
+      throw new AppError(400, 'VALIDATION_ERROR', `Invalid demo role: ${role}`);
+    }
+
+    const user = await UserModel.findOne({ email: targetEmail, isDeleted: false });
+    if (!user) {
+      throw new AppError(
+        404,
+        'NOT_FOUND',
+        `Seeded demo account for role "${role}" (${targetEmail}) was not found in the database. Please run the database seed script.`
+      );
+    }
+
+    if (user.status === 'blocked') {
+      throw new AppError(403, 'FORBIDDEN', 'User account is blocked. Please contact clinic administration.');
+    }
+
+    user.failedLogins = 0;
+    user.lockUntil = undefined;
+
+    const rawRefreshToken = generateRandomToken(48);
+    const refreshTokenHash = hashToken(rawRefreshToken);
+    user.refreshTokenHashes = [...user.refreshTokenHashes.slice(-4), refreshTokenHash];
+    await user.save();
+
+    await AuditLog.create({
+      actorId: user._id,
+      role: user.role,
+      action: 'LOGIN_SUCCESS',
+      entityType: 'User',
+      entityId: user._id.toString(),
+      ip,
+      meta: { mode: 'demo', demoRole: role },
+      at: new Date(),
+    });
+
+    let approvalStatus: string | undefined;
+    if (user.role === 'doctor') {
+      const doctor = await Doctor.findOne({ userId: user._id });
+      approvalStatus = doctor?.approvalStatus;
+    }
+
+    const accessToken = signAccess({ userId: user._id.toString(), role: user.role });
+
+    return {
+      accessToken,
+      refreshToken: rawRefreshToken,
+      user: {
+        _id: user._id.toString(),
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+        status: user.status,
+        emailVerified: user.emailVerified,
+        approvalStatus,
+        createdAt: user.createdAt,
+      },
+    };
   }
 }
 

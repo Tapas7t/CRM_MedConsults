@@ -9,6 +9,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<User>;
+  demoLogin: (role: UserRole) => Promise<User>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   setUser: React.Dispatch<React.SetStateAction<User | null>>;
@@ -98,6 +99,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const demoLogin = async (role: UserRole): Promise<User> => {
+    try {
+      const res = await api.post<{
+        success: true;
+        data: {
+          accessToken: string;
+          user: User;
+          doctorProfile?: DoctorProfile;
+        };
+      }>('/auth/demo-login', { role });
+
+      const { accessToken, user: loggedInUser, doctorProfile: docProf } = res.data.data;
+      tokenStore.set(accessToken);
+      setUser(loggedInUser);
+      if (docProf) {
+        setDoctorProfile(docProf);
+      }
+      return loggedInUser;
+    } catch (err) {
+      throw getApiError(err);
+    }
+  };
+
   const logout = async (): Promise<void> => {
     try {
       await refreshClient.post('/auth/logout');
@@ -122,6 +146,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isAuthenticated: Boolean(user),
         isLoading,
         login,
+        demoLogin,
         logout,
         refreshUser,
         setUser,

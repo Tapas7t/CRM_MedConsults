@@ -30,6 +30,29 @@ export interface DoctorProfile {
   slotMinutes: number;
 }
 
+export interface DoctorPublic {
+  _id: string;
+  name: string;
+  specialty: string;
+  qualifications: string[];
+  registrationNo: string;
+  experienceYears: number;
+  languages: string[];
+  consultationFee: number;
+  clinicRoom: string;
+  bio?: string;
+  isOnline: boolean;
+  slotMinutes: number;
+}
+
+export interface PublicSettings {
+  clinicName: string;
+  address: string;
+  phone: string;
+  workingHours: string;
+  demoEnabled: boolean;
+}
+
 export interface ApiSuccessResponse<T> {
   success: true;
   data: T;

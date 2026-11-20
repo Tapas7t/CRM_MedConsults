@@ -57,6 +57,13 @@ const envSchema = z
     SMTP_USER: z.string().optional(),
     SMTP_PASS: z.string().optional(),
     EMAIL_FROM: z.string().optional(),
+    DEMO_MODE: z
+      .preprocess((val) => {
+        if (typeof val === 'boolean') return val;
+        if (typeof val === 'string') return val.toLowerCase() === 'true' || val === '1';
+        return false;
+      }, z.boolean())
+      .default(false),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === 'production') {

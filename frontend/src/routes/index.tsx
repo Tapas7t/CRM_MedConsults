@@ -29,6 +29,21 @@ const ForgotPasswordPage = lazy(() =>
 const ResetPasswordPage = lazy(() =>
   import('../pages/auth/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage }))
 );
+const TeamSignInPage = lazy(() =>
+  import('../pages/auth/TeamSignInPage').then((m) => ({ default: m.TeamSignInPage }))
+);
+const JoinAsDoctorPage = lazy(() =>
+  import('../pages/auth/JoinAsDoctorPage').then((m) => ({ default: m.JoinAsDoctorPage }))
+);
+const DoctorsPage = lazy(() =>
+  import('../pages/public/DoctorsPage').then((m) => ({ default: m.DoctorsPage }))
+);
+const PrivacyPage = lazy(() =>
+  import('../pages/public/PrivacyPage').then((m) => ({ default: m.PrivacyPage }))
+);
+const TermsPage = lazy(() =>
+  import('../pages/public/TermsPage').then((m) => ({ default: m.TermsPage }))
+);
 
 // Lazy-loaded Patient Portal Pages
 const PatientOverviewPage = lazy(() =>
@@ -133,16 +148,23 @@ export function AppRoutes() {
         {/* Public Marketing Layout */}
         <Route element={<PublicLayout />}>
           <Route path="/" element={<HomePage />} />
+          <Route path="/doctors" element={<DoctorsPage />} />
+          <Route path="/doctors/:id" element={<DoctorsPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
         </Route>
 
         {/* Public Authentication Layout */}
         <Route element={<AuthLayout />}>
           <Route path="/sign-in" element={<SignInPage />} />
+          <Route path="/team/sign-in" element={<TeamSignInPage />} />
+          <Route path="/join-as-doctor" element={<JoinAsDoctorPage />} />
           <Route path="/sign-up" element={<SignUpPage />} />
           <Route path="/check-email" element={<CheckEmailPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/set-password" element={<ResetPasswordPage />} />
         </Route>
 
         {/* Authenticated Portal Routes */}
