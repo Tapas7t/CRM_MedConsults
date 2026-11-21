@@ -1,5 +1,4 @@
 import type { RefObject } from 'react';
-import { QueuePass } from '../QueuePass';
 import { useParallaxHero } from './useParallaxHero';
 import heroWebp1200 from '../../assets/images/doctors-hero-1200.webp';
 import heroWebp640 from '../../assets/images/doctors-hero-640.webp';
@@ -10,7 +9,7 @@ export interface ParallaxSceneProps {
 }
 
 export function ParallaxScene({ heroRef, className = '' }: ParallaxSceneProps) {
-  const { glowTransform, photoTransform, passTransform, crossTransform } = useParallaxHero(heroRef);
+  const { glowTransform, photoTransform, crossTransform } = useParallaxHero(heroRef);
 
   return (
     <div
@@ -91,26 +90,6 @@ export function ParallaxScene({ heroRef, className = '' }: ParallaxSceneProps) {
               className="w-full max-h-[var(--hero-photo-max-h,540px)] object-contain drop-shadow-xl"
             />
           </picture>
-        </div>
-
-        {/* Layer 4: Floating Compact QueuePass Card Overlapping Lower-Left Corner */}
-        <div
-          className="absolute z-20 pointer-events-auto will-change-transform"
-          style={{
-            width: 'var(--hero-pass-w, 220px)',
-            left: 'var(--hero-pass-offset-x, -55px)',
-            bottom: 'var(--hero-pass-offset-y, 8px)',
-            transform: passTransform,
-            transition: 'transform 0.15s ease-out',
-          }}
-        >
-          <QueuePass
-            variant="compact"
-            token={4}
-            appointmentCode="APT-8X92KM"
-            estimatedWait="~12 min wait"
-            status="Confirmed"
-          />
         </div>
       </div>
     </div>

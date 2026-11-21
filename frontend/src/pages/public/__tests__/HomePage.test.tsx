@@ -78,12 +78,8 @@ describe('HomePage', () => {
     expect(screen.getByRole('button', { name: /^Find Doctors$/i })).toBeInTheDocument();
     expect(screen.queryByPlaceholderText(/location|city|mumbai/i)).not.toBeInTheDocument();
 
-    // Action buttons
+    // QueuePass sample card rendered in hero section below search bar
     const heroSection = document.querySelector('section[aria-labelledby="hero-heading"]') as HTMLElement;
-    expect(within(heroSection).getByRole('link', { name: /Find a doctor/i })).toBeInTheDocument();
-    expect(within(heroSection).getByRole('link', { name: /Create patient account/i })).toBeInTheDocument();
-
-    // QueuePass sample card rendered in hero scene
     expect(within(heroSection).getByTestId('sample-pass-label')).toHaveTextContent(/Sample pass/i);
     expect(within(heroSection).getByTestId('appointment-code-text')).toHaveTextContent('APT-8X92KM');
   });

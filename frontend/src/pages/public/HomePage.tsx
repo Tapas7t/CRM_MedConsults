@@ -11,6 +11,7 @@ import { Card } from '../../components/ui/Card';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ParallaxScene } from '../../components/ParallaxScene';
+import { QueuePass } from '../../components/QueuePass';
 import type { DoctorPublic } from '../../types';
 
 /**
@@ -315,28 +316,15 @@ export function HomePage() {
                 </Button>
               </form>
 
-              {/* Action Buttons (Pill-shaped) */}
-              <div className="flex flex-wrap items-center gap-4 pt-2">
-                <Link to="/doctors">
-                  <Button
-                    variant="primary"
-                    size="lg"
-                    className="rounded-full bg-[#0D3B3E] hover:bg-[#08282A] text-white px-7 py-3.5 shadow-md shadow-teal-900/10 hover:shadow-lg hover:-translate-y-0.5 font-bold transition-all"
-                  >
-                    <span className="material-symbols-outlined text-[20px]">search</span>
-                    <span>Find a doctor</span>
-                  </Button>
-                </Link>
-                <Link to="/sign-up">
-                  <Button
-                    variant="outline"
-                    size="lg"
-                    className="rounded-full bg-white hover:bg-teal-50/60 border border-slate-200 text-[#0D3B3E] hover:border-[#3FA396] px-7 py-3.5 shadow-xs hover:shadow-sm font-semibold transition-all"
-                  >
-                    <span className="material-symbols-outlined text-[20px]">person_add</span>
-                    <span>Create patient account</span>
-                  </Button>
-                </Link>
+              {/* Digital OPD Queue Pass Preview */}
+              <div className="w-fit max-w-xs sm:max-w-sm pt-2">
+                <QueuePass
+                  variant="compact"
+                  token={4}
+                  appointmentCode="APT-8X92KM"
+                  estimatedWait="~12 min wait"
+                  status="Confirmed"
+                />
               </div>
             </div>
 

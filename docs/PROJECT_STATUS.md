@@ -151,6 +151,9 @@ All commands must be executed from the repository root:
 - 2026-11-21: Hero Proportions Calibration & Compact Queue Pass
   Re-proportioned the home hero layered scene so the doctors photograph stands as the prominent centerpiece visual (660px wide on desktop, ~95-100% of column, bottom-aligned) and calibrated the queue pass into a small floating card (224px wide, ~33.9% of photo width, area < 10% of photo area, top edge strictly in the bottom 32% of the photo, zero face or shoulder occlusion). Added `compact` variant to `QueuePass` rendering minimal essentials ("Sample pass" label, "Token #04", "~12 min wait", inline SVG QR and code) with all typography >= 12px. Scaled 3D parallax transforms (photo tilt <= 5 deg, photo shift <= 8px, pass shift <= 14px with max 2 deg rotation and 0 deg at rest, glow shift <= 10px). Centralized hero sizing and motion controls in CSS variables for rapid tuning. Added comprehensive automated tests for the compact queue pass variant and verified layout constraints across 1440px, 1024px, 768px, and 390px viewports.
 
+- 2026-11-21: Hero Layout Streamline: Queue Pass Repositioning to Left Column
+  Removed "Find a doctor" and "Create patient account" buttons from the hero section and placed the compact QueuePass component directly in their position beneath the master search bar. This provides an immediate digital queue pass demonstration alongside the clinic value proposition while leaving the 3D parallax doctors scene in the right column completely unobstructed.
+
 
 ## 4. Open Items & Decisions
 
