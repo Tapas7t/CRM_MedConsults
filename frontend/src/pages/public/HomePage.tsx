@@ -62,49 +62,49 @@ const SPECIALTIES = [
     name: 'Cardiology',
     icon: 'favorite',
     description: 'Preventive cardiology & heart health',
-    image: 'https://images.unsplash.com/photo-1628348068343-c6a848d2b6dd?auto=format&fit=crop&w=600&q=80',
+    image: '/specialties/cardiology.jpg',
   },
   {
     name: 'Dermatology',
     icon: 'healing',
     description: 'Clinical skin care & cosmetologist',
-    image: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=600&q=80',
+    image: '/specialties/dermatology.jpg',
   },
   {
     name: 'Orthopedics',
     icon: 'accessibility_new',
     description: 'Joint preservation & bone care',
-    image: 'https://images.unsplash.com/photo-1588776814546-1ffcf47267a5?auto=format&fit=crop&w=600&q=80',
+    image: '/specialties/orthopedics.jpg',
   },
   {
     name: 'Pediatrics',
     icon: 'child_care',
     description: 'Newborn wellness & child health',
-    image: 'https://images.unsplash.com/photo-1631815589968-fdb09a223b1e?auto=format&fit=crop&w=600&q=80',
+    image: '/specialties/pediatrics.jpg',
   },
   {
     name: 'General Medicine',
     icon: 'medical_services',
     description: 'Chronic metabolic & internal care',
-    image: 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&w=600&q=80',
+    image: '/specialties/general-medicine.jpg',
   },
   {
     name: 'Gynecology',
     icon: 'female',
     description: 'Women health & maternal care',
-    image: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=600&q=80',
+    image: '/specialties/gynecology.jpg',
   },
   {
     name: 'ENT',
     icon: 'hearing',
     description: 'Ear, nose, throat & sinus care',
-    image: 'https://images.unsplash.com/photo-1666214280557-f1b5022eb634?auto=format&fit=crop&w=600&q=80',
+    image: '/specialties/ent.jpg',
   },
   {
     name: 'Neurology',
     icon: 'psychology',
     description: 'Headache, nerve & neurological care',
-    image: 'https://images.unsplash.com/photo-1559757175-5700dde675bc?auto=format&fit=crop&w=600&q=80',
+    image: '/specialties/neurology.jpg',
   },
 ];
 
@@ -739,6 +739,7 @@ export function HomePage() {
                     src={spec.image}
                     alt={`${spec.name} specialist`}
                     loading="lazy"
+                    referrerPolicy="no-referrer"
                     className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
                     onError={(e) => {
                       const target = e.currentTarget;
@@ -801,7 +802,14 @@ export function HomePage() {
                   <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
                     01
                   </span>
-                  <span className="material-symbols-outlined text-[#3FA396] text-2xl">search</span>
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-[#E6F6F3] shrink-0">
+                    <img
+                      src="/steps/step-doctor.jpg"
+                      alt="Choose a doctor"
+                      loading="lazy"
+                      className="w-full h-full object-cover object-center"
+                    />
+                  </div>
                 </div>
                 <h3 className="font-headline text-base font-bold text-[#0F292B]">
                   Choose a doctor
@@ -823,9 +831,14 @@ export function HomePage() {
                   <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
                     02
                   </span>
-                  <span className="material-symbols-outlined text-[#3FA396] text-2xl">
-                    calendar_clock
-                  </span>
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-[#E6F6F3] shrink-0">
+                    <img
+                      src="/steps/step-slot.jpg"
+                      alt="Pick a slot"
+                      loading="lazy"
+                      className="w-full h-full object-cover object-center"
+                    />
+                  </div>
                 </div>
                 <h3 className="font-headline text-base font-bold text-[#0F292B]">
                   Pick a slot
@@ -847,9 +860,14 @@ export function HomePage() {
                   <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
                     03
                   </span>
-                  <span className="material-symbols-outlined text-[#3FA396] text-2xl">
-                    qr_code_2
-                  </span>
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-[#E6F6F3] shrink-0">
+                    <img
+                      src="/steps/step-queue.jpg"
+                      alt="Get your queue pass"
+                      loading="lazy"
+                      className="w-full h-full object-cover object-center"
+                    />
+                  </div>
                 </div>
                 <h3 className="font-headline text-base font-bold text-[#0F292B]">
                   Get your queue pass
@@ -871,9 +889,14 @@ export function HomePage() {
                   <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
                     04
                   </span>
-                  <span className="material-symbols-outlined text-[#3FA396] text-2xl">
-                    payments
-                  </span>
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-[#E6F6F3] shrink-0">
+                    <img
+                      src="/steps/step-pay.jpg"
+                      alt="Visit and pay at clinic"
+                      loading="lazy"
+                      className="w-full h-full object-cover object-center"
+                    />
+                  </div>
                 </div>
                 <h3 className="font-headline text-base font-bold text-[#0F292B]">
                   Visit and pay at clinic
@@ -891,7 +914,14 @@ export function HomePage() {
                   <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
                     01
                   </span>
-                  <span className="material-symbols-outlined text-[#3FA396] text-2xl">search</span>
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-[#E6F6F3] shrink-0">
+                    <img
+                      src="/steps/step-doctor.jpg"
+                      alt="Choose a doctor"
+                      loading="lazy"
+                      className="w-full h-full object-cover object-center"
+                    />
+                  </div>
                 </div>
                 <h3 className="font-headline text-base font-bold text-[#0F292B]">
                   Choose a doctor
@@ -907,9 +937,14 @@ export function HomePage() {
                   <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
                     02
                   </span>
-                  <span className="material-symbols-outlined text-[#3FA396] text-2xl">
-                    calendar_clock
-                  </span>
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-[#E6F6F3] shrink-0">
+                    <img
+                      src="/steps/step-slot.jpg"
+                      alt="Pick a slot"
+                      loading="lazy"
+                      className="w-full h-full object-cover object-center"
+                    />
+                  </div>
                 </div>
                 <h3 className="font-headline text-base font-bold text-[#0F292B]">
                   Pick a slot
@@ -925,9 +960,14 @@ export function HomePage() {
                   <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
                     03
                   </span>
-                  <span className="material-symbols-outlined text-[#3FA396] text-2xl">
-                    qr_code_2
-                  </span>
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-[#E6F6F3] shrink-0">
+                    <img
+                      src="/steps/step-queue.jpg"
+                      alt="Get your queue pass"
+                      loading="lazy"
+                      className="w-full h-full object-cover object-center"
+                    />
+                  </div>
                 </div>
                 <h3 className="font-headline text-base font-bold text-[#0F292B]">
                   Get your queue pass
@@ -943,9 +983,14 @@ export function HomePage() {
                   <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
                     04
                   </span>
-                  <span className="material-symbols-outlined text-[#3FA396] text-2xl">
-                    payments
-                  </span>
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-[#E6F6F3] shrink-0">
+                    <img
+                      src="/steps/step-pay.jpg"
+                      alt="Visit and pay at clinic"
+                      loading="lazy"
+                      className="w-full h-full object-cover object-center"
+                    />
+                  </div>
                 </div>
                 <h3 className="font-headline text-base font-bold text-[#0F292B]">
                   Visit and pay at clinic
