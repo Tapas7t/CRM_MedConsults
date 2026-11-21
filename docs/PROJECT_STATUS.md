@@ -165,6 +165,12 @@ All commands must be executed from the repository root:
   - **Enhanced 3D Parallax Tilt**: Upgraded the 3D perspective to 1200px with bottom-anchored rotation (`transformOrigin: 'center bottom'`) and increased tilt response (up to 8 deg rotateX/rotateY, translate3d up to 14px on the photo, and up to 45px translateZ depth differential with counter-tilt on the floating glass bubbles). Ensured pointer tracking activates reliably on all pointing devices with idle breathing float when resting.
   - **Verification**: Verified 100% test pass rate across all 114 backend tests and 55 frontend tests, 0 typecheck errors, 0 npm audit vulnerabilities, and updated responsive screenshot records.
 
+- 2026-11-21: Centered Hero Visual, Seamless Background Dissolve & Stuck Animation Fix
+  - **Centered & Space-Filling Composition**: Centered the clinician visual vertically and horizontally (`items-center justify-center`) in the hero showcase column, expanded visual dimensions (`--hero-photo-w: 920px`, `--hero-photo-max-h: 740px`), eliminating the empty dead space above their heads and balancing the hero.
+  - **Removed Hover Green Line & Hard Border**: Repositioned the ambient glow to the upper body so no green aura shines through the waistline fade. Removed the 1px teal bottom border and replaced the SVG wave with an organic fade into the `#F4FBF9` trust strip. Limited `rotateX` to `2deg` (with prominent `7deg` `rotateY`) so the bottom waistline never lifts up in 3D space.
+  - **Stuck Motion Resolution**: Added window-level pointer boundary tracking and scroll event listeners in `useParallaxHero`. When the cursor leaves above into the navbar or below into subsequent sections, or on scroll, target coordinates smoothly decay back to zero via LERP instead of freezing or clamping in mid-tilt.
+  - **Verification**: Verified 100% test pass rate across all 114 backend tests and 55 frontend tests, 0 typecheck errors, and 0 npm audit vulnerabilities.
+
 
 ## 4. Open Items & Decisions
 

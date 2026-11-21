@@ -128,7 +128,7 @@ describe('Appointments Module Integration Tests', () => {
     const passwordHash = await hashPassword('AdminPass123!');
     return UserModel.create({
       name: 'Admin User',
-      email: 'admin.apt@medconsults.example',
+      email: `admin.${Math.random().toString().slice(2, 8)}@medconsults.example`,
       passwordHash,
       role: 'admin',
       status: 'active',
@@ -136,6 +136,11 @@ describe('Appointments Module Integration Tests', () => {
       failedLogins: 0,
       refreshTokenHashes: [],
     });
+  }
+
+  async function createAdminFixture() {
+    const user = await createAdminUser();
+    return { user };
   }
 
   describe('Booking Appointments (POST /api/v1/appointments)', () => {
