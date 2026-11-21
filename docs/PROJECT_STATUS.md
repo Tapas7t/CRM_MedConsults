@@ -171,6 +171,14 @@ All commands must be executed from the repository root:
   - **Stuck Motion Resolution**: Added window-level pointer boundary tracking and scroll event listeners in `useParallaxHero`. When the cursor leaves above into the navbar or below into subsequent sections, or on scroll, target coordinates smoothly decay back to zero via LERP instead of freezing or clamping in mid-tilt.
   - **Verification**: Verified 100% test pass rate across all 114 backend tests and 55 frontend tests, 0 typecheck errors, and 0 npm audit vulnerabilities.
 
+- 2026-11-21: Compact Trust Strip Cards with Bespoke Healthcare Photography
+  - Re-architected the 4-point trust strip cards inspired by user-shared design reference (`media_1795277846942_ac711375.jpg`):
+    - Converted cards into compact media cards with top photographic banners (`aspect-[16/10] sm:aspect-[16/9]`, `rounded-t-2xl`, smooth hover zoom).
+    - Generated 4 high-key, photorealistic medical photos in `frontend/public/trust/`: `pay-at-clinic.jpg` (consultation desk with invoice, stethoscope, and calculator), `slot-locking.jpg` (smartphone displaying confirmed token pass in clinic lobby), `queue-pass.jpg` (modern hospital OPD lounge with digital queue screen), and `in-clinic-care.jpg` (in-person clinical consultation with doctor and patient).
+    - Added floating frosted glass icon badges at top-left of each photo with corresponding clinic glyphs (`price_check`, `event_available`, `confirmation_number`, `stethoscope`).
+    - Tightened card body spacing (`p-4`, compact headline and text) and section padding (`py-12`, `gap-4 sm:gap-5`) for a clean, cohesive visual presence.
+  - **Verification**: Verified 100% pass rate across all 114 backend tests and 55 frontend tests, 0 typecheck errors, and 0 npm audit vulnerabilities.
+
 
 ## 4. Open Items & Decisions
 
