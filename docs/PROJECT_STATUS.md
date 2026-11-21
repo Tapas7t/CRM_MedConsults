@@ -154,8 +154,8 @@ All commands must be executed from the repository root:
 - 2026-11-21: Hero Layout Streamline: Queue Pass Repositioning to Left Column
   Removed "Find a doctor" and "Create patient account" buttons from the hero section and placed the compact QueuePass component directly in their position beneath the master search bar. This provides an immediate digital queue pass demonstration alongside the clinic value proposition while leaving the 3D parallax doctors scene in the right column completely unobstructed.
 
-- 2026-11-21: Hero Scene Visual Polish: Image Enlargement, Bottom Gradient Blend & Bubble Frame
-  Scaled up the doctors photo (--hero-photo-w to 780px, max-height 620px). Added a CSS linear-gradient alpha mask and bottom gradient overlay to eliminate the straight horizontal cutoff line at the clinicians' lower border, blending it seamlessly into the clinical mint background. Removed the top plus symbol, replacing it with floating glass bubbles and a soft rounded squircle frame behind the image.
+- 2026-11-21: Hero Scene Minimalist Polish: Borderless Clean Cutout with Seamless Glow Blend
+  Removed artificial card outlines, borders, and cluttering badges around the doctors photo per user feedback. The clinicians transparent cutout now stands cleanly on an ambient radial mint glow with a gentle linear-gradient alpha mask dissolving the bottom edge into the hero background with zero hard borders or straight lines.
 
 
 ## 4. Open Items & Decisions
