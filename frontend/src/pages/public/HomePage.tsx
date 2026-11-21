@@ -215,22 +215,22 @@ export function HomePage() {
       <section
         ref={heroSectionRef}
         aria-labelledby="hero-heading"
-        className="relative bg-gradient-to-b from-white via-[#F8FCFB] to-[#F1F9F6] text-[#0F292B] overflow-hidden pt-12 lg:pt-20 pb-20 lg:pb-28 border-b border-teal-100/60"
+        className="relative bg-gradient-to-b from-white via-[#F8FCFB] to-[#F1F9F6] text-[#0F292B] overflow-hidden pt-12 lg:pt-16 pb-16 lg:pb-0 border-b border-teal-100/60"
       >
-        {/* Soft Organic Mint-Teal Radial Gradients */}
+        {/* Soft Organic Mint-Teal Diffused Aura */}
         <div
           aria-hidden="true"
-          className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-gradient-to-br from-[#D5F3EC]/60 to-[#B5EAE0]/40 blur-[100px] pointer-events-none"
+          className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-gradient-to-br from-[#D5F3EC]/50 to-[#B5EAE0]/30 blur-[100px] pointer-events-none"
         />
         <div
           aria-hidden="true"
-          className="absolute top-1/4 -right-20 w-[550px] h-[550px] rounded-full bg-gradient-to-bl from-[#D5F3EC]/80 via-[#B5EAE0]/50 to-transparent blur-[120px] pointer-events-none"
+          className="absolute -top-10 -right-20 w-[650px] h-[650px] rounded-full bg-gradient-to-bl from-[#D5F3EC]/60 via-[#E6F8F3]/30 to-transparent blur-[140px] pointer-events-none"
         />
 
         {/* Subtle curve accent along the bottom */}
         <div
           aria-hidden="true"
-          className="absolute bottom-0 left-0 right-0 h-8 sm:h-12 overflow-hidden pointer-events-none text-white fill-current opacity-90"
+          className="absolute bottom-0 left-0 right-0 h-8 sm:h-12 overflow-hidden pointer-events-none text-white fill-current opacity-90 z-20"
         >
           <svg viewBox="0 0 1200 120" preserveAspectRatio="none" className="w-full h-full">
             <path d="M0,0 C150,90 350,-40 500,60 C650,160 900,10 1200,40 L1200,120 L0,120 Z" />
@@ -238,9 +238,9 @@ export function HomePage() {
         </div>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-end">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 items-end">
             {/* Left Hero Content */}
-            <div className="lg:col-span-5 flex flex-col gap-6 pb-2">
+            <div className="lg:col-span-5 flex flex-col gap-6 pt-2 pb-10 lg:pb-16">
               {/* Eyebrow Pill */}
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-teal-50 border border-teal-200/80 text-teal-900 w-fit shadow-xs">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping motion-reduce:animate-none" />
@@ -329,7 +329,7 @@ export function HomePage() {
             </div>
 
             {/* Right: Layered 3D Parallax Scene Showcase */}
-            <div className="lg:col-span-7 flex items-end justify-center pt-6 lg:pt-0 overflow-visible">
+            <div className="lg:col-span-7 self-stretch flex items-end justify-center pt-6 lg:pt-0 overflow-visible">
               <ParallaxScene heroRef={heroSectionRef} />
             </div>
           </div>

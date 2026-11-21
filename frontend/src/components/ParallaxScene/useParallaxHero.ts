@@ -1,15 +1,23 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 
 export interface ParallaxTransforms {
-  glowTransform: string;
   photoTransform: string;
+  glowTransform: string;
+  bubble1Transform: string;
+  bubble2Transform: string;
+  bubble3Transform: string;
+  bubble4Transform: string;
   passTransform: string;
   crossTransform: string;
 }
 
 const NEUTRAL_TRANSFORMS: ParallaxTransforms = {
-  glowTransform: 'translate3d(0px, 0px, 0px)',
   photoTransform: 'translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg)',
+  glowTransform: 'translate3d(0px, 0px, 0px)',
+  bubble1Transform: 'translate3d(0px, 0px, 45px) rotateX(0deg) rotateY(0deg)',
+  bubble2Transform: 'translate3d(0px, 0px, 25px) rotateX(0deg) rotateY(0deg)',
+  bubble3Transform: 'translate3d(0px, 0px, 55px)',
+  bubble4Transform: 'translate3d(0px, 0px, 20px)',
   passTransform: 'translate3d(0px, 0px, 20px) rotateX(0deg) rotateY(0deg) rotateZ(0deg)',
   crossTransform: 'translate3d(0px, 0px, 10px)',
 };
@@ -22,6 +30,7 @@ export function useParallaxHero(heroRef: React.RefObject<HTMLElement | null>) {
   const targetY = useRef(0);
   const currentX = useRef(0);
   const currentY = useRef(0);
+  const hasInteracted = useRef(false);
   const rafId = useRef<number | null>(null);
 
   // State flags
@@ -31,21 +40,35 @@ export function useParallaxHero(heroRef: React.RefObject<HTMLElement | null>) {
   const isIntersecting = useRef(true);
 
   const updateTransforms = useCallback((x: number, y: number) => {
-    // Photo tilts <= 5 deg on each axis, moves up to 8px
-    const photoTransform = `translate3d(${(x * 8).toFixed(2)}px, ${(y * 8).toFixed(2)}px, 0px) rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 5).toFixed(2)}deg)`;
+    // Doctors photo 3D tilt: up to 8 deg rotateX/rotateY, translate3d up to 12px, anchored at bottom
+    const photoTransform = `translate3d(${(x * 12).toFixed(2)}px, ${(y * 8).toFixed(2)}px, 0px) rotateX(${(-y * 8).toFixed(2)}deg) rotateY(${(x * 8).toFixed(2)}deg)`;
 
-    // Glow shifts ~10px the opposite way
-    const glowTransform = `translate3d(${(-x * 10).toFixed(2)}px, ${(-y * 10).toFixed(2)}px, 0px)`;
+    // Soft glow counter-motion
+    const glowTransform = `translate3d(${(-x * 10).toFixed(2)}px, ${(-y * 8).toFixed(2)}px, -20px)`;
 
-    // Pass card moves up to 14px with max 2 deg rotation
+    // Bubble 1 (Upper right - high foreground 3D glass orb)
+    const bubble1Transform = `translate3d(${(x * 24).toFixed(2)}px, ${(y * 22).toFixed(2)}px, 45px) rotateX(${(-y * 14).toFixed(2)}deg) rotateY(${(x * 14).toFixed(2)}deg)`;
+
+    // Bubble 2 (Mid-left - midground 3D glass orb with counter-parallax)
+    const bubble2Transform = `translate3d(${(-x * 18).toFixed(2)}px, ${(-y * 16).toFixed(2)}px, 25px) rotateX(${(y * 10).toFixed(2)}deg) rotateY(${(-x * 10).toFixed(2)}deg)`;
+
+    // Bubble 3 (Top-left - floating specular glass sphere)
+    const bubble3Transform = `translate3d(${(x * 20).toFixed(2)}px, ${(y * 18).toFixed(2)}px, 55px)`;
+
+    // Bubble 4 (Lower-right - accent glass orb)
+    const bubble4Transform = `translate3d(${(-x * 14).toFixed(2)}px, ${(-y * 12).toFixed(2)}px, 20px)`;
+
+    // Backward-compatible properties
     const passTransform = `translate3d(${(x * 14).toFixed(2)}px, ${(y * 14).toFixed(2)}px, 20px) rotateX(${(y * 2).toFixed(2)}deg) rotateY(${(-x * 2).toFixed(2)}deg) rotateZ(${(-x * 2).toFixed(2)}deg)`;
-
-    // Subtle decorative accents
-    const crossTransform = `translate3d(${(x * 8).toFixed(2)}px, ${(y * 8).toFixed(2)}px, 10px)`;
+    const crossTransform = bubble1Transform;
 
     setTransforms({
       photoTransform,
       glowTransform,
+      bubble1Transform,
+      bubble2Transform,
+      bubble3Transform,
+      bubble4Transform,
       passTransform,
       crossTransform,
     });
@@ -75,14 +98,14 @@ export function useParallaxHero(heroRef: React.RefObject<HTMLElement | null>) {
     const loop = (timestamp: number) => {
       if (!isRunning) return;
 
-      if (isTouchDevice.current) {
-        // Slow gentle idle float on touch devices (no pointer tracking)
+      if (isTouchDevice.current || !hasInteracted.current) {
+        // Slow gentle idle float when touch or idle before mouse move
         const elapsed = (timestamp - startTime) * 0.001;
-        const floatX = Math.sin(elapsed * 0.8) * 0.3;
-        const floatY = Math.cos(elapsed * 0.6) * 0.4;
+        const floatX = Math.sin(elapsed * 0.9) * 0.35;
+        const floatY = Math.cos(elapsed * 0.7) * 0.45;
         updateTransforms(floatX, floatY);
       } else {
-        // Pointer tracking with LERP smoothing
+        // Pointer tracking with silky LERP smoothing
         const lerpFactor = 0.08;
         currentX.current += (targetX.current - currentX.current) * lerpFactor;
         currentY.current += (targetY.current - currentY.current) * lerpFactor;
@@ -112,6 +135,7 @@ export function useParallaxHero(heroRef: React.RefObject<HTMLElement | null>) {
     // Pointer events over hero container
     const handlePointerMove = (e: PointerEvent) => {
       if (isTouchDevice.current || isReducedMotion.current) return;
+      hasInteracted.current = true;
       const hero = heroRef.current;
       if (!hero) return;
 
@@ -127,6 +151,7 @@ export function useParallaxHero(heroRef: React.RefObject<HTMLElement | null>) {
     const handlePointerLeave = () => {
       targetX.current = 0;
       targetY.current = 0;
+      hasInteracted.current = false;
     };
 
     // Visibility change handler (pauses loop when tab is hidden)

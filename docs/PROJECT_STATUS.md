@@ -157,6 +157,14 @@ All commands must be executed from the repository root:
 - 2026-11-21: Hero Scene Minimalist Polish: Borderless Clean Cutout with Seamless Glow Blend
   Removed artificial card outlines, borders, and cluttering badges around the doctors photo per user feedback. The clinicians transparent cutout now stands cleanly on an ambient radial mint glow with a gentle linear-gradient alpha mask dissolving the bottom edge into the hero background with zero hard borders or straight lines.
 
+- 2026-11-21: Full-Height Hero Visual Cover, Green Glass Bubbles & Enhanced 3D Parallax Tilt
+  Addressed visual feedback on the hero section on branch `experiment/theme-update`:
+  - **Full Section Cover**: Calibrated desktop hero section padding (`lg:pb-0`) and right column alignment (`self-stretch items-end`) so the clinician visual covers the full section height (up to 700px) and anchors seamlessly to the bottom wave curve.
+  - **Eliminated Horizontal Mask Line**: Removed the premature 80% opacity mask and tight glow boundary that intersected across the clinicians' chest and scrubs; clinicians are now 100% crisp and fully opaque with a subtle bottom 8% blend.
+  - **3D Green Glass Bubbles**: Introduced 4 multi-layered floating frosted mint glass spheres (`backdrop-blur-md`, specular highlight crescents, translucent teal/emerald gradients, soft glowing borders) placed decoratively around the scene.
+  - **Enhanced 3D Parallax Tilt**: Upgraded the 3D perspective to 1200px with bottom-anchored rotation (`transformOrigin: 'center bottom'`) and increased tilt response (up to 8 deg rotateX/rotateY, translate3d up to 14px on the photo, and up to 45px translateZ depth differential with counter-tilt on the floating glass bubbles). Ensured pointer tracking activates reliably on all pointing devices with idle breathing float when resting.
+  - **Verification**: Verified 100% test pass rate across all 114 backend tests and 55 frontend tests, 0 typecheck errors, 0 npm audit vulnerabilities, and updated responsive screenshot records.
+
 
 ## 4. Open Items & Decisions
 
