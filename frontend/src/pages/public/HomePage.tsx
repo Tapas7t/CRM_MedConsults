@@ -353,9 +353,6 @@ export function HomePage() {
                   loading="lazy"
                   className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
                 />
-                <div className="absolute top-2.5 left-2.5 w-7 h-7 rounded-lg bg-white/95 backdrop-blur-xs border border-white/80 shadow-xs flex items-center justify-center text-[#0D3B3E]">
-                  <span className="material-symbols-outlined text-base">price_check</span>
-                </div>
               </div>
               <div className="p-4 flex flex-col gap-1.5 flex-1">
                 <h3 className="font-headline text-sm sm:text-base font-bold text-[#0F292B] group-hover:text-[#3FA396] transition-colors">
@@ -378,9 +375,6 @@ export function HomePage() {
                   loading="lazy"
                   className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
                 />
-                <div className="absolute top-2.5 left-2.5 w-7 h-7 rounded-lg bg-white/95 backdrop-blur-xs border border-white/80 shadow-xs flex items-center justify-center text-[#0D3B3E]">
-                  <span className="material-symbols-outlined text-base">event_available</span>
-                </div>
               </div>
               <div className="p-4 flex flex-col gap-1.5 flex-1">
                 <h3 className="font-headline text-sm sm:text-base font-bold text-[#0F292B] group-hover:text-[#3FA396] transition-colors">
@@ -403,9 +397,6 @@ export function HomePage() {
                   loading="lazy"
                   className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
                 />
-                <div className="absolute top-2.5 left-2.5 w-7 h-7 rounded-lg bg-white/95 backdrop-blur-xs border border-white/80 shadow-xs flex items-center justify-center text-[#0D3B3E]">
-                  <span className="material-symbols-outlined text-base">confirmation_number</span>
-                </div>
               </div>
               <div className="p-4 flex flex-col gap-1.5 flex-1">
                 <h3 className="font-headline text-sm sm:text-base font-bold text-[#0F292B] group-hover:text-[#3FA396] transition-colors">
@@ -428,9 +419,6 @@ export function HomePage() {
                   loading="lazy"
                   className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
                 />
-                <div className="absolute top-2.5 left-2.5 w-7 h-7 rounded-lg bg-white/95 backdrop-blur-xs border border-white/80 shadow-xs flex items-center justify-center text-[#0D3B3E]">
-                  <span className="material-symbols-outlined text-base">stethoscope</span>
-                </div>
               </div>
               <div className="p-4 flex flex-col gap-1.5 flex-1">
                 <h3 className="font-headline text-sm sm:text-base font-bold text-[#0F292B] group-hover:text-[#3FA396] transition-colors">

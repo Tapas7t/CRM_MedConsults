@@ -150,6 +150,7 @@ async function run() {
 
     const targets = [
       { name: 'hero-1440.png', width: 1440, height: 900 },
+      { name: 'trust-cards-1440.png', width: 1440, height: 1350 },
       { name: 'hero-1024.png', width: 1024, height: 900 },
       { name: 'hero-768.png', width: 768, height: 1024 },
       { name: 'hero-390.png', width: 390, height: 844 },
