@@ -138,6 +138,14 @@ All commands must be executed from the repository root:
 - 2026-11-20: Public Landing Experience, WCAG AA Navigation & Role Entry Points
   Reconstructed the public marketing experience inspired by `design/ui-reference/medconsults_modern_healthcare_appointment_platform/code.html` using the Clinical Prestige design tokens without copying static HTML. Implemented a sticky, WCAG AA compliant navigation header with role-aware avatar dropdown and mobile drawer. Built a patient-focused hero (no CRM mentions, exact required copy, master specialty search, inline SVG/CSS digital queue pass visual), 4-card honest trust strip without unbuilt compliance claims, dynamic available doctors matrix with skeleton and error recovery, 8 core specialties, 4-step workflow, and live clinic settings integration. Introduced dedicated role entry gateways (`/sign-in`, `/team/sign-in`, `/join-as-doctor` with pending approval workflow, `/set-password`, `/privacy`, `/terms`). Equipped the backend with an isolated, rate-limited `POST /api/v1/auth/demo-login` endpoint governed by `DEMO_MODE` and surfaced via a one-click `DemoMenu` component.
 
+- 2026-11-21: Landing Page Visual Polish & Local Healthcare Photography
+  Upgraded the public landing experience on the `experiment/theme-update` branch:
+  - Aligned all sections with the warm mint-teal clinical palette (`#F4FBF9`, `#0F292B`, `#0D3B3E`, `#3FA396`).
+  - Implemented viewport-triggered sequential step reveal animation in "How MedConsults Works" with custom SVG S-curve wave connectors between cards, governed by `ENABLE_STEP_ANIMATION` toggle.
+  - Added bespoke, high-key medical consultation photography for all 8 medical specialties (`frontend/public/specialties/`), eliminating external CDN dependencies and hotlink blocking.
+  - Integrated stylized circular medical photographic graphics into the upper-right corner of each step card (`frontend/public/steps/`), replacing legacy line icons with real clinical photography.
+
+
 ## 4. Open Items & Decisions
 
 - Production Email Provider: Final selection between Resend, Brevo, and standard Gmail SMTP when moving toward deployment.
