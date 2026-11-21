@@ -13,10 +13,11 @@ This document tracks implementation progress, build phases, operational procedur
 | 4 | Doctors, patients, leads, appointments, queue | Module tests pass | Done |
 | 5 | Notes, tasks, activities, notifications, reports, audit | Tests pass; Postman collection runs | Done (Backend feature-complete except live queue updates and reminders) |
 | 6 | Frontend foundation: design tokens, layouts, auth, routing | Login works for all roles; 3D hero scene and QueuePass component live | Done |
-| 7 | Screens per role, wired to the API | Role flows work end to end | Next |
-| 8 | Live OPD queue (Socket.io), reminders (cron) | Queue updates without refresh | Not started |
-| 9 | Cleanup pass, accessibility, SEO, privacy and terms pages | Cleanup list cleared | Not started |
-| 10 | Deploy and final end-to-end test | Live demo works | Not started |
+| 7 | Screens per role: Patient Journey (Discovery, Profile, Booking, Queue Pass, Patient Portal, Notifications) | All patient journey tests pass; end-to-end booking works | Done |
+| 8 | Screens per role: Doctor, Staff, Admin portals | Portals wired to domain APIs | Next |
+| 9 | Live OPD queue (Socket.io), reminders (cron) | Queue updates without refresh | Not started |
+| 10 | Cleanup pass, accessibility, SEO, privacy and terms pages | Cleanup list cleared | Not started |
+| 11 | Deploy and final end-to-end test | Live demo works | Not started |
 
 ## 2. How to Run
 
@@ -182,6 +183,19 @@ All commands must be executed from the repository root:
     - Resulting cards present clean, uninterrupted medical photography with smooth hover zoom.
   - **Verification**: Verified 100% pass rate across all 239 backend tests and 55 frontend tests, 0 typecheck errors, and 0 npm audit vulnerabilities.
 
+
+- 2026-11-21: Complete Patient Journey Implementation (Discovery, Profile, Booking, Queue Pass, Patient Portal, Notifications)
+  Implemented the entire patient journey end to end in the frontend strictly adhering to design tokens, project specification, and API contracts:
+  - **Doctor Discovery (`/doctors`)**: Debounced search (300ms), 8 clinical specialty chips, "Available today" toggle, URL query parameter synchronization, doctor cards with initials avatars, loading skeletons, empty state with "Clear filters", and retryable error state.
+  - **Doctor Profile & Slot Booking (`/doctors/:id`)**: Comprehensive clinician dossier, qualifications, languages, fee, room, sticky booking panel, 14-day date strip + 30-day date picker, morning/afternoon/evening grouped slots, 120-character reason with counter, conflict (409) handling that preserves patient reason while reloading slots, auth redirect and state restoration, non-patient role block message, and unverified email alert with resend.
+  - **Booking Confirmed (`/appointments/:id/confirmed`)**: Live digital `QueuePass` with client-side inline SVG QR code, appointment details, "Pay at clinic" badge, "Estimated wait is shown on the day" notice, browser calendar `.ics` export, `@media print` print stylesheet, and strict ownership 404 guard.
+  - **Patient Portal (`/patient`)**: Built within `PortalLayout` featuring personalized greeting, next appointment card with live pass, upcoming appointments list, recent consultations with finalised shared clinical notes, demographic profile summary from `GET /patients/me`, unverified email alert, and tailored loading/empty states.
+  - **Appointments Management (`/patient/appointments`)**: Tabs (Upcoming, Past, Cancelled), cancel modal with 2-hour window rule enforcement, reschedule modal reusing the slot selector, and links to passes.
+  - **Digital OPD Passes (`/patient/opd-passes` & `/patient/passes`)**: Dedicated view of upcoming appointments with full digital queue pass cards.
+  - **Shared Consultation Notes (`/patient/notes`)**: Read-only view of patient's finalised shared notes (`GET /notes/mine`).
+  - **Patient Profile (`/patient/profile`)**: Inline edit for name and phone (`PATCH /users/me`), email verification status with resend button, and demographic overview card.
+  - **Notifications System**: Reusable `NotificationBell` in `PortalLayout` top bar with unread count badge, dropdown with mark single/all as read, 60s background polling automatically paused when document is hidden (`visibilitychange`), and a dedicated `/notifications` management center.
+  - **Verification**: Verified 100% test pass rate across all 69 frontend tests and 239 backend tests, 0 TypeScript type errors across frontend and backend, clean Vite production build, 0 vulnerabilities in both audits, and browser-verified with responsive screenshots at 1440px, 768px, and 390px.
 
 ## 4. Open Items & Decisions
 

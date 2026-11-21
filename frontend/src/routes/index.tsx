@@ -38,6 +38,15 @@ const JoinAsDoctorPage = lazy(() =>
 const DoctorsPage = lazy(() =>
   import('../pages/public/DoctorsPage').then((m) => ({ default: m.DoctorsPage }))
 );
+const PublicDoctorProfilePage = lazy(() =>
+  import('../pages/public/DoctorProfilePage').then((m) => ({ default: m.DoctorProfilePage }))
+);
+const BookingConfirmedPage = lazy(() =>
+  import('../pages/patient/BookingConfirmedPage').then((m) => ({ default: m.BookingConfirmedPage }))
+);
+const NotificationsPage = lazy(() =>
+  import('../pages/notifications/NotificationsPage').then((m) => ({ default: m.NotificationsPage }))
+);
 const PrivacyPage = lazy(() =>
   import('../pages/public/PrivacyPage').then((m) => ({ default: m.PrivacyPage }))
 );
@@ -149,7 +158,8 @@ export function AppRoutes() {
         <Route element={<PublicLayout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/doctors" element={<DoctorsPage />} />
-          <Route path="/doctors/:id" element={<DoctorsPage />} />
+          <Route path="/doctors/:id" element={<PublicDoctorProfilePage />} />
+          <Route path="/appointments/:id/confirmed" element={<BookingConfirmedPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />
         </Route>
@@ -169,12 +179,18 @@ export function AppRoutes() {
 
         {/* Authenticated Portal Routes */}
         <Route element={<RequireAuth />}>
+          {/* Notifications Center for all authenticated roles */}
+          <Route element={<PortalLayout />}>
+            <Route path="/notifications" element={<NotificationsPage />} />
+          </Route>
+
           {/* Patient Portal */}
           <Route element={<RequireRole roles={['patient']} />}>
             <Route element={<PortalLayout />}>
               <Route path="/patient" element={<PatientOverviewPage />} />
               <Route path="/patient/appointments" element={<PatientAppointmentsPage />} />
               <Route path="/patient/opd-passes" element={<PatientOpdPassesPage />} />
+              <Route path="/patient/passes" element={<PatientOpdPassesPage />} />
               <Route path="/patient/notes" element={<PatientNotesPage />} />
               <Route path="/patient/profile" element={<PatientProfilePage />} />
             </Route>

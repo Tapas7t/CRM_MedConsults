@@ -63,10 +63,11 @@ export function SignInPage() {
         return;
       }
 
-      const target =
-        (location.state as { from?: { pathname: string } })?.from?.pathname ||
-        getDefaultRouteForRole(user.role);
-      navigate(target, { replace: true });
+      const fromObj = (location.state as { from?: { pathname: string; search?: string } })?.from;
+      const target = fromObj
+        ? `${fromObj.pathname}${fromObj.search || ''}`
+        : getDefaultRouteForRole(user.role);
+      navigate(target, { replace: true, state: location.state });
     } catch (err: any) {
       if (err.code === 'ACCOUNT_LOCKED') {
         setGeneralError(

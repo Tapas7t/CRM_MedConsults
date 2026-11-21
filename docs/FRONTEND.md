@@ -182,10 +182,75 @@ Design tokens are mapped directly from `design/ui-reference/clinical_prestige/DE
 
 ---
 
-## 7. Testing & Quality Verification
+## 7. Patient Journey & Discovery Architecture
+
+### 1. Doctor Discovery (`src/pages/public/DoctorsPage.tsx`)
+- **Route**: `/doctors`
+- **Search & Debounce**: 300ms debounced text input querying doctor names and clinical conditions against `/api/v1/doctors?q=...`.
+- **Specialty Filter Chips**: 8 specialties (Cardiology, Dermatology, Orthopedics, Pediatrics, General Medicine, Gynecology, ENT, Neurology) alongside "All Specialties".
+- **Available Today Filter**: Toggle switch filtering clinicians holding active OPD sessions for the current Asia/Kolkata date.
+- **Bi-directional URL Synchronization**: All filters (`q`, `specialty`, `availableToday`, `page`) stay synchronized with browser query parameters, preserving sharable filter states and back/forward navigation.
+- **Doctor Cards**: Initials avatar fallback with emerald/teal gradients, full name, clinical specialty, qualifications array, years of experience, spoken languages, consultation fee formatted in Indian Rupees (₹), online availability badge, and direct "View profile" and "Book" actions.
+- **State Handling**: Shimmer skeletons during initial fetch, designed empty state with "Clear all filters" CTA, and a retryable error boundary when network or server errors occur.
+
+### 2. Doctor Profile & In-Clinic Booking (`src/pages/public/DoctorProfilePage.tsx`)
+- **Route**: `/doctors/:id`
+- **Clinician Dossier**: Header with initials avatar, specialty, qualifications, experience, languages, room number, standard consultation fee, and professional biography.
+- **Sticky Booking Panel**: Fixed on desktop right column (`sticky top-24`); responsive placement below clinician dossier on mobile viewports (<1024px).
+- **Date Strip & Picker**: 14-day horizontal scroll strip with day name and date number, plus an integrated HTML5 date picker allowing selections up to 30 days ahead. Gracefully handles 400 responses for dates beyond the 30-day scheduling horizon.
+- **Slot Grouping**: Retrieves available slots via `GET /api/v1/doctors/:id/slots?date=...` and automatically segregates slots into:
+  - Morning (before 12:00 PM)
+  - Afternoon (12:00 PM to 4:00 PM)
+  - Evening (after 4:00 PM)
+  Unavailable days or fully booked slots render an informative empty state.
+- **Visit Reason**: 120-character input field with live character counter (`length/120`).
+- **Conflict Handling (409)**: When a slot is booked by another patient concurrently, displays an explicit conflict alert, reloads current slot availability from the backend, and preserves the patient's entered consultation reason so they can immediately select an alternate slot without re-typing.
+- **Auth & Role Guards**:
+  - Unauthenticated users clicking booking are routed to `/sign-in` with doctor ID, date, slot, and reason persisted in navigation state (`location.state`), automatically returning them to their chosen booking state upon login.
+  - Non-patient accounts (doctor, staff, admin) see an informational notice that in-clinic online booking is reserved for patients and staff should use reception CRM booking.
+  - Unverified patient accounts display an email verification banner with a 1-click resend button, keeping the booking confirm action disabled until verified.
+- **404 Guard**: Unapproved or non-existent doctor profiles render a friendly, branded 404 screen.
+
+### 3. Booking Confirmed & Digital OPD Queue Pass (`src/pages/patient/BookingConfirmedPage.tsx`)
+- **Route**: `/appointments/:id/confirmed`
+- **Ownership Security**: Verifies appointment belongs strictly to the authenticated patient; unauthorized attempts render a 404 to prevent resource enumeration.
+- **Live QueuePass**: Renders the patient's daily token number (`Token #...`), alphanumeric appointment code (`APT-...`), client-side SVG QR code, treating clinician, specialty, room number, scheduled date/time, and prominent "Pay at clinic" badge.
+- **Wait Time Notice**: Clarifies that "Estimated wait is shown on the day" and confirms that an email notification has been dispatched.
+- **Browser Actions**:
+  - **Add to Calendar**: Generates and downloads a standard RFC 5545 `.ics` file directly in the browser with clinic address, doctor name, and consultation schedule.
+  - **Print Pass**: Triggers browser print preview with a dedicated print stylesheet (`@media print`) hiding global headers, sidebars, and action buttons to produce a clean physical slip.
+  - **Reschedule & Cancel Links**: Direct links to manage the appointment within the cancellation policy window.
+
+### 4. Patient Portal (`src/pages/patient/`)
+- **Overview (`/patient`)**:
+  - Time-aware greeting ("Good morning / afternoon / evening, [Name]").
+  - Active Next Appointment Card featuring the full live QueuePass.
+  - Upcoming appointments list with live status indicators.
+  - Recent consultations table with access to finalised, shared clinical notes.
+  - Patient Profile Summary card displaying `patientCode`, verified email status, date of birth, and gender hydrated from `GET /api/v1/patients/me`.
+  - Unverified email alert banner with instant resend action.
+  - Zero unbuilt compliance or telemetry widgets (no ABHA, medication plans, or tele-consultation).
+- **Appointments (`/patient/appointments`)**:
+  - Tabbed filtering: Upcoming, Past, Cancelled.
+  - Row items displaying doctor, specialty, room, appointment code, token, date, time, and status badge.
+  - Cancel flow with confirmation modal and optional reason, strictly presenting backend error messages when within the 2-hour cutoff window.
+  - Reschedule modal reusing the 14-day date strip and slot grouping.
+- **Digital Passes (`/patient/opd-passes` & `/patient/passes`)**: Grid of active upcoming appointments with full visual passes and calendar export.
+- **Consultation Notes (`/patient/notes`)**: Read-only timeline of finalised, patient-shared notes (`GET /api/v1/notes/mine`).
+- **Profile Management (`/patient/profile`)**: Update name and phone number (`PATCH /api/v1/users/me`), view email verification state with resend button, and read demographic metadata.
+
+### 5. Unified Notifications System (`src/components/notifications/NotificationBell.tsx`)
+- **Top Bar Bell**: Sticky bell icon in `PortalLayout` header rendering an unread counter badge.
+- **Interactive Dropdown**: Latest notification items, relative timestamps (e.g. "2 hours ago"), single-item mark as read, and "Mark all as read".
+- **Visibility-Aware Polling**: Polls `GET /api/v1/notifications` every 60 seconds; automatically pauses polling when the browser tab is hidden (`document.visibilityState === 'hidden'`) and resumes immediately when the tab is focused.
+- **Full Notifications Center (`/notifications`)**: Dedicated page with All, Unread, and Read status tabs, paginated listing, and bulk mark as read. Reused across all 4 portal roles.
+
+---
+
+## 8. Testing & Quality Verification
 
 Run commands from the repository root:
-- `npm --prefix frontend test` — executes 27 Vitest unit and integration tests across components, guards, tokenStore, and API client.
-- `npm --prefix frontend run typecheck` — verifies TypeScript strict mode compilation (`tsc -b --noEmit`).
+- `npm --prefix frontend test` — executes 69 Vitest unit and integration tests across components, guards, tokenStore, API client, and patient journey integration suite.
+- `npm --prefix frontend run typecheck` — verifies TypeScript strict mode compilation (`tsc -b --noEmit`) with 0 errors.
 - `npm --prefix frontend run build` — produces optimized production assets with code splitting and debugging statements stripped.
 - `npm --prefix frontend audit` — checks for open npm security vulnerabilities (0 vulnerabilities).

@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import { Avatar } from '../components/ui/Avatar';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
+import { NotificationBell } from '../components/notifications/NotificationBell';
 import type { UserRole } from '../types';
 
 interface NavItem {
@@ -230,8 +231,10 @@ export function PortalLayout() {
             </div>
           </div>
 
-          {/* Right actions: User pill & Role indicator */}
+          {/* Right actions: Notification Bell, User pill & Sign out */}
           <div className="flex items-center gap-3">
+            <NotificationBell />
+
             <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#F4FBF9] border border-teal-100">
               <Avatar name={user.name} size="sm" />
               <div className="flex flex-col text-left">
