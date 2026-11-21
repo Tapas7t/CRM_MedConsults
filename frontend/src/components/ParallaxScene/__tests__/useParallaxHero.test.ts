@@ -75,6 +75,9 @@ describe('useParallaxHero Hook', () => {
       'translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg)'
     );
     expect(result.current.glowTransform).toBe('translate3d(0px, 0px, 0px)');
+    expect(result.current.passTransform).toBe(
+      'translate3d(0px, 0px, 20px) rotateX(0deg) rotateY(0deg) rotateZ(0deg)'
+    );
     // No RAF loop started
     expect(window.requestAnimationFrame).not.toHaveBeenCalled();
   });

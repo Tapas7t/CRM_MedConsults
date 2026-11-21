@@ -4,25 +4,25 @@ import QRCode from 'qrcode';
 export interface QueuePassProps {
   token: number;
   appointmentCode: string;
-  doctorName: string;
-  specialty: string;
+  doctorName?: string;
+  specialty?: string;
   clinicRoom?: string;
   dateTime?: string;
   estimatedWait?: string;
   status?: string;
   showPayAtClinicBadge?: boolean;
-  variant?: 'sample' | 'live';
+  variant?: 'sample' | 'live' | 'compact';
   className?: string;
 }
 
 export function QueuePass({
   token,
   appointmentCode,
-  doctorName,
-  specialty,
+  doctorName = 'Dr. Rajesh Kulkarni',
+  specialty = 'Cardiology',
   clinicRoom = 'Room 101',
   dateTime,
-  estimatedWait = '~12 mins',
+  estimatedWait = '~12 min wait',
   status = 'Confirmed',
   showPayAtClinicBadge = true,
   variant = 'live',
@@ -56,6 +56,66 @@ export function QueuePass({
   }, [appointmentCode]);
 
   const formattedToken = String(token).padStart(2, '0');
+
+  // Compact variant for hero placement: shows only Sample pass label, Token #, wait time, and small QR with code
+  if (variant === 'compact') {
+    return (
+      <article
+        aria-label={`Digital Queue Pass for Token ${token}`}
+        className={`relative z-10 p-2.5 rounded-xl bg-white/95 backdrop-blur-md border border-teal-100/90 shadow-lg shadow-teal-900/10 flex flex-col gap-1.5 text-[#0F292B] select-none ${className}`}
+      >
+        {/* Top Header Row: Sample pass label */}
+        <div className="flex items-center justify-between gap-1 pb-1 border-b border-teal-100/60">
+          <span
+            data-testid="sample-pass-label"
+            className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold uppercase tracking-wider leading-none"
+          >
+            Sample pass
+          </span>
+          <div className="flex items-center gap-1 text-xs font-semibold text-emerald-700 leading-none">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span>{status}</span>
+          </div>
+        </div>
+
+        {/* Main Content: Token & Wait on Left, QR & Code on Right */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-col justify-center">
+            <div className="font-headline text-xl font-extrabold text-[#0D3B3E] tracking-tight leading-tight">
+              Token #{formattedToken}
+            </div>
+            <div className="text-xs font-bold text-[#3FA396] mt-0.5 leading-none">
+              {estimatedWait.includes('wait') ? estimatedWait : `${estimatedWait} wait`}
+            </div>
+          </div>
+
+          <div className="flex flex-col items-center shrink-0">
+            {qrSvg ? (
+              <div
+                data-testid="queue-pass-qr"
+                role="img"
+                aria-label={`QR Code for appointment ${appointmentCode}`}
+                className="w-8 h-8 shrink-0 [&>svg]:w-full [&>svg]:h-full"
+                dangerouslySetInnerHTML={{ __html: qrSvg }}
+              />
+            ) : (
+              <div
+                data-testid="queue-pass-qr-placeholder"
+                className="w-8 h-8 rounded-lg bg-teal-50 border border-teal-100 animate-pulse"
+                aria-hidden="true"
+              />
+            )}
+            <span
+              data-testid="appointment-code-text"
+              className="font-mono text-xs font-bold text-[#0F292B] tracking-wider leading-none mt-0.5"
+            >
+              {appointmentCode}
+            </span>
+          </div>
+        </div>
+      </article>
+    );
+  }
 
   return (
     <article

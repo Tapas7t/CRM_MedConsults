@@ -101,6 +101,40 @@
   --shadow-clinical-elevated: 0 10px 30px -5px rgba(13, 59, 62, 0.08), 0 4px 12px -2px rgba(13, 59, 62, 0.04);
 }
 
+/* Hero Scene Proportions & Parallax Tuning Variables */
+:root {
+  --hero-photo-w: 680px;
+  --hero-photo-max-h: 540px;
+  --hero-pass-w: 220px;
+  --hero-pass-offset-x: -55px;
+  --hero-pass-offset-y: 8px;
+  --hero-tilt-max: 5deg;
+  --hero-photo-shift-max: 8px;
+  --hero-pass-shift-max: 14px;
+  --hero-pass-rotate-max: 2deg;
+  --hero-glow-shift-max: 10px;
+}
+
+@media (max-width: 1024px) {
+  :root {
+    --hero-photo-w: 540px;
+    --hero-photo-max-h: 440px;
+    --hero-pass-w: 190px;
+    --hero-pass-offset-x: -38px;
+    --hero-pass-offset-y: 6px;
+  }
+}
+
+@media (max-width: 768px) {
+  :root {
+    --hero-photo-w: 100%;
+    --hero-photo-max-h: 360px;
+    --hero-pass-w: 150px;
+    --hero-pass-offset-x: 8px;
+    --hero-pass-offset-y: 6px;
+  }
+}
+
 @layer base {
   body {
     background-color: var(--color-background);

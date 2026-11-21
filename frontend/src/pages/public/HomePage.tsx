@@ -237,9 +237,9 @@ export function HomePage() {
         </div>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-end">
             {/* Left Hero Content */}
-            <div className="lg:col-span-7 flex flex-col gap-6">
+            <div className="lg:col-span-5 flex flex-col gap-6 pb-2">
               {/* Eyebrow Pill */}
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-teal-50 border border-teal-200/80 text-teal-900 w-fit shadow-xs">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping motion-reduce:animate-none" />
@@ -251,7 +251,7 @@ export function HomePage() {
               {/* Headline */}
               <h1
                 id="hero-heading"
-                className="font-headline text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-[#0F292B] leading-tight"
+                className="font-headline text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#0F292B] leading-tight"
               >
                 Healthcare, made simpler.
                 <br />
@@ -341,7 +341,7 @@ export function HomePage() {
             </div>
 
             {/* Right: Layered 3D Parallax Scene Showcase */}
-            <div className="lg:col-span-5 flex items-center justify-center pt-6 lg:pt-0">
+            <div className="lg:col-span-7 flex items-end justify-center pt-6 lg:pt-0 overflow-visible">
               <ParallaxScene heroRef={heroSectionRef} />
             </div>
           </div>

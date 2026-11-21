@@ -10,7 +10,7 @@ export interface ParallaxTransforms {
 const NEUTRAL_TRANSFORMS: ParallaxTransforms = {
   glowTransform: 'translate3d(0px, 0px, 0px)',
   photoTransform: 'translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg)',
-  passTransform: 'translate3d(0px, 0px, 20px) rotateX(0deg) rotateY(0deg) rotateZ(-2deg)',
+  passTransform: 'translate3d(0px, 0px, 20px) rotateX(0deg) rotateY(0deg) rotateZ(0deg)',
   crossTransform: 'translate3d(0px, 0px, 10px)',
 };
 
@@ -31,17 +31,17 @@ export function useParallaxHero(heroRef: React.RefObject<HTMLElement | null>) {
   const isIntersecting = useRef(true);
 
   const updateTransforms = useCallback((x: number, y: number) => {
-    // Photo tilts <= 6 deg on each axis, moves up to 8px
-    const photoTransform = `translate3d(${(x * 8).toFixed(2)}px, ${(y * 8).toFixed(2)}px, 0px) rotateX(${(-y * 6).toFixed(2)}deg) rotateY(${(x * 6).toFixed(2)}deg)`;
+    // Photo tilts <= 5 deg on each axis, moves up to 8px
+    const photoTransform = `translate3d(${(x * 8).toFixed(2)}px, ${(y * 8).toFixed(2)}px, 0px) rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 5).toFixed(2)}deg)`;
 
     // Glow shifts ~10px the opposite way
     const glowTransform = `translate3d(${(-x * 10).toFixed(2)}px, ${(-y * 10).toFixed(2)}px, 0px)`;
 
-    // Pass card moves ~18px with slight counter-rotation and sits in front
-    const passTransform = `translate3d(${(x * 18).toFixed(2)}px, ${(y * 18).toFixed(2)}px, 25px) rotateX(${(y * 4).toFixed(2)}deg) rotateY(${(-x * 4).toFixed(2)}deg) rotateZ(-2deg)`;
+    // Pass card moves up to 14px with max 2 deg rotation
+    const passTransform = `translate3d(${(x * 14).toFixed(2)}px, ${(y * 14).toFixed(2)}px, 20px) rotateX(${(y * 2).toFixed(2)}deg) rotateY(${(-x * 2).toFixed(2)}deg) rotateZ(${(-x * 2).toFixed(2)}deg)`;
 
     // Subtle decorative accents
-    const crossTransform = `translate3d(${(x * 12).toFixed(2)}px, ${(y * 12).toFixed(2)}px, 15px)`;
+    const crossTransform = `translate3d(${(x * 8).toFixed(2)}px, ${(y * 8).toFixed(2)}px, 10px)`;
 
     setTransforms({
       photoTransform,

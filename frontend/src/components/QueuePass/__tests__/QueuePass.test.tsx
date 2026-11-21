@@ -61,4 +61,37 @@ describe('QueuePass Component', () => {
       expect(screen.getByTestId('queue-pass-qr')).toBeInTheDocument();
     });
   });
+
+  it('renders compact variant with minimal essentials and accessible readable text >= 12px', async () => {
+    render(<QueuePass {...defaultProps} variant="compact" />);
+
+    // Essential elements in compact variant
+    expect(screen.getByTestId('sample-pass-label')).toHaveTextContent(/Sample pass/i);
+    expect(screen.getByText('Token #04')).toBeInTheDocument();
+    expect(screen.getByText('~12 mins wait')).toBeInTheDocument();
+    expect(screen.getByTestId('appointment-code-text')).toHaveTextContent('APT-8X92KM');
+
+    // Details removed from compact variant
+    expect(screen.queryByText('Dr. Rajesh Kulkarni')).not.toBeInTheDocument();
+    expect(screen.queryByText('Room 101')).not.toBeInTheDocument();
+    expect(screen.queryByText('Digital OPD Queue Pass')).not.toBeInTheDocument();
+    expect(screen.queryByText('Bandra West Clinic Desk')).not.toBeInTheDocument();
+    expect(screen.queryByText('Pay at clinic')).not.toBeInTheDocument();
+
+    // Verify QR code is rendered
+    await waitFor(() => {
+      const qrElement = screen.getByTestId('queue-pass-qr');
+      expect(qrElement).toBeInTheDocument();
+      expect(qrElement.querySelector('svg')).toBeInTheDocument();
+    });
+
+    // Check all text nodes have text-xs (12px) or larger classes
+    const card = screen.getByRole('article');
+    const textNodes = card.querySelectorAll('span, div');
+    textNodes.forEach((node) => {
+      // Must not use smaller text than text-xs (e.g. text-[10px] or text-[11px])
+      expect(node.className).not.toMatch(/text-\[10px\]/);
+      expect(node.className).not.toMatch(/text-\[11px\]/);
+    });
+  });
 });
