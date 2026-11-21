@@ -103,8 +103,8 @@
 
 /* Hero Scene Proportions & Parallax Tuning Variables */
 :root {
-  --hero-photo-w: 680px;
-  --hero-photo-max-h: 540px;
+  --hero-photo-w: 780px;
+  --hero-photo-max-h: 620px;
   --hero-pass-w: 220px;
   --hero-pass-offset-x: -55px;
   --hero-pass-offset-y: 8px;
@@ -117,8 +117,8 @@
 
 @media (max-width: 1024px) {
   :root {
-    --hero-photo-w: 540px;
-    --hero-photo-max-h: 440px;
+    --hero-photo-w: 600px;
+    --hero-photo-max-h: 480px;
     --hero-pass-w: 190px;
     --hero-pass-offset-x: -38px;
     --hero-pass-offset-y: 6px;
@@ -128,7 +128,7 @@
 @media (max-width: 768px) {
   :root {
     --hero-photo-w: 100%;
-    --hero-photo-max-h: 360px;
+    --hero-photo-max-h: 400px;
     --hero-pass-w: 150px;
     --hero-pass-offset-x: 8px;
     --hero-pass-offset-y: 6px;
