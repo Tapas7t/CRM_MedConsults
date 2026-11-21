@@ -12,7 +12,7 @@ This document tracks implementation progress, build phases, operational procedur
 | 3 | Auth, roles, email verification, lockout | Auth tests pass | Done |
 | 4 | Doctors, patients, leads, appointments, queue | Module tests pass | Done |
 | 5 | Notes, tasks, activities, notifications, reports, audit | Tests pass; Postman collection runs | Done (Backend feature-complete except live queue updates and reminders) |
-| 6 | Frontend foundation: design tokens, layouts, auth, routing | Login works for all roles | Done |
+| 6 | Frontend foundation: design tokens, layouts, auth, routing | Login works for all roles; 3D hero scene and QueuePass component live | Done |
 | 7 | Screens per role, wired to the API | Role flows work end to end | Next |
 | 8 | Live OPD queue (Socket.io), reminders (cron) | Queue updates without refresh | Not started |
 | 9 | Cleanup pass, accessibility, SEO, privacy and terms pages | Cleanup list cleared | Not started |
@@ -144,6 +144,9 @@ All commands must be executed from the repository root:
   - Implemented viewport-triggered sequential step reveal animation in "How MedConsults Works" with custom SVG S-curve wave connectors between cards, governed by `ENABLE_STEP_ANIMATION` toggle.
   - Added bespoke, high-key medical consultation photography for all 8 medical specialties (`frontend/public/specialties/`), eliminating external CDN dependencies and hotlink blocking.
   - Integrated stylized circular medical photographic graphics into the upper-right corner of each step card (`frontend/public/steps/`), replacing legacy line icons with real clinical photography.
+
+- 2026-11-21: Layered 3D Hero Scene, QueuePass & Check-In by Code
+  Rebuilt home page hero as a layered depth scene featuring mouse-driven 3D parallax without external animation libraries (utilizing LERP smoothing, requestAnimationFrame, perspective 1000px, tilt <= 6 deg, translation <= 8px, and opposite glow offset). Added accessibility fallbacks that disable motion when `prefers-reduced-motion: reduce` is active and fallback to gentle idle float on touch devices. Implemented modular `QueuePass` component supporting live and sample variants with client-side inline SVG QR generation from `appointmentCode` via `qrcode`. Added backend appointment check-in by code endpoints (`GET /api/v1/appointments/by-code/:code` and `POST /api/v1/appointments/check-in-by-code`) restricted to staff and admin with 30 req/min rate limiting, audit logging, and activity tracking. Optimized source imagery to WebP via sharp with all metadata stripped and budget constraints verified.
 
 
 ## 4. Open Items & Decisions

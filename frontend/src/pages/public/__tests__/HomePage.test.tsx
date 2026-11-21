@@ -47,17 +47,23 @@ describe('HomePage', () => {
     );
   };
 
-  it('renders hero headline, exact supporting sentence, and search controls', () => {
+  it('renders hero headline, exact supporting sentence, and search controls without location field', () => {
     vi.mocked(api.get).mockResolvedValueOnce({
       data: { success: true, data: { doctors: [] } },
     });
 
     renderHomePage();
 
-    // Verify patient-facing headline (no "CRM")
+    // Verify patient-facing headline
     const heroHeading = screen.getByRole('heading', { level: 1 });
-    expect(heroHeading).toHaveTextContent(/Verified In-Clinic Healthcare/i);
+    expect(heroHeading).toHaveTextContent(/Healthcare, made simpler\./i);
+    expect(heroHeading).toHaveTextContent(/Care that connects\./i);
     expect(heroHeading).not.toHaveTextContent(/CRM/i);
+
+    // Eyebrow pill
+    expect(
+      screen.getByText('Bandra West Clinic - Accepting appointments')
+    ).toBeInTheDocument();
 
     // Exact required supporting sentence
     expect(
@@ -66,15 +72,62 @@ describe('HomePage', () => {
       )
     ).toBeInTheDocument();
 
-    // Search bar elements
+    // Search bar elements: Specialty and Doctor name ONLY (NO location field)
     expect(screen.getByLabelText(/Select medical specialty/i)).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/Doctor name or condition/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Find Doctors$/i })).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(/location|city|mumbai/i)).not.toBeInTheDocument();
 
     // Action buttons
     const heroSection = document.querySelector('section[aria-labelledby="hero-heading"]') as HTMLElement;
     expect(within(heroSection).getByRole('link', { name: /Find a doctor/i })).toBeInTheDocument();
     expect(within(heroSection).getByRole('link', { name: /Create patient account/i })).toBeInTheDocument();
+
+    // QueuePass sample card rendered in hero scene
+    expect(within(heroSection).getByTestId('sample-pass-label')).toHaveTextContent(/Sample pass/i);
+    expect(within(heroSection).getByTestId('appointment-code-text')).toHaveTextContent('APT-8X92KM');
+  });
+
+  it('fails if any removed banned claims or header portal links appear on the home page', () => {
+    vi.mocked(api.get).mockResolvedValueOnce({
+      data: { success: true, data: { doctors: [] } },
+    });
+
+    const { container } = renderHomePage();
+    const pageText = container.textContent || '';
+
+    // Prohibited banned phrases per specification
+    const bannedPhrases = [
+      'MMC Verified',
+      'Council-registered',
+      '340+',
+      'Mumbai network',
+      'live queue',
+    ];
+
+    bannedPhrases.forEach((phrase) => {
+      const regex = new RegExp(phrase, 'i');
+      expect(pageText).not.toMatch(regex);
+    });
+
+    // Prohibited header links
+    const header = document.querySelector('header');
+    if (header) {
+      expect(within(header).queryByText(/Doctor Portal/i)).not.toBeInTheDocument();
+      expect(within(header).queryByText(/Admin Login/i)).not.toBeInTheDocument();
+    }
+  });
+
+  it('renders "Doctors available this week" heading', () => {
+    vi.mocked(api.get).mockResolvedValueOnce({
+      data: { success: true, data: { doctors: [] } },
+    });
+
+    renderHomePage();
+
+    expect(
+      screen.getByRole('heading', { name: /^Doctors available this week$/i })
+    ).toBeInTheDocument();
   });
 
   it('renders four honest trust strip points without false compliance claims', () => {
@@ -84,10 +137,11 @@ describe('HomePage', () => {
 
     renderHomePage();
 
-    expect(screen.getByRole('heading', { name: /^Pay at the clinic$/i })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /^Slot locking$/i })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /^Digital OPD queue pass$/i })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /^In-clinic care only$/i })).toBeInTheDocument();
+    const trustSection = document.querySelector('section[aria-labelledby="trust-strip-heading"]') as HTMLElement;
+    expect(within(trustSection).getByRole('heading', { name: /^Pay at the clinic$/i })).toBeInTheDocument();
+    expect(within(trustSection).getByRole('heading', { name: /^Slot locking$/i })).toBeInTheDocument();
+    expect(within(trustSection).getByRole('heading', { name: /^Digital OPD queue pass$/i })).toBeInTheDocument();
+    expect(within(trustSection).getByRole('heading', { name: /^In-clinic care only$/i })).toBeInTheDocument();
 
     // Assert that prohibited unbuilt claims are NOT present
     expect(screen.queryByText(/HIPAA/i)).not.toBeInTheDocument();

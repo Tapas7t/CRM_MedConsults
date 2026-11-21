@@ -10,6 +10,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Card } from '../../components/ui/Card';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { ParallaxScene } from '../../components/ParallaxScene';
 import type { DoctorPublic } from '../../types';
 
 /**
@@ -161,6 +162,7 @@ export function HomePage() {
   const clinicHours = clinicSettings?.workingHours || 'Monday – Saturday: 08:00 AM – 08:00 PM, Sunday: Closed';
   const clinicPhone = clinicSettings?.phone || '+91 98201 22334';
 
+  const heroSectionRef = useRef<HTMLElement>(null);
   const stepSectionRef = useRef<HTMLElement>(null);
   const [isStepAnimated, setIsStepAnimated] = useState(false);
 
@@ -210,6 +212,7 @@ export function HomePage() {
     <div className="flex flex-col w-full">
       {/* 1. Hero Section */}
       <section
+        ref={heroSectionRef}
         aria-labelledby="hero-heading"
         className="relative bg-gradient-to-b from-white via-[#F8FCFB] to-[#F1F9F6] text-[#0F292B] overflow-hidden pt-12 lg:pt-20 pb-20 lg:pb-28 border-b border-teal-100/60"
       >
@@ -237,11 +240,11 @@ export function HomePage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             {/* Left Hero Content */}
             <div className="lg:col-span-7 flex flex-col gap-6">
-              {/* Status Badge */}
+              {/* Eyebrow Pill */}
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-teal-50 border border-teal-200/80 text-teal-900 w-fit shadow-xs">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping motion-reduce:animate-none" />
                 <span className="font-headline text-xs font-bold uppercase tracking-wider text-[#0D3B3E]">
-                  Bandra West Clinic • Live OPD Active
+                  Bandra West Clinic - Accepting appointments
                 </span>
               </div>
 
@@ -250,11 +253,11 @@ export function HomePage() {
                 id="hero-heading"
                 className="font-headline text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-[#0F292B] leading-tight"
               >
-                Verified In-Clinic Healthcare,{' '}
-                <span className="text-[#3FA396]">
-                  reimagined
-                </span>{' '}
-                for clarity.
+                Healthcare, made simpler.
+                <br />
+                <span className="font-editorial italic text-[#3FA396]">
+                  Care that connects.
+                </span>
               </h1>
 
               {/* Supporting Sentence */}
@@ -337,124 +340,9 @@ export function HomePage() {
               </div>
             </div>
 
-            {/* Right: Digital OPD Queue Pass UI Showcase */}
+            {/* Right: Layered 3D Parallax Scene Showcase */}
             <div className="lg:col-span-5 flex items-center justify-center pt-6 lg:pt-0">
-              <div className="relative w-full max-w-sm sm:max-w-md pt-2">
-                {/* Glowing mint-teal ambient backdrop */}
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-tr from-[#D5F3EC]/80 to-[#B5EAE0]/50 rounded-3xl blur-2xl transform rotate-1 scale-95 opacity-80 pointer-events-none"
-                />
-
-                {/* Floating Glass Badges */}
-                <div
-                  aria-hidden="true"
-                  className="absolute -top-3 -right-3 w-11 h-11 rounded-full bg-white/90 backdrop-blur-md border border-teal-100 shadow-md flex items-center justify-center text-[#3FA396] pointer-events-none z-20"
-                >
-                  <span className="material-symbols-outlined text-lg">health_and_safety</span>
-                </div>
-                <div
-                  aria-hidden="true"
-                  className="absolute -bottom-3 -left-3 w-10 h-10 rounded-full bg-white/90 backdrop-blur-md border border-teal-100 shadow-md flex items-center justify-center text-[#0D3B3E] pointer-events-none z-20"
-                >
-                  <span className="material-symbols-outlined text-base">verified</span>
-                </div>
-
-                {/* Card Container */}
-                <div className="relative z-10 p-6 sm:p-7 rounded-2xl bg-white/95 backdrop-blur-md border border-teal-100/80 shadow-2xl shadow-teal-900/10 flex flex-col gap-4 text-[#0F292B] transition-transform duration-300 hover:scale-[1.01]">
-                  {/* Card Top: Header & Live Indicator */}
-                  <div className="flex items-center justify-between pb-3.5 border-b border-teal-100/70 relative z-10">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-xl bg-[#0D3B3E] text-white flex items-center justify-center font-bold text-xs shadow-xs">
-                        MC
-                      </div>
-                      <div>
-                        <p className="text-xs font-bold text-[#0F292B] leading-tight">
-                          Digital OPD Queue Pass
-                        </p>
-                        <p className="text-[10px] text-[#4A6062]">
-                          Bandra West Clinic Desk
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-[10px] font-bold">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                      <span>Confirmed</span>
-                    </div>
-                  </div>
-
-                  {/* Card Middle: Token & Wait Time */}
-                  <div className="flex items-baseline justify-between py-2 relative z-10">
-                    <div>
-                      <span className="text-[10px] uppercase font-bold text-[#4A6062] tracking-wider">
-                        Assigned Token
-                      </span>
-                      <div className="font-headline text-4xl sm:text-5xl font-extrabold text-[#0D3B3E] tracking-tight">
-                        Token #04
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-[10px] uppercase font-bold text-[#4A6062] tracking-wider">
-                        Est. Wait Time
-                      </span>
-                      <div className="font-headline text-xl sm:text-2xl font-bold text-[#3FA396]">
-                        ~12 mins
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Card Details: Doctor & Room */}
-                  <div className="p-3.5 rounded-xl bg-teal-50/50 border border-teal-100/70 flex flex-col gap-1 relative z-10">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-[#0F292B]">Dr. Rajesh Kulkarni</span>
-                      <span className="text-[#3FA396] text-[11px] font-semibold bg-white px-2 py-0.5 rounded-md border border-teal-100">
-                        Room 101
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-[#4A6062]">
-                      Cardiology • In-Clinic Consultation
-                    </p>
-                  </div>
-
-                  {/* Decorative Geometric SVG Code (No external images) */}
-                  <div className="flex items-center justify-between pt-3 border-t border-teal-100/70 relative z-10">
-                    <div className="flex items-center gap-2.5">
-                      <svg
-                        className="w-10 h-10 text-[#0D3B3E]"
-                        viewBox="0 0 40 40"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                        aria-label="Stylized verification code"
-                      >
-                        <rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="2" />
-                        <rect x="5" y="5" width="6" height="6" fill="currentColor" />
-                        <rect x="26" y="2" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="2" />
-                        <rect x="29" y="5" width="6" height="6" fill="currentColor" />
-                        <rect x="2" y="26" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="2" />
-                        <rect x="5" y="29" width="6" height="6" fill="currentColor" />
-                        <rect x="18" y="6" width="4" height="4" fill="currentColor" />
-                        <rect x="18" y="18" width="4" height="4" fill="currentColor" />
-                        <rect x="30" y="18" width="4" height="4" fill="currentColor" />
-                        <rect x="18" y="30" width="4" height="4" fill="currentColor" />
-                        <rect x="26" y="26" width="4" height="4" fill="currentColor" />
-                        <rect x="34" y="34" width="4" height="4" fill="currentColor" />
-                      </svg>
-                      <div className="flex flex-col">
-                        <span className="font-mono text-xs font-bold text-[#0F292B] tracking-wider">
-                          APT-8X92KM
-                        </span>
-                        <span className="text-[10px] text-[#4A6062]">
-                          Scan at reception desk
-                        </span>
-                      </div>
-                    </div>
-
-                    <span className="px-3 py-1.5 rounded-full bg-teal-100/70 border border-teal-200/60 text-[10px] font-bold text-[#0D3B3E]">
-                      Pay at clinic
-                    </span>
-                  </div>
-                </div>
-              </div>
+              <ParallaxScene heroRef={heroSectionRef} />
             </div>
           </div>
         </div>
@@ -542,7 +430,7 @@ export function HomePage() {
                 id="available-doctors-heading"
                 className="font-headline text-2xl sm:text-3xl font-bold text-[#0F292B] tracking-tight"
               >
-                Available Doctors
+                Doctors available this week
               </h2>
               <p className="text-xs sm:text-sm text-[#4A6062] mt-1">
                 Approved clinicians offering in-clinic consultation slots this week.
@@ -738,6 +626,9 @@ export function HomePage() {
                   <img
                     src={spec.image}
                     alt={`${spec.name} specialist`}
+                    width={480}
+                    height={320}
+                    decoding="async"
                     loading="lazy"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
@@ -806,6 +697,9 @@ export function HomePage() {
                     <img
                       src="/steps/step-doctor.jpg"
                       alt="Choose a doctor"
+                      width={64}
+                      height={64}
+                      decoding="async"
                       loading="lazy"
                       className="w-full h-full object-cover object-center"
                     />
@@ -835,6 +729,9 @@ export function HomePage() {
                     <img
                       src="/steps/step-slot.jpg"
                       alt="Pick a slot"
+                      width={64}
+                      height={64}
+                      decoding="async"
                       loading="lazy"
                       className="w-full h-full object-cover object-center"
                     />
@@ -864,6 +761,9 @@ export function HomePage() {
                     <img
                       src="/steps/step-queue.jpg"
                       alt="Get your queue pass"
+                      width={64}
+                      height={64}
+                      decoding="async"
                       loading="lazy"
                       className="w-full h-full object-cover object-center"
                     />
@@ -893,6 +793,9 @@ export function HomePage() {
                     <img
                       src="/steps/step-pay.jpg"
                       alt="Visit and pay at clinic"
+                      width={64}
+                      height={64}
+                      decoding="async"
                       loading="lazy"
                       className="w-full h-full object-cover object-center"
                     />
@@ -918,6 +821,9 @@ export function HomePage() {
                     <img
                       src="/steps/step-doctor.jpg"
                       alt="Choose a doctor"
+                      width={64}
+                      height={64}
+                      decoding="async"
                       loading="lazy"
                       className="w-full h-full object-cover object-center"
                     />
@@ -941,6 +847,9 @@ export function HomePage() {
                     <img
                       src="/steps/step-slot.jpg"
                       alt="Pick a slot"
+                      width={64}
+                      height={64}
+                      decoding="async"
                       loading="lazy"
                       className="w-full h-full object-cover object-center"
                     />
@@ -964,6 +873,9 @@ export function HomePage() {
                     <img
                       src="/steps/step-queue.jpg"
                       alt="Get your queue pass"
+                      width={64}
+                      height={64}
+                      decoding="async"
                       loading="lazy"
                       className="w-full h-full object-cover object-center"
                     />
@@ -987,6 +899,9 @@ export function HomePage() {
                     <img
                       src="/steps/step-pay.jpg"
                       alt="Visit and pay at clinic"
+                      width={64}
+                      height={64}
+                      decoding="async"
                       loading="lazy"
                       className="w-full h-full object-cover object-center"
                     />
@@ -1087,10 +1002,10 @@ export function HomePage() {
                 <span className="material-symbols-outlined text-2xl">verified_user</span>
               </div>
               <h3 className="font-headline text-lg font-bold text-[#0F292B]">
-                Rigorous Medical Council Verification
+                Rigorous Clinical Verification
               </h3>
               <p className="text-xs sm:text-sm text-[#4A6062] leading-relaxed">
-                Every doctor's state medical council registration and super-specialty credential is independently audited before listing. We eliminate unqualified practice claims.
+                Every doctor's clinical qualifications and professional credentials are independently audited before listing. We eliminate unqualified practice claims.
               </p>
             </div>
 
@@ -1100,7 +1015,7 @@ export function HomePage() {
                 <span className="material-symbols-outlined text-2xl">radar</span>
               </div>
               <h3 className="font-headline text-lg font-bold text-[#0F292B]">
-                Live OPD Wait Time Radar
+                OPD Wait Time Guidance
               </h3>
               <p className="text-xs sm:text-sm text-[#4A6062] leading-relaxed">
                 Eliminates overcrowded, stressful waiting rooms with calibrated patient arrival windows that intelligently adapt as consultations progress through the day.

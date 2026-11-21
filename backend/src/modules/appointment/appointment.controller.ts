@@ -134,6 +134,41 @@ export class AppointmentController {
     }
   }
 
+  async getByCode(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await appointmentService.getAppointmentByCode(
+        req.params.code as string,
+        req.user!
+      );
+      res.status(200).json({
+        success: true,
+        data: {
+          appointment: result,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async checkInByCode(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await appointmentService.checkInByCode(
+        req.body.code as string,
+        req.user!,
+        req.ip
+      );
+      res.status(200).json({
+        success: true,
+        data: {
+          appointment: result,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
   async startConsultation(req: Request, res: Response, next: NextFunction) {
     try {
       const result = await appointmentService.startConsultation(

@@ -2011,6 +2011,76 @@
           }
         },
         {
+          "name": "Get Appointment by Code",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/appointments/by-code/APT-8X92KM",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "appointments",
+                "by-code",
+                "APT-8X92KM"
+              ]
+            },
+            "description": "Returns appointment summary for reception check-in. Restricted to staff and admin."
+          }
+        },
+        {
+          "name": "Check In by Code",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"APT-8X92KM\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/appointments/check-in-by-code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "appointments",
+                "check-in-by-code"
+              ]
+            },
+            "description": "Staff/Admin check-in using appointment code on the scheduled appointment date."
+          }
+        },
+        {
           "name": "Start Consultation",
           "request": {
             "auth": {

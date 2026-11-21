@@ -1141,6 +1141,38 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
 
 ---
 
+### 53a. Get Appointment by Code (`GET /appointments/by-code/:code`)
+- **Description**: Returns appointment summary required for reception check-in. Validates appointment code format (`APT-...`). Omits `reason` for admin users. Only staff and admin can access. Returns 404 for nonexistent or cancelled appointments. Rate-limited to 30 requests/minute per user.
+- **Auth**: `Authorization: Bearer <accessToken>` (Staff or Admin)
+- **Responses**:
+  - `200 OK`: Appointment summary (patient name/phone, doctor, tokenNumber, status, time, source).
+  - `400 Bad Request` (`VALIDATION_ERROR`): Invalid appointment code format.
+  - `401 Unauthorized` (`UNAUTHORIZED`): Missing or invalid token.
+  - `403 Forbidden` (`FORBIDDEN`): Role other than staff or admin.
+  - `404 Not Found` (`NOT_FOUND`): Nonexistent or cancelled appointment code.
+  - `429 Too Many Requests` (`RATE_LIMIT_EXCEEDED`): Exceeded 30 requests per minute.
+
+---
+
+### 53b. Check In by Code (`POST /appointments/check-in-by-code`)
+- **Description**: Checks in a booked patient at clinic reception using their appointment code. Permitted strictly on the scheduled appointment date (`queueDate === todayKolkata`). Allowed transition: `booked -> checked_in`. Writes activity (`APPOINTMENT_CHECKED_IN`) and audit log. Returns 404 for nonexistent or cancelled appointments. Rate-limited to 30 requests/minute per user.
+- **Auth**: `Authorization: Bearer <accessToken>` (Staff or Admin)
+- **Request Body**:
+```json
+{
+  "code": "APT-8X92KM"
+}
+```
+- **Responses**:
+  - `200 OK`: Updated appointment with status `checked_in`.
+  - `400 Bad Request` (`VALIDATION_ERROR` / `INVALID_REQUEST`): Not scheduled date or appointment is not in `booked` status.
+  - `401 Unauthorized` (`UNAUTHORIZED`): Missing or invalid token.
+  - `403 Forbidden` (`FORBIDDEN`): Role other than staff or admin.
+  - `404 Not Found` (`NOT_FOUND`): Nonexistent or cancelled appointment code.
+  - `429 Too Many Requests` (`RATE_LIMIT_EXCEEDED`): Exceeded 30 requests per minute.
+
+---
+
 ### 54. Start Consultation (`POST /appointments/:id/start`)
 - **Description**: Starts consultation for a checked-in patient. Permitted for the appointment's doctor or an admin. Enforces single consultation limit: only one active `in_consultation` appointment per doctor at a time (returns 409 if another consultation is in progress).
 - **Auth**: `Authorization: Bearer <accessToken>` (Doctor, Admin)

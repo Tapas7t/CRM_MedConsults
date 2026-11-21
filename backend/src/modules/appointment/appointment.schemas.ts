@@ -61,6 +61,26 @@ export const queueTodayQuerySchema = z.object({
   doctorId: objectIdSchema.optional(),
 });
 
+export const appointmentCodeParamSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(4, 'Appointment code is too short')
+    .max(20, 'Appointment code is too long')
+    .regex(/^APT-[A-Z0-9]+$/i, 'Invalid appointment code format')
+    .transform((val) => val.toUpperCase()),
+});
+
+export const checkInByCodeSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(4, 'Appointment code is too short')
+    .max(20, 'Appointment code is too long')
+    .regex(/^APT-[A-Z0-9]+$/i, 'Invalid appointment code format')
+    .transform((val) => val.toUpperCase()),
+});
+
 export type BookAppointmentInput = z.infer<typeof bookAppointmentSchema>;
 export type RescheduleAppointmentInput = z.infer<typeof rescheduleAppointmentSchema>;
 export type CancelAppointmentInput = z.infer<typeof cancelAppointmentSchema>;
@@ -68,3 +88,5 @@ export type WalkInAppointmentInput = z.infer<typeof walkInAppointmentSchema>;
 export type GetAppointmentsQuery = z.infer<typeof getAppointmentsQuerySchema>;
 export type AppointmentSummaryQuery = z.infer<typeof appointmentSummaryQuerySchema>;
 export type QueueTodayQuery = z.infer<typeof queueTodayQuerySchema>;
+export type AppointmentCodeParam = z.infer<typeof appointmentCodeParamSchema>;
+export type CheckInByCodeInput = z.infer<typeof checkInByCodeSchema>;

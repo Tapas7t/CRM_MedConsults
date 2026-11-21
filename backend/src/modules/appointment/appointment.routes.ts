@@ -13,6 +13,8 @@ import {
   walkInAppointmentSchema,
   getAppointmentsQuerySchema,
   appointmentSummaryQuerySchema,
+  appointmentCodeParamSchema,
+  checkInByCodeSchema,
 } from './appointment.schemas.js';
 
 export const appointmentRouter = Router();
@@ -41,10 +43,49 @@ export const appointmentCreationLimiter = rateLimit({
   },
 });
 
+// Rate limit: 30 per minute per user for reception code lookups/check-ins
+export const appointmentCodeLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: (_req) =>
+    process.env.RATE_LIMIT_MAX_CODE_CHECKIN
+      ? parseInt(process.env.RATE_LIMIT_MAX_CODE_CHECKIN, 10)
+      : process.env.NODE_ENV === 'test'
+      ? 1000
+      : 30,
+  keyGenerator: (req) => (req as any).user?._id?.toString() || req.ip || 'anonymous',
+  validate: { keyGeneratorIpFallback: false },
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: (_req, _res, next) => {
+    next(
+      new AppError(
+        429,
+        'RATE_LIMIT_EXCEEDED',
+        'Too many appointment lookup requests. Please try again later.'
+      )
+    );
+  },
+});
+
 // All appointment endpoints require authentication
 appointmentRouter.use(requireAuth);
 
 // 1. Static & Collection routes (MUST be defined before /:id)
+appointmentRouter.get(
+  '/by-code/:code',
+  roleGuard('staff', 'admin'),
+  appointmentCodeLimiter,
+  validate(appointmentCodeParamSchema, 'params'),
+  appointmentController.getByCode
+);
+
+appointmentRouter.post(
+  '/check-in-by-code',
+  roleGuard('staff', 'admin'),
+  appointmentCodeLimiter,
+  validate(checkInByCodeSchema),
+  appointmentController.checkInByCode
+);
 appointmentRouter.get(
   '/summary',
   roleGuard('doctor', 'staff', 'admin'),

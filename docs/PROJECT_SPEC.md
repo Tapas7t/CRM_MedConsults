@@ -178,6 +178,8 @@ Every controller checks ownership or role. Wrong-owner access returns 404, not 4
 | PATCH /appointments/:id/reschedule, /cancel | P (own), S, A | Change or cancel |
 | POST /appointments/:id/check-in, /start, /complete, /no-show | S, D | Queue status changes |
 | POST /appointments/walk-in | S, A | Register patient and issue token |
+| GET /appointments/by-code/:code | S, A | Get appointment summary for check-in by code |
+| POST /appointments/check-in-by-code | S, A | Check in booked patient using appointment code |
 | GET /queue/today?doctorId= | D, S, A | Live queue |
 | GET /doctors/me/patients | D | Doctor assigned patients list (no clinical notes) |
 | GET /settings/public | Pub | Public clinic information |

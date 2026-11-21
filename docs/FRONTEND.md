@@ -14,6 +14,8 @@ The MedConsults CRM frontend is a React 19 single-page application built with Vi
 - **HTTP Client**: `axios` `^1.21.1` with single-flight token refresh interceptor
 - **Forms & Validation**: `react-hook-form` `^7.92.0` with `@hookform/resolvers` and `zod` `^4.6.7`
 - **Security & Sanitization**: `dompurify` `^3.4.18`
+- **QR Code Generation**: `qrcode` `^1.5.4` (client-side inline SVG generation strictly from appointmentCode)
+- **Image Optimization**: `sharp` `^0.35.5` (pipeline script converting source assets to WebP with stripped metadata)
 - **Testing**: `vitest` `^5.1.1`, `jsdom` `^31.0.1`, `@testing-library/react` `^16.3.3`, `@testing-library/user-event` `^14.6.13`, `@testing-library/jest-dom` `^8.0.0`, `axios-mock-adapter` `^2.1.0`
 
 ---
@@ -155,12 +157,21 @@ Design tokens are mapped directly from `design/ui-reference/clinical_prestige/DE
 - **Footer**: Comprehensive navigation with patient services, portal links, doctor onboarding links, operating hours, clinic address, and demo disclaimer.
 
 ### Home Page (`src/pages/public/HomePage.tsx`)
-- **Hero Canvas**: Patient-centric headline ("Verified In-Clinic Healthcare, reimagined for clarity") paired with clear clinic value ("Book a doctor at our Bandra West clinic, pay at the clinic, and get a digital queue pass"). Houses an inline master search bar filtering by specialty and query.
-- **Stylized CSS/SVG Digital Pass**: Pure CSS and inline geometric SVG representation of an OPD pass (Token #04, wait estimation, doctor details, and scan code) avoiding all external stock photos.
+- **Layered 3D Hero Scene (`ParallaxScene`)**:
+  - Eyebrow pill: "Bandra West Clinic - Accepting appointments" with pulsing indicator (respects `prefers-reduced-motion`).
+  - Headline: "Healthcare, made simpler." on line 1, and "Care that connects." on line 2 in Newsreader italic accent (`#3FA396`, meeting WCAG AA 3:1 contrast for large typography).
+  - Search widget: Specialty dropdown + Doctor name/condition input + "Find Doctors" button (no location field).
+  - Layered depth scene: Ambient mint radial glow layer behind, cutout clinician photography standing on glow, and a floating `QueuePass` card overlapping the lower-left corner with subtle decorative glass ring and clinical cross accents.
+  - Mouse-driven 3D parallax without animation libraries: normalized mouse tracking, LERP smoothing via `requestAnimationFrame`, tilt $\le 6^\circ$, translation $\le 8\text{px}$ on photo, counter-shift $\sim 10\text{px}$ on glow, and $\sim 18\text{px}$ offset on queue pass.
+  - Accessibility & performance: completely disabled when `prefers-reduced-motion: reduce` is detected; falls back to gentle idle float on touch devices `(hover: none) or (pointer: coarse)`; loop pauses when tab is hidden (`visibilitychange`) or off-screen (`IntersectionObserver`).
+- **Reusable QueuePass Component (`src/components/QueuePass`)**:
+  - Encapsulates token number, appointmentCode, doctor name, clinical specialty, consultation room, timestamp, estimated wait, status, and optional "Pay at clinic" badge.
+  - Client-side inline SVG QR code rendered strictly from `appointmentCode` using the `qrcode` library (no patient personal data encoded).
+  - Dual variants: `live` for actual booking confirmations and patient dashboard, and `sample` for promotional and hero mockups (with visible "Sample pass" badge and accessible text alternatives).
 - **Four-Point Trust Strip**: Highlights zero advance fees, confirmed slot locking, digital queue pass, and physical in-clinic care. Strips all unbuilt compliance claims.
-- **Featured Doctors Matrix**: Dynamically queries the first 4 approved doctors from `/api/v1/doctors`, complete with loading skeletons, empty state, and retryable error state.
+- **Featured Doctors Matrix**: Dynamically queries approved doctors from `/api/v1/doctors` titled "Doctors available this week", complete with initials avatars, loading skeletons, empty state, and retryable error state.
 - **Specialty Grid**: 8 core specialties (Cardiology, Dermatology, Orthopedics, Pediatrics, General Medicine, Gynecology, ENT, Neurology) linked to specialist filtering.
-- **How It Works**: 4-step clear workflow (Choose a doctor, Pick a slot, Get your queue pass, Visit and pay at clinic).
+- **How It Works**: 4-step clear workflow (Choose a doctor, Pick a slot, Get your queue pass, Visit and pay at clinic) with circular illustrative medical photography thumbnails and optional sequential drawing connectors.
 - **Clinic Facility Card**: Dynamic display of address, phone, and operating hours backed by `/api/v1/settings/public`.
 
 ### Dedicated Role Entry Points

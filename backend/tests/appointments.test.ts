@@ -108,8 +108,8 @@ describe('Appointments Module Integration Tests', () => {
     const passwordHash = await hashPassword('StaffPass123!');
     return UserModel.create({
       name: 'Pooja Sawant',
-      email: 'staff.apt@medconsults.example',
-      phone: '+919820011002',
+      email: `staff.${Math.random().toString().slice(2, 8)}@medconsults.example`,
+      phone: `+91982${Math.random().toString().slice(2, 9)}`,
       passwordHash,
       role: 'staff',
       status: 'active',
@@ -117,6 +117,11 @@ describe('Appointments Module Integration Tests', () => {
       failedLogins: 0,
       refreshTokenHashes: [],
     });
+  }
+
+  async function createStaffFixture() {
+    const user = await createStaffUser();
+    return { user };
   }
 
   async function createAdminUser() {
@@ -748,6 +753,367 @@ describe('Appointments Module Integration Tests', () => {
       expect(res.status).toBe(200);
       expect(res.body.data.counts.booked).toBe(1);
       expect(res.body.data.counts.total).toBe(1);
+    });
+  });
+
+  describe('By Code Reception Lookups & Check-in', () => {
+    describe('GET /api/v1/appointments/by-code/:code', () => {
+      it('successfully returns reception summary for staff with valid code', async () => {
+        const { doctor, user: docUser } = await createDoctorFixture();
+        const { patient, user: patientUser } = await createPatientFixture();
+        const { user: staffUser } = await createStaffFixture();
+        const staffToken = signAccess({ userId: staffUser._id.toString(), role: 'staff' });
+        const todayStr = getKolkataDateString();
+
+        const apt = await Appointment.create({
+          appointmentCode: 'APT-TESTCODE1',
+          patientId: patient._id,
+          doctorId: doctor._id,
+          start: new Date(),
+          end: new Date(Date.now() + 15 * 60 * 1000),
+          status: 'booked',
+          tokenNumber: 5,
+          queueDate: todayStr,
+          source: 'website',
+          reason: 'Confidential symptom',
+          fee: 1000,
+          paymentStatus: 'pay_at_clinic',
+        });
+
+        const res = await request(app)
+          .get(`/api/v1/appointments/by-code/${apt.appointmentCode}`)
+          .set('Authorization', `Bearer ${staffToken}`);
+
+        expect(res.status).toBe(200);
+        expect(res.body.success).toBe(true);
+        expect(res.body.data.appointment.appointmentCode).toBe('APT-TESTCODE1');
+        expect(res.body.data.appointment.tokenNumber).toBe(5);
+        expect(res.body.data.appointment.status).toBe('booked');
+        expect(res.body.data.appointment.patient.name).toBe(patient.name);
+        expect(res.body.data.appointment.patient.phone).toBe(patient.phone);
+        expect(res.body.data.appointment.doctor.name).toBe(docUser.name);
+        expect(res.body.data.appointment.doctor.specialty).toBe(doctor.specialty);
+        expect(res.body.data.appointment.reason).toBeUndefined(); // No clinical data / reason exposed
+      });
+
+      it('successfully returns reception summary for admin and omits reason', async () => {
+        const { doctor } = await createDoctorFixture();
+        const { patient } = await createPatientFixture();
+        const { user: adminUser } = await createAdminFixture();
+        const adminToken = signAccess({ userId: adminUser._id.toString(), role: 'admin' });
+        const todayStr = getKolkataDateString();
+
+        const apt = await Appointment.create({
+          appointmentCode: 'APT-TESTADMIN1',
+          patientId: patient._id,
+          doctorId: doctor._id,
+          start: new Date(),
+          end: new Date(Date.now() + 15 * 60 * 1000),
+          status: 'booked',
+          tokenNumber: 6,
+          queueDate: todayStr,
+          source: 'website',
+          reason: 'Severe migraine headache',
+          fee: 1200,
+          paymentStatus: 'pay_at_clinic',
+        });
+
+        const res = await request(app)
+          .get(`/api/v1/appointments/by-code/${apt.appointmentCode}`)
+          .set('Authorization', `Bearer ${adminToken}`);
+
+        expect(res.status).toBe(200);
+        expect(res.body.data.appointment.appointmentCode).toBe('APT-TESTADMIN1');
+        expect(res.body.data.appointment.reason).toBeUndefined();
+      });
+
+      it('returns 400 for malformed appointment code format', async () => {
+        const { user: staffUser } = await createStaffFixture();
+        const staffToken = signAccess({ userId: staffUser._id.toString(), role: 'staff' });
+
+        const res = await request(app)
+          .get('/api/v1/appointments/by-code/INVALID-FORMAT!')
+          .set('Authorization', `Bearer ${staffToken}`);
+
+        expect(res.status).toBe(400);
+        expect(res.body.success).toBe(false);
+        expect(res.body.error.code).toBe('VALIDATION_ERROR');
+      });
+
+      it('returns 401 when token is missing', async () => {
+        const res = await request(app).get('/api/v1/appointments/by-code/APT-TESTCODE1');
+        expect(res.status).toBe(401);
+        expect(res.body.error.code).toBe('UNAUTHORIZED');
+      });
+
+      it('returns 403 when accessed by patient or doctor', async () => {
+        const { user: docUser } = await createDoctorFixture();
+        const docToken = signAccess({ userId: docUser._id.toString(), role: 'doctor' });
+
+        const res = await request(app)
+          .get('/api/v1/appointments/by-code/APT-TESTCODE1')
+          .set('Authorization', `Bearer ${docToken}`);
+
+        expect(res.status).toBe(403);
+        expect(res.body.error.code).toBe('FORBIDDEN');
+      });
+
+      it('returns generic 404 for unknown appointment code', async () => {
+        const { user: staffUser } = await createStaffFixture();
+        const staffToken = signAccess({ userId: staffUser._id.toString(), role: 'staff' });
+
+        const res = await request(app)
+          .get('/api/v1/appointments/by-code/APT-NOTFOUND99')
+          .set('Authorization', `Bearer ${staffToken}`);
+
+        expect(res.status).toBe(404);
+        expect(res.body.error.code).toBe('NOT_FOUND');
+      });
+
+      it('returns generic 404 for cancelled appointment code', async () => {
+        const { doctor } = await createDoctorFixture();
+        const { patient } = await createPatientFixture();
+        const { user: staffUser } = await createStaffFixture();
+        const staffToken = signAccess({ userId: staffUser._id.toString(), role: 'staff' });
+        const todayStr = getKolkataDateString();
+
+        const apt = await Appointment.create({
+          appointmentCode: 'APT-CANCELLED1',
+          patientId: patient._id,
+          doctorId: doctor._id,
+          start: new Date(),
+          end: new Date(Date.now() + 15 * 60 * 1000),
+          status: 'cancelled',
+          tokenNumber: 9,
+          queueDate: todayStr,
+          source: 'website',
+          fee: 1000,
+          paymentStatus: 'pay_at_clinic',
+        });
+
+        const res = await request(app)
+          .get(`/api/v1/appointments/by-code/${apt.appointmentCode}`)
+          .set('Authorization', `Bearer ${staffToken}`);
+
+        expect(res.status).toBe(404);
+        expect(res.body.error.code).toBe('NOT_FOUND');
+      });
+    });
+
+    describe('POST /api/v1/appointments/check-in-by-code', () => {
+      it('successfully checks in appointment using code on scheduled date', async () => {
+        const { doctor } = await createDoctorFixture();
+        const { patient } = await createPatientFixture();
+        const { user: staffUser } = await createStaffFixture();
+        const staffToken = signAccess({ userId: staffUser._id.toString(), role: 'staff' });
+        const todayStr = getKolkataDateString();
+
+        const apt = await Appointment.create({
+          appointmentCode: 'APT-CHECKIN01',
+          patientId: patient._id,
+          doctorId: doctor._id,
+          start: new Date(),
+          end: new Date(Date.now() + 15 * 60 * 1000),
+          status: 'booked',
+          tokenNumber: 7,
+          queueDate: todayStr,
+          source: 'website',
+          fee: 1000,
+          paymentStatus: 'pay_at_clinic',
+        });
+
+        const res = await request(app)
+          .post('/api/v1/appointments/check-in-by-code')
+          .set('Authorization', `Bearer ${staffToken}`)
+          .send({ code: 'apt-checkin01' }); // lower-case should be accepted & upper-cased
+
+        expect(res.status).toBe(200);
+        expect(res.body.success).toBe(true);
+        expect(res.body.data.appointment.status).toBe('checked_in');
+
+        // Verify Activity logged
+        const activity = await Activity.findOne({
+          entityId: apt._id.toString(),
+          type: 'APPOINTMENT_CHECKED_IN',
+        });
+        expect(activity).not.toBeNull();
+
+        // Verify Audit Log logged
+        const audit = await AuditLog.findOne({
+          entityId: apt._id.toString(),
+          action: 'APPOINTMENT_CHECKED_IN',
+        });
+        expect(audit).not.toBeNull();
+        expect(audit?.meta?.tokenNumber).toBe(7);
+      });
+
+      it('returns 400 when appointment is for another day (wrong day check-in)', async () => {
+        const { doctor } = await createDoctorFixture();
+        const { patient } = await createPatientFixture();
+        const { user: staffUser } = await createStaffFixture();
+        const staffToken = signAccess({ userId: staffUser._id.toString(), role: 'staff' });
+
+        const apt = await Appointment.create({
+          appointmentCode: 'APT-FUTURE001',
+          patientId: patient._id,
+          doctorId: doctor._id,
+          start: new Date(Date.now() + 24 * 60 * 60 * 1000),
+          end: new Date(Date.now() + 25 * 60 * 60 * 1000),
+          status: 'booked',
+          tokenNumber: 8,
+          queueDate: '2099-01-01',
+          source: 'website',
+          fee: 1000,
+          paymentStatus: 'pay_at_clinic',
+        });
+
+        const res = await request(app)
+          .post('/api/v1/appointments/check-in-by-code')
+          .set('Authorization', `Bearer ${staffToken}`)
+          .send({ code: apt.appointmentCode });
+
+        expect(res.status).toBe(400);
+        expect(res.body.error.code).toBe('INVALID_REQUEST');
+        expect(res.body.error.message).toContain('Check-in is only permitted on the scheduled date');
+      });
+
+      it('returns 400 when appointment is not in booked status (double check-in / wrong status)', async () => {
+        const { doctor } = await createDoctorFixture();
+        const { patient } = await createPatientFixture();
+        const { user: staffUser } = await createStaffFixture();
+        const staffToken = signAccess({ userId: staffUser._id.toString(), role: 'staff' });
+        const todayStr = getKolkataDateString();
+
+        const apt = await Appointment.create({
+          appointmentCode: 'APT-DOUBLE001',
+          patientId: patient._id,
+          doctorId: doctor._id,
+          start: new Date(),
+          end: new Date(Date.now() + 15 * 60 * 1000),
+          status: 'checked_in', // Already checked in
+          tokenNumber: 9,
+          queueDate: todayStr,
+          source: 'website',
+          fee: 1000,
+          paymentStatus: 'pay_at_clinic',
+        });
+
+        const res = await request(app)
+          .post('/api/v1/appointments/check-in-by-code')
+          .set('Authorization', `Bearer ${staffToken}`)
+          .send({ code: apt.appointmentCode });
+
+        expect(res.status).toBe(400);
+        expect(res.body.error.code).toBe('INVALID_REQUEST');
+        expect(res.body.error.message).toContain('Cannot check in appointment with status "checked_in"');
+      });
+
+      it('returns 400 for malformed code in request body', async () => {
+        const { user: staffUser } = await createStaffFixture();
+        const staffToken = signAccess({ userId: staffUser._id.toString(), role: 'staff' });
+
+        const res = await request(app)
+          .post('/api/v1/appointments/check-in-by-code')
+          .set('Authorization', `Bearer ${staffToken}`)
+          .send({ code: 'bad' });
+
+        expect(res.status).toBe(400);
+        expect(res.body.error.code).toBe('VALIDATION_ERROR');
+      });
+
+      it('returns 401 when unauthenticated', async () => {
+        const res = await request(app)
+          .post('/api/v1/appointments/check-in-by-code')
+          .send({ code: 'APT-VALIDCODE1' });
+
+        expect(res.status).toBe(401);
+      });
+
+      it('returns 403 when called by patient or doctor', async () => {
+        const { user: patientUser } = await createPatientFixture();
+        const patientToken = signAccess({ userId: patientUser._id.toString(), role: 'patient' });
+
+        const res = await request(app)
+          .post('/api/v1/appointments/check-in-by-code')
+          .set('Authorization', `Bearer ${patientToken}`)
+          .send({ code: 'APT-VALIDCODE1' });
+
+        expect(res.status).toBe(403);
+      });
+
+      it('returns generic 404 for unknown code', async () => {
+        const { user: staffUser } = await createStaffFixture();
+        const staffToken = signAccess({ userId: staffUser._id.toString(), role: 'staff' });
+
+        const res = await request(app)
+          .post('/api/v1/appointments/check-in-by-code')
+          .set('Authorization', `Bearer ${staffToken}`)
+          .send({ code: 'APT-UNKNOWN999' });
+
+        expect(res.status).toBe(404);
+        expect(res.body.error.code).toBe('NOT_FOUND');
+      });
+
+      it('returns generic 404 for cancelled code', async () => {
+        const { doctor } = await createDoctorFixture();
+        const { patient } = await createPatientFixture();
+        const { user: staffUser } = await createStaffFixture();
+        const staffToken = signAccess({ userId: staffUser._id.toString(), role: 'staff' });
+        const todayStr = getKolkataDateString();
+
+        const apt = await Appointment.create({
+          appointmentCode: 'APT-CANCHECK1',
+          patientId: patient._id,
+          doctorId: doctor._id,
+          start: new Date(),
+          end: new Date(Date.now() + 15 * 60 * 1000),
+          status: 'cancelled',
+          tokenNumber: 10,
+          queueDate: todayStr,
+          source: 'website',
+          fee: 1000,
+          paymentStatus: 'pay_at_clinic',
+        });
+
+        const res = await request(app)
+          .post('/api/v1/appointments/check-in-by-code')
+          .set('Authorization', `Bearer ${staffToken}`)
+          .send({ code: apt.appointmentCode });
+
+        expect(res.status).toBe(404);
+        expect(res.body.error.code).toBe('NOT_FOUND');
+      });
+
+      it('enforces rate limit of 30 req/min (returns 429 when threshold exceeded)', async () => {
+        const { user: staffUser } = await createStaffFixture();
+        const staffToken = signAccess({ userId: staffUser._id.toString(), role: 'staff' });
+
+        const originalLimit = process.env.RATE_LIMIT_MAX_CODE_CHECKIN;
+        process.env.RATE_LIMIT_MAX_CODE_CHECKIN = '1';
+
+        try {
+          // Request 1: allowed (404 expected because code doesn't exist)
+          const res1 = await request(app)
+            .post('/api/v1/appointments/check-in-by-code')
+            .set('Authorization', `Bearer ${staffToken}`)
+            .send({ code: 'APT-RATETEST1' });
+          expect(res1.status).toBe(404);
+
+          // Request 2: blocked with 429
+          const res2 = await request(app)
+            .post('/api/v1/appointments/check-in-by-code')
+            .set('Authorization', `Bearer ${staffToken}`)
+            .send({ code: 'APT-RATETEST1' });
+          expect(res2.status).toBe(429);
+          expect(res2.body.error.code).toBe('RATE_LIMIT_EXCEEDED');
+        } finally {
+          if (originalLimit !== undefined) {
+            process.env.RATE_LIMIT_MAX_CODE_CHECKIN = originalLimit;
+          } else {
+            delete process.env.RATE_LIMIT_MAX_CODE_CHECKIN;
+          }
+        }
+      });
     });
   });
 });

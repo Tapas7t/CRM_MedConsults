@@ -638,6 +638,104 @@ export class AppointmentService {
   }
 
   /**
+   * Staff/Admin: Lookup appointment summary by unique code for reception.
+   * Returns generic 404 for unknown or cancelled codes.
+   */
+  async getAppointmentByCode(rawCode: string, actor: IUserDocument) {
+    const code = rawCode.trim().toUpperCase();
+    const appointment = await Appointment.findOne({ appointmentCode: code, isDeleted: false })
+      .populate('patientId', 'name phone patientCode')
+      .populate({
+        path: 'doctorId',
+        select: 'specialty clinicRoom',
+        populate: { path: 'userId', select: 'name' },
+      });
+
+    if (!appointment || appointment.status === 'cancelled') {
+      throw new AppError(404, 'NOT_FOUND', 'Appointment not found.');
+    }
+
+    const patient = appointment.patientId as any;
+    const doctor = appointment.doctorId as any;
+    const doctorUser = doctor?.userId as any;
+
+    return {
+      _id: appointment._id,
+      appointmentCode: appointment.appointmentCode,
+      tokenNumber: appointment.tokenNumber,
+      status: appointment.status,
+      start: appointment.start,
+      end: appointment.end,
+      queueDate: appointment.queueDate,
+      source: appointment.source,
+      patient: {
+        name: patient?.name || 'Unknown Patient',
+        phone: patient?.phone || '',
+      },
+      doctor: {
+        _id: doctor?._id,
+        name: doctorUser?.name || 'Unknown Doctor',
+        specialty: doctor?.specialty || '',
+        clinicRoom: doctor?.clinicRoom || 'Room 101',
+      },
+    };
+  }
+
+  /**
+   * Staff/Admin: Check in appointment using appointmentCode on the scheduled date.
+   * Only permits check-in from 'booked' on today's queue date.
+   */
+  async checkInByCode(rawCode: string, actor: IUserDocument, ip?: string) {
+    const code = rawCode.trim().toUpperCase();
+    const appointment = await Appointment.findOne({ appointmentCode: code, isDeleted: false });
+
+    if (!appointment || appointment.status === 'cancelled') {
+      throw new AppError(404, 'NOT_FOUND', 'Appointment not found.');
+    }
+
+    const todayKolkata = getKolkataDateString();
+    if (appointment.queueDate !== todayKolkata) {
+      throw new AppError(
+        400,
+        'INVALID_REQUEST',
+        'Check-in is only permitted on the scheduled date of the appointment.'
+      );
+    }
+
+    if (appointment.status !== 'booked') {
+      throw new AppError(
+        400,
+        'INVALID_REQUEST',
+        `Cannot check in appointment with status "${appointment.status}".`
+      );
+    }
+
+    appointment.status = 'checked_in';
+    await appointment.save();
+
+    await Activity.create({
+      entityType: 'Appointment',
+      entityId: appointment._id.toString(),
+      type: 'APPOINTMENT_CHECKED_IN',
+      actorId: actor._id,
+      at: new Date(),
+    });
+
+    await AuditLog.create({
+      actorId: actor._id,
+      role: actor.role,
+      action: 'APPOINTMENT_CHECKED_IN',
+      entityType: 'Appointment',
+      entityId: appointment._id.toString(),
+      ip,
+      meta: { tokenNumber: appointment.tokenNumber, appointmentCode: appointment.appointmentCode },
+      at: new Date(),
+    });
+
+    return serializeAppointment(appointment, actor.role);
+  }
+
+  /**
    * Doctor or Admin: Start consultation. Only one in_consultation per doctor at a time.
    */
   async startConsultation(id: string, actor: IUserDocument, ip?: string) {
