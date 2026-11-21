@@ -62,13 +62,13 @@ describe('HomePage', () => {
 
     // Eyebrow pill
     expect(
-      screen.getByText('Bandra West Clinic - Accepting appointments')
+      screen.getByText('YOUR HEALTH, OUR PRIORITY')
     ).toBeInTheDocument();
 
     // Exact required supporting sentence
     expect(
       screen.getByText(
-        'Book a doctor at our Bandra West clinic, pay at the clinic, and get a digital queue pass'
+        'Discover trusted doctors, book appointments, and experience a more connected approach to in-clinic healthcare.'
       )
     ).toBeInTheDocument();
 

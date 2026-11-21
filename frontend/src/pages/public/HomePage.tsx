@@ -244,7 +244,7 @@ export function HomePage() {
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-teal-50 border border-teal-200/80 text-teal-900 w-fit shadow-xs">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping motion-reduce:animate-none" />
                 <span className="font-headline text-xs font-bold uppercase tracking-wider text-[#0D3B3E]">
-                  Bandra West Clinic - Accepting appointments
+                  YOUR HEALTH, OUR PRIORITY
                 </span>
               </div>
 
@@ -262,7 +262,7 @@ export function HomePage() {
 
               {/* Supporting Sentence */}
               <p className="text-base sm:text-lg text-[#4A6062] max-w-xl leading-relaxed">
-                Book a doctor at our Bandra West clinic, pay at the clinic, and get a digital queue pass
+                Discover trusted doctors, book appointments, and experience a more connected approach to in-clinic healthcare.
               </p>
 
               {/* Master Search Bar (Elevated Floating Light Bar) */}
