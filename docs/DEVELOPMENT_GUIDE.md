@@ -33,6 +33,8 @@ All endpoints are exposed under the base path /api/v1 and speak JSON exclusively
 - Passwords, secret tokens, and patient personal health data must never be logged.
 - Clinical notes are confidential: visible only to the authoring doctor and, when marked shared, the patient. Staff and admin roles must never see clinical details.
 - Sensitive state modifications (logins, lockouts, session revocations, password resets) write an audit log entry.
+- Sliding sessions: Each successful refresh rotates the refresh token and extends the session validity for `REFRESH_TOKEN_DAYS` (default 30 days), capped at 10 active sessions per user using Least Recently Used (LRU) eviction.
+- Refresh race grace window: A benign race window (`REFRESH_GRACE_SECONDS`, default 15s) allows duplicate in-flight refreshes (such as React StrictMode double mounts, concurrent tab requests, or transient network retries) to receive a valid access token without triggering session revocation or clearing cookies. Outside the grace window, token reuse strictly revokes all sessions and records an audit log.
 
 ## 6. Dependencies
 Never copy dependency version numbers from memory or documentation. For every new package:

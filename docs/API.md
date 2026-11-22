@@ -166,13 +166,13 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
 ---
 
 ### 5. Login (`POST /auth/login`)
-- **Description**: Authenticates user via email and password. Returns a 15-minute access JWT in JSON and sets a 7-day rotated refresh token in an HttpOnly, Secure, SameSite=Strict cookie scoped to `/api/v1/auth`.
+- **Description**: Authenticates user via email and password. Returns a 15-minute access JWT in JSON and sets a sliding 30-day (`REFRESH_TOKEN_DAYS`, default 30) rotated refresh token in an HttpOnly, Secure, SameSite=Strict cookie scoped to `/api/v1/auth`.
 - **Auth**: Public
 - **Business Rules**:
   - Failed logins are incremented on incorrect password.
   - On the 5th consecutive failure, the account is locked for 15 minutes (`423 ACCOUNT_LOCKED`) and an audit log entry is written.
   - Successful login resets the failure counter.
-  - Maximum of 5 concurrent active refresh sessions per user.
+  - Maximum of 10 concurrent active refresh sessions per user, evicting the least recently used (LRU) session on the 11th login.
   - Blocked users receive `403 FORBIDDEN`.
 - **Request Body**:
 ```json
@@ -206,10 +206,12 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
 ---
 
 ### 6. Refresh Token (`POST /auth/refresh`)
-- **Description**: Reads the HttpOnly `refreshToken` cookie, rotates the token (issues a new one, invalidates the old one), and returns a fresh access JWT.
+- **Description**: Reads the HttpOnly `refreshToken` cookie, rotates the token with a sliding 30-day validity window (`REFRESH_TOKEN_DAYS`, default 30), renews the cookie, and returns a fresh access JWT.
 - **Auth**: Public (Cookie-based session)
 - **Business Rules**:
-  - If a refresh token that was already rotated is presented, **all sessions** for that user are immediately revoked, an audit log is recorded, and `REFRESH_TOKEN_INVALID` is returned.
+  - **Sliding Expiry**: Each successful refresh resets the refresh token lifetime for `REFRESH_TOKEN_DAYS` (default 30 days) and caps active sessions at 10 (LRU).
+  - **Benign Race Grace Window (`REFRESH_GRACE_SECONDS`, default 15s)**: If an immediately previous refresh token is presented within the grace window (e.g., React StrictMode double mounts, concurrent multi-tab refreshes, or rapid reloads), the server returns a fresh access token for the active session without revoking sessions or setting a duplicate cookie.
+  - **Token Reuse Revocation**: If a rotated refresh token is presented outside the grace window, all active sessions for that user are immediately revoked, an audit log entry (`LOGOUT_ALL_REVOKE`) is recorded, and `401 REFRESH_TOKEN_INVALID` is returned with the cookie cleared.
 - **Responses**:
   - `200 OK`:
     ```json
@@ -220,7 +222,7 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
       }
     }
     ```
-  - `401 Unauthorized` (`REFRESH_TOKEN_INVALID`): Invalid token or token reuse detected.
+  - `401 Unauthorized` (`REFRESH_TOKEN_INVALID`): Invalid refresh token or token reuse detected outside grace window.
 
 ---
 

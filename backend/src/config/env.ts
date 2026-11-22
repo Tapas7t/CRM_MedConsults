@@ -39,6 +39,18 @@ const envSchema = z
       .string()
       .min(1, 'JWT_REFRESH_EXPIRES_IN is required')
       .default('7d'),
+    REFRESH_TOKEN_DAYS: z
+      .string()
+      .optional()
+      .default('30')
+      .transform((val) => parseInt(val, 10))
+      .pipe(z.number().int().min(1)),
+    REFRESH_GRACE_SECONDS: z
+      .string()
+      .optional()
+      .default('15')
+      .transform((val) => parseInt(val, 10))
+      .pipe(z.number().int().min(0)),
     CLIENT_URL: z.string().url('CLIENT_URL must be a valid URL'),
     CORS_ORIGINS: z
       .string()

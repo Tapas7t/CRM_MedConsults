@@ -3,6 +3,7 @@ import { Schema, model, Document, Types } from 'mongoose';
 export interface IRotatedRefreshToken {
   userId: Types.ObjectId;
   tokenHash: string;
+  newTokenHash?: string;
   createdAt: Date;
 }
 
@@ -22,11 +23,16 @@ const rotatedRefreshTokenSchema = new Schema<IRotatedRefreshTokenDocument>(
       unique: true,
       index: true,
     },
+    newTokenHash: {
+      type: String,
+      required: false,
+      index: true,
+    },
     createdAt: {
       type: Date,
       default: Date.now,
-      // Auto-expire after 7 days (matches 7-day refresh token lifespan)
-      expires: 7 * 24 * 60 * 60,
+      // Auto-expire after 30 days (matches REFRESH_TOKEN_DAYS)
+      expires: 30 * 24 * 60 * 60,
     },
   },
   {

@@ -265,8 +265,8 @@ export class AuthService {
     const rawRefreshToken = generateRandomToken(48);
     const refreshTokenHash = hashToken(rawRefreshToken);
 
-    // Keep at most 5 active sessions per user
-    user.refreshTokenHashes = [...user.refreshTokenHashes.slice(-4), refreshTokenHash];
+    // Keep at most 10 active sessions per user (LRU ordering: oldest at index 0 evicted)
+    user.refreshTokenHashes = [...user.refreshTokenHashes.slice(-9), refreshTokenHash];
     await user.save();
 
     await AuditLog.create({
@@ -306,9 +306,15 @@ export class AuthService {
 
   /**
    * Rotates refresh token, invalidating the old one and returning a new access token.
-   * If a previously rotated token is presented, revokes all sessions for that user.
+   * If a previously rotated token is presented:
+   *  - Within REFRESH_GRACE_SECONDS: benign race. Return new access token for same session, do NOT revoke sessions, do not change cookie.
+   *  - Outside REFRESH_GRACE_SECONDS: real reuse. Revoke all sessions for the victim user.
    */
-  async refresh(incomingRefreshToken: string, ip?: string) {
+  async refresh(incomingRefreshToken: string, ip?: string): Promise<{
+    accessToken: string;
+    refreshToken: string | null;
+    isGrace: boolean;
+  }> {
     if (!incomingRefreshToken) {
       throw new AppError(401, 'REFRESH_TOKEN_INVALID', 'Refresh token is required.');
     }
@@ -323,7 +329,21 @@ export class AuthService {
       // Check for token reuse in rotated tokens repository
       const rotatedRecord = await RotatedRefreshToken.findOne({ tokenHash: incomingHash });
       if (rotatedRecord) {
-        // Token reuse detected! Revoke all sessions for the victim user
+        const elapsedSeconds = (Date.now() - rotatedRecord.createdAt.getTime()) / 1000;
+        if (elapsedSeconds <= env.REFRESH_GRACE_SECONDS) {
+          // Benign race within grace window (e.g. StrictMode duplicate call, multi-tab refresh, or in-flight request)
+          const victimUser = await UserModel.findOne({ _id: rotatedRecord.userId, isDeleted: false });
+          if (victimUser && victimUser.status !== 'blocked') {
+            const accessToken = signAccess({ userId: victimUser._id.toString(), role: victimUser.role });
+            return {
+              accessToken,
+              refreshToken: null,
+              isGrace: true,
+            };
+          }
+        }
+
+        // Token reuse outside grace window! Revoke all sessions for the victim user
         const victimUser = await UserModel.findById(rotatedRecord.userId);
         if (victimUser) {
           victimUser.refreshTokenHashes = [];
@@ -336,7 +356,7 @@ export class AuthService {
             entityType: 'User',
             entityId: victimUser._id.toString(),
             ip,
-            meta: { reason: 'Refresh token reuse detected' },
+            meta: { reason: 'Refresh token reuse detected outside grace window' },
             at: new Date(),
           });
         }
@@ -355,19 +375,34 @@ export class AuthService {
       throw new AppError(403, 'FORBIDDEN', 'User account is blocked.');
     }
 
-    // Save old hash to rotated records
-    await RotatedRefreshToken.create({
-      userId: user._id,
-      tokenHash: incomingHash,
-    });
-
     // Invalidate old token and issue new token
-    const remainingHashes = user.refreshTokenHashes.filter((h: string) => h !== incomingHash);
     const newRefreshToken = generateRandomToken(48);
     const newHash = hashToken(newRefreshToken);
 
-    // Keep at most 5 active sessions
-    user.refreshTokenHashes = [...remainingHashes.slice(-4), newHash];
+    // Save old hash to rotated records with link to new token hash
+    try {
+      await RotatedRefreshToken.create({
+        userId: user._id,
+        tokenHash: incomingHash,
+        newTokenHash: newHash,
+        createdAt: new Date(),
+      });
+    } catch (err: any) {
+      if (err?.code === 11000) {
+        // Concurrent race: another request rotated this token at the same instant
+        const accessToken = signAccess({ userId: user._id.toString(), role: user.role });
+        return {
+          accessToken,
+          refreshToken: null,
+          isGrace: true,
+        };
+      }
+      throw err;
+    }
+
+    // Keep at most 10 active sessions (LRU ordering: oldest at index 0 evicted)
+    const remainingHashes = user.refreshTokenHashes.filter((h: string) => h !== incomingHash);
+    user.refreshTokenHashes = [...remainingHashes.slice(-9), newHash];
     await user.save();
 
     const accessToken = signAccess({ userId: user._id.toString(), role: user.role });
@@ -375,6 +410,7 @@ export class AuthService {
     return {
       accessToken,
       refreshToken: newRefreshToken,
+      isGrace: false,
     };
   }
 
@@ -509,7 +545,7 @@ export class AuthService {
 
     const rawRefreshToken = generateRandomToken(48);
     const refreshTokenHash = hashToken(rawRefreshToken);
-    user.refreshTokenHashes = [...user.refreshTokenHashes.slice(-4), refreshTokenHash];
+    user.refreshTokenHashes = [...user.refreshTokenHashes.slice(-9), refreshTokenHash];
     await user.save();
 
     await AuditLog.create({

@@ -209,6 +209,14 @@ All commands must be executed from the repository root:
   - **Quick Intake Modals**: Reusable `WalkInModal` with patient lookup/registration, doctor selection, and printable token slip, and `NewLeadModal` with consent-only WhatsApp updates checkbox.
   - **Verification**: Verified 100% test pass rate across all 78 frontend tests (including 9 comprehensive integration tests in `staffPortal.test.tsx`) and 239 backend tests, 0 TypeScript typecheck errors across frontend and backend, clean Vite production build, and 0 vulnerabilities in both audits.
 
+- 2026-11-22: Stable Sliding Sessions, Multi-Tab Coordination & Refresh Race Handling
+  Resolved unexpected user sign-outs and implemented 30-day sliding sessions with race resiliency:
+  - **Backend Sliding Expiry & LRU Eviction**: Each successful token refresh renews the HttpOnly cookie for `REFRESH_TOKEN_DAYS` (default 30 days, validated in `env.ts`). Raised active sessions cap from 5 to 10 with automatic Least Recently Used (LRU) eviction on the 11th session.
+  - **Benign Race Grace Window (`REFRESH_GRACE_SECONDS`, default 15s)**: In-flight duplicate refreshes presenting the immediately previous rotated token within 15 seconds return a fresh access token without revoking active sessions or setting duplicate cookies, safely absorbing StrictMode double invocations, rapid reloads, and multi-tab races. Reuse outside the grace window strictly revokes all sessions. Controller restricts cookie clearing exclusively to `REFRESH_TOKEN_INVALID`.
+  - **Frontend Single-Flight & Cross-Tab Web Locks Coordination**: Implemented `authRefresh.ts` providing module-level single-flight promise sharing, Web Locks API coordination with BroadcastChannel synchronization across tabs, proactive refresh scheduling 60 seconds before access token expiration, and tab focus/visibility change refresh triggers.
+  - **Network Resilience & Zero Idle Logouts**: Local sessions are terminated only on 401 with `REFRESH_TOKEN_INVALID` after a retry; network disconnects and 5xx errors preserve in-memory sessions and display a reconnecting status banner. Removed all idle auto-logout logic.
+  - **Verification**: Verified 100% test pass rate across 241 backend tests and 82 frontend tests, 0 typecheck errors, clean Vite production build, and 0 vulnerabilities in both audits.
+
 ## 4. Open Items, Decisions & Backlog
 
 - Optional Features Backlog: Detailed breakdown of deferred nice-to-have features and explicit out-of-scope boundaries are tracked in [docs/OPTIONAL_FEATURES.md](OPTIONAL_FEATURES.md).
