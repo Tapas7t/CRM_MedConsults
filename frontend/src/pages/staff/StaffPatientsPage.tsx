@@ -97,7 +97,7 @@ export function StaffPatientsPage() {
           <Button
             variant="primary"
             onClick={() => setNewPatientOpen(true)}
-            leftIcon={<span className="material-symbols-outlined text-[18px]">person_add</span>}
+            leftIcon={<span className="material-symbols-outlined text-[16px]">person_add</span>}
           >
             New Patient
           </Button>
@@ -114,7 +114,7 @@ export function StaffPatientsPage() {
               setSearch(e.target.value);
               setCurrentPage(1);
             }}
-            leftIcon={<span className="material-symbols-outlined text-[18px] text-[#3FA396]">search</span>}
+            leftIcon={<span className="material-symbols-outlined text-[16px] text-[#3FA396]">search</span>}
           />
         </div>
         <div className="w-full sm:w-44">

@@ -155,14 +155,14 @@ export function StaffOverviewPage() {
             <Button
               variant="outline"
               onClick={() => setNewLeadOpen(true)}
-              leftIcon={<span className="material-symbols-outlined text-[18px] text-[#3FA396]">person_add</span>}
+              leftIcon={<span className="material-symbols-outlined text-[16px] text-[#3FA396]">person_add</span>}
             >
               New Lead
             </Button>
             <Button
               variant="primary"
               onClick={() => setWalkInOpen(true)}
-              leftIcon={<span className="material-symbols-outlined text-[18px]">confirmation_number</span>}
+              leftIcon={<span className="material-symbols-outlined text-[16px]">confirmation_number</span>}
             >
               Register Walk-in
             </Button>

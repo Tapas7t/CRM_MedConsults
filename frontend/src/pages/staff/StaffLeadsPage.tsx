@@ -400,7 +400,7 @@ export function StaffLeadsPage() {
             <Button
               variant="primary"
               onClick={() => setNewLeadModalOpen(true)}
-              leftIcon={<span className="material-symbols-outlined text-[18px]">add</span>}
+              leftIcon={<span className="material-symbols-outlined text-[16px]">add</span>}
             >
               New Lead
             </Button>

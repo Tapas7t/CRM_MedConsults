@@ -168,7 +168,7 @@ export function StaffTasksPage() {
           <Button
             variant="primary"
             onClick={() => setNewTaskOpen(true)}
-            leftIcon={<span className="material-symbols-outlined text-[18px]">add_task</span>}
+            leftIcon={<span className="material-symbols-outlined text-[16px]">add_task</span>}
           >
             New Task
           </Button>

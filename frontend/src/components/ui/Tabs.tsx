@@ -67,7 +67,7 @@ export function Tabs({
 
   return (
     <div
-      className={`inline-flex p-1 bg-teal-50 border border-teal-100 rounded-full shadow-inner max-w-full overflow-x-auto ${className}`}
+      className={`inline-flex items-center p-1 gap-1 bg-white/90 border border-teal-100/80 rounded-full shadow-inner max-w-full overflow-x-auto ${className}`}
     >
       {tabs.map((tab) => {
         const isActive = tab.id === activeTab;
@@ -76,23 +76,23 @@ export function Tabs({
             key={tab.id}
             type="button"
             onClick={() => onChange(tab.id)}
-            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap outline-none ${
+            className={`px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 whitespace-nowrap outline-none cursor-pointer ${
               isActive
-                ? 'bg-white text-[#0D3B3E] font-bold shadow-sm'
-                : 'text-[#4A6062] hover:text-[#0D3B3E]'
+                ? 'bg-[#0D3B3E] text-white font-semibold shadow-xs'
+                : 'text-[#4A6062] hover:text-[#0D3B3E] hover:bg-teal-50/60'
             }`}
           >
             {tab.icon && (
-              <span className="material-symbols-outlined text-[16px]">
+              <span className={`material-symbols-outlined text-[15px] ${isActive ? 'text-white' : 'text-[#3FA396]'}`}>
                 {tab.icon}
               </span>
             )}
             <span>{tab.label}</span>
             {typeof tab.count === 'number' && (
               <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
                   isActive
-                    ? 'bg-teal-100 text-[#0D3B3E]'
+                    ? 'bg-white/20 text-white'
                     : 'bg-teal-50 text-[#4A6062]'
                 }`}
               >

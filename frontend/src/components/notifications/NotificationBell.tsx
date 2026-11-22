@@ -278,7 +278,7 @@ export function NotificationBell({
         aria-haspopup="true"
         title={collapsed ? `Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}` : undefined}
         className={`w-full flex items-center ${
-          collapsed ? 'justify-center p-2.5' : 'gap-3 px-3.5 py-2.5'
+          collapsed ? 'justify-center p-2.5' : 'gap-3 px-3.5 py-2'
         } rounded-xl font-medium text-sm transition-all outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396] focus-visible:ring-offset-1 focus-visible:ring-offset-[#E6F7F2] relative cursor-pointer ${
           isActive
             ? 'bg-white/90 text-[#0D3B3E] font-semibold border border-teal-200/70 shadow-sm'
@@ -292,7 +292,7 @@ export function NotificationBell({
           />
         )}
         <div className="relative flex items-center justify-center shrink-0">
-          <span className="material-symbols-outlined text-[20px] text-[#3FA396]" aria-hidden="true">notifications</span>
+          <span className="material-symbols-outlined text-[16px] text-[#3FA396]" aria-hidden="true">notifications</span>
           {collapsed && unreadCount > 0 && (
             <span
               data-testid="notifications-unread-badge"
@@ -304,7 +304,7 @@ export function NotificationBell({
         </div>
         {!collapsed && (
           <div className="flex items-center justify-between flex-1 min-w-0">
-            <span className="truncate">Notifications</span>
+            <span className="truncate text-sm font-medium">Notifications</span>
             {unreadCount > 0 && (
               <span
                 data-testid="notifications-unread-badge"

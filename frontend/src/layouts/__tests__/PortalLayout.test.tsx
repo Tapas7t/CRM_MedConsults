@@ -255,4 +255,29 @@ describe('PortalLayout & Glass Sidebar Shell', () => {
     await user.click(signOutBtn);
     expect(mockLogout).toHaveBeenCalledTimes(1);
   });
+
+  it('9. Section headers collapse and expand their child items on click', async () => {
+    const user = userEvent.setup();
+    renderPortal();
+
+    const sidebar = screen.getByTestId('portal-sidebar');
+
+    // Initially WORKSPACE items are visible
+    expect(within(sidebar).getByRole('link', { name: /^overview$/i })).toBeInTheDocument();
+    expect(within(sidebar).getByRole('link', { name: /^appointments$/i })).toBeInTheDocument();
+
+    // Click WORKSPACE header to collapse
+    const workspaceHeader = within(sidebar).getByRole('button', { name: /toggle workspace section/i });
+    expect(workspaceHeader).toHaveAttribute('aria-expanded', 'true');
+    await user.click(workspaceHeader);
+
+    // Now WORKSPACE is collapsed and items are hidden
+    expect(workspaceHeader).toHaveAttribute('aria-expanded', 'false');
+    expect(within(sidebar).queryByRole('link', { name: /^overview$/i })).not.toBeInTheDocument();
+
+    // Click again to re-expand
+    await user.click(workspaceHeader);
+    expect(workspaceHeader).toHaveAttribute('aria-expanded', 'true');
+    expect(within(sidebar).getByRole('link', { name: /^overview$/i })).toBeInTheDocument();
+  });
 });

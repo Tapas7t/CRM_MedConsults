@@ -271,6 +271,14 @@ All commands must be executed from the repository root:
     - **Reports (`/staff/reports`)**: Quick period presets (7d, 30d, 90d) in rounded-full pill buttons, custom date inputs in rounded-full containers, and elevated chart surfaces with text table alternatives.
     - **Notifications (`/notifications`)**: Pill filter tabs and elevated card with unread notification rows subtly tinted with light mint (`bg-[#E6F7F2]/40`).
 
+- 2026-11-22: Typography, Collapsible Sections, Glassmorphism & Spacing Refinements
+  Polished the UI/UX across the shared staff portal shell and all sub-pages with zero business logic or state changes:
+  - **Visible Glassmorphism & Ambient Glows**: Styled sidebar with `bg-[#E8F8F4]/60 backdrop-blur-xl border-r border-white/70 shadow-[4px_0_24px_rgba(13,59,62,0.05)]` supported by subtle ambient gradient blobs (`bg-teal-300/25 blur-3xl`). Replaced native bright cyan scrollbars with transparent track and subtle thumb (`[scrollbar-width:thin] [scrollbar-color:rgba(63,163,150,0.25)_transparent]`).
+  - **Collapsible Navigation Sections**: Added interactive dropdown headers with rotating chevrons (`text-[14px] transition-transform duration-200`) to all four sidebar groups: `WORKSPACE`, `PEOPLE`, `INBOX`, and `CLINIC NOW`. All groups start expanded (`true`) by default, smoothly collapsing and expanding on click, while Reports and the user footer remain permanently pinned.
+  - **Proportional Outline Icons**: Scaled all icons across the sidebar and "Clinic Now" to `text-[16px]` and button/tab icons to `text-[14px]`-`text-[16px]` in uniform professional teal (`#3FA396` / `#0D3B3E`, and white on dark primary CTAs).
+  - **Typography & Button Spacing**: Standardized page headers with geometric sans-serif hierarchy (`text-2xl font-bold tracking-tight text-[#0F292B]`, subtitle `text-sm text-[#4A6062] mt-1`), compact filter pill track (`p-1 gap-1`) and tabs (`px-3 py-1.5 gap-1.5 text-xs sm:text-sm font-medium rounded-full`), select inputs matching filter bar height (`pl-3.5 pr-10 py-2 text-sm rounded-xl`), and primary CTAs with balanced padding (`px-4 py-2 gap-2 font-medium`).
+  - **Sign Out Button Alignment**: Aligned the user footer sign-out button horizontally with `inline-flex items-center gap-1.5 text-xs font-medium` and a `text-[14px]` logout icon.
+
 
 ## 4. Open Items, Decisions & Backlog
 

@@ -4,7 +4,6 @@ import { NavLink, Outlet, useLocation, useNavigate, Link } from 'react-router-do
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../auth/AuthContext';
 import { Avatar } from '../components/ui/Avatar';
-import { Button } from '../components/ui/Button';
 import { NotificationBell } from '../components/notifications/NotificationBell';
 import { RouteErrorBoundary } from '../components/RouteErrorBoundary';
 import { api } from '../lib/api';
@@ -206,6 +205,21 @@ export function PortalLayout() {
   const popoverRef = useRef<HTMLDivElement>(null);
   const popoverTriggerRef = useRef<HTMLButtonElement>(null);
 
+  // Collapsible dropdown menu sections state (all expanded by default)
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({
+    WORKSPACE: true,
+    PEOPLE: true,
+    INBOX: true,
+    'CLINIC NOW': true,
+  });
+
+  const toggleSection = (label: string) => {
+    setOpenSections((prev) => ({
+      ...prev,
+      [label]: prev[label] === undefined ? false : !prev[label],
+    }));
+  };
+
   const [popoverCoords, setPopoverCoords] = useState<{ left: number; bottom: number }>({
     left: 276,
     bottom: 80,
@@ -363,7 +377,7 @@ export function PortalLayout() {
         aria-label={collapsed ? item.label : undefined}
         className={({ isActive }) =>
           `flex items-center ${
-            collapsed ? 'justify-center p-2.5' : 'gap-3 px-3.5 py-2.5'
+            collapsed ? 'justify-center p-2.5' : 'gap-3 px-3.5 py-2'
           } rounded-xl font-medium text-sm transition-all outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396] focus-visible:ring-offset-1 focus-visible:ring-offset-[#E6F7F2] relative ${
             isActive
               ? 'bg-white/90 text-[#0D3B3E] font-semibold border border-teal-200/70 shadow-sm'
@@ -375,12 +389,12 @@ export function PortalLayout() {
           <>
             {isActive && (
               <span
-                className="absolute left-0 top-2 bottom-2 w-1 bg-[#3FA396] rounded-r-full"
+                className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-[#3FA396] rounded-r-full"
                 aria-hidden="true"
               />
             )}
             <span
-              className={`material-symbols-outlined text-[20px] shrink-0 ${
+              className={`material-symbols-outlined text-[16px] shrink-0 ${
                 isActive ? 'text-[#0D3B3E]' : 'text-[#3FA396]'
               }`}
               aria-hidden="true"
@@ -389,7 +403,7 @@ export function PortalLayout() {
             </span>
             {!collapsed && (
               <div className="flex items-center justify-between flex-1 min-w-0">
-                <span className="truncate">{item.label}</span>
+                <span className="truncate text-sm font-medium">{item.label}</span>
                 {Boolean(badgeCount && badgeCount > 0) && (
                   <span
                     data-testid={`${item.label.toLowerCase()}-badge`}
@@ -413,37 +427,61 @@ export function PortalLayout() {
     );
   };
 
-  // Navigation Sections Renderer
+  // Navigation Sections Renderer with collapsible dropdowns
   const renderNavSections = (collapsed: boolean, onItemClick?: () => void) => (
-    <div className="flex flex-col gap-5 px-3 py-3">
-      {navConfig.sections.map((section, idx) => (
-        <div key={section.label || idx} className="flex flex-col gap-1">
-          {section.label && !collapsed && (
-            <span className="px-3 py-1 text-[10px] font-bold text-[#4A6062] uppercase tracking-wider select-none">
-              {section.label}
-            </span>
-          )}
-          {section.items.map((item) => renderNavItem(item, collapsed, onItemClick))}
-        </div>
-      ))}
+    <div className="flex flex-col gap-3 px-3 py-2">
+      {navConfig.sections.map((section, idx) => {
+        const sectionKey = section.label || String(idx);
+        const isOpen = openSections[sectionKey] !== false;
+
+        return (
+          <div key={sectionKey} className="flex flex-col gap-1">
+            {section.label && !collapsed && (
+              <button
+                type="button"
+                onClick={() => toggleSection(sectionKey)}
+                aria-expanded={isOpen}
+                aria-label={`Toggle ${section.label} section`}
+                className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#5A7577] hover:text-[#0D3B3E] transition-colors rounded-lg group select-none cursor-pointer"
+              >
+                <span>{section.label}</span>
+                <span
+                  className={`material-symbols-outlined text-[14px] text-[#5A7577] group-hover:text-[#0D3B3E] transition-transform duration-200 ${
+                    isOpen ? 'rotate-180' : 'rotate-0'
+                  }`}
+                  aria-hidden="true"
+                >
+                  expand_more
+                </span>
+              </button>
+            )}
+            {(collapsed || isOpen) && (
+              <div className="flex flex-col gap-1">
+                {section.items.map((item) => renderNavItem(item, collapsed, onItemClick))}
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 
   return (
     <div className="min-h-screen flex bg-[#F6FCFA] font-sans text-[#0F292B] relative">
-      {/* Subtle soft mint radial glows behind sidebar and main canvas */}
-      <div className="fixed top-0 left-0 w-96 h-96 bg-[#E6F7F2] rounded-full blur-3xl opacity-60 pointer-events-none -z-10" />
-      <div className="fixed bottom-0 left-48 w-80 h-80 bg-teal-100/30 rounded-full blur-3xl opacity-50 pointer-events-none -z-10" />
+      {/* Subtle soft mint-teal ambient gradient blobs/glows behind the sidebar layer */}
+      <div className="fixed top-0 left-0 w-80 h-96 bg-teal-300/25 rounded-full blur-3xl pointer-events-none -z-10" />
+      <div className="fixed top-1/3 left-6 w-72 h-80 bg-[#3FA396]/15 rounded-full blur-3xl pointer-events-none -z-10" />
+      <div className="fixed bottom-0 left-0 w-88 h-96 bg-teal-200/20 rounded-full blur-3xl pointer-events-none -z-10" />
 
       {/* ========================================================
-          DESKTOP LIGHT-MINT GLASS SIDEBAR
+          DESKTOP LIGHT-MINT FROSTED GLASS SIDEBAR
           Width: 264px expanded, 72px collapsed.
-          Frosted light-mint glass panel with 16px backdrop blur,
-          teal-200 border, and soft elevated shadow.
+          Frosted light-mint glass panel with backdrop blur,
+          semi-translucent border, and soft elevated shadow.
           ======================================================== */}
       <aside
         data-testid="portal-sidebar"
-        className={`hidden lg:flex flex-col shrink-0 sticky top-0 h-screen select-none z-40 transition-all duration-300 ease-in-out border-r border-teal-200/60 shadow-[4px_0_24px_rgba(13,59,62,0.04)] bg-[#E6F7F2]/70 backdrop-blur-md text-[#0F292B] ${
+        className={`hidden lg:flex flex-col shrink-0 sticky top-0 h-screen select-none z-40 transition-all duration-300 ease-in-out border-r border-white/70 shadow-[4px_0_24px_rgba(13,59,62,0.05)] bg-[#E8F8F4]/60 backdrop-blur-xl text-[#0F292B] ${
           isCollapsed ? 'w-[72px]' : 'w-[264px]'
         }`}
       >
@@ -482,14 +520,14 @@ export function PortalLayout() {
             title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             className="p-1.5 rounded-lg text-[#4A6062] hover:text-[#0D3B3E] hover:bg-teal-100/50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary shrink-0 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[20px] text-[#3FA396]">
+            <span className="material-symbols-outlined text-[16px] text-[#3FA396]">
               {isCollapsed ? 'chevron_right' : 'chevron_left'}
             </span>
           </button>
         </div>
 
         {/* Scrollable Navigation Area */}
-        <div className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col scrollbar-thin scrollbar-thumb-teal-200/50">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col [scrollbar-width:thin] [scrollbar-color:rgba(63,163,150,0.25)_transparent]">
           {/* Main Sections */}
           {renderNavSections(isCollapsed)}
 
@@ -515,7 +553,7 @@ export function PortalLayout() {
                     aria-expanded={doctorsPopoverOpen}
                     aria-haspopup="dialog"
                   >
-                    <span className="material-symbols-outlined text-[20px] text-[#3FA396]" aria-hidden="true">monitoring</span>
+                    <span className="material-symbols-outlined text-[16px] text-[#3FA396]" aria-hidden="true">monitoring</span>
                     {patientsWaiting > 0 && (
                       <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-500 border border-white animate-pulse" />
                     )}
@@ -524,64 +562,82 @@ export function PortalLayout() {
               ) : (
                 <div
                   data-testid="clinic-now-card"
-                  className="mx-3 p-3.5 rounded-xl bg-white/55 border border-teal-200/50 shadow-xs backdrop-blur-sm flex flex-col gap-2"
+                  className="mx-3 p-3 rounded-xl bg-white/55 border border-teal-200/50 shadow-xs backdrop-blur-sm flex flex-col gap-2"
                 >
-                  <div className="flex items-center justify-between text-[10px] font-bold text-[#4A6062] uppercase tracking-wider px-1">
-                    <span>Clinic Now</span>
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <button
-                      type="button"
-                      ref={popoverTriggerRef}
-                      data-testid="doctors-online-trigger"
-                      onClick={() => {
-                        updatePopoverPosition();
-                        setDoctorsPopoverOpen((v) => !v);
-                      }}
-                      aria-expanded={doctorsPopoverOpen}
-                      aria-haspopup="dialog"
-                      className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[#0F292B] hover:bg-teal-100/40 transition-colors group focus-visible:ring-2 focus-visible:ring-secondary outline-none cursor-pointer text-left"
+                  <button
+                    type="button"
+                    onClick={() => toggleSection('CLINIC NOW')}
+                    aria-expanded={openSections['CLINIC NOW'] !== false}
+                    aria-label="Toggle Clinic Now section"
+                    className="w-full flex items-center justify-between px-1 text-[11px] font-semibold text-[#5A7577] uppercase tracking-wider hover:text-[#0D3B3E] transition-colors group cursor-pointer select-none"
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span>Clinic Now</span>
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
+                    </div>
+                    <span
+                      className={`material-symbols-outlined text-[14px] text-[#5A7577] group-hover:text-[#0D3B3E] transition-transform duration-200 ${
+                        openSections['CLINIC NOW'] !== false ? 'rotate-180' : 'rotate-0'
+                      }`}
+                      aria-hidden="true"
                     >
-                      <span className="flex items-center gap-2 text-xs font-medium">
-                        <span className="material-symbols-outlined text-[16px] text-[#3FA396] group-hover:scale-110 transition-transform" aria-hidden="true">
-                          stethoscope
+                      expand_more
+                    </span>
+                  </button>
+                  {openSections['CLINIC NOW'] !== false && (
+                    <div className="flex flex-col gap-1">
+                      <button
+                        type="button"
+                        ref={popoverTriggerRef}
+                        data-testid="doctors-online-trigger"
+                        onClick={() => {
+                          updatePopoverPosition();
+                          setDoctorsPopoverOpen((v) => !v);
+                        }}
+                        aria-expanded={doctorsPopoverOpen}
+                        aria-haspopup="dialog"
+                        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[#0F292B] hover:bg-teal-100/40 transition-colors group focus-visible:ring-2 focus-visible:ring-secondary outline-none cursor-pointer text-left"
+                      >
+                        <span className="flex items-center gap-2 text-xs font-medium">
+                          <span className="material-symbols-outlined text-[15px] text-[#3FA396] group-hover:scale-110 transition-transform" aria-hidden="true">
+                            stethoscope
+                          </span>
+                          Doctors online
                         </span>
-                        Doctors online
-                      </span>
-                      <span className="font-mono font-bold text-xs text-[#0D3B3E]">
-                        {onlineDoctors}/{totalDoctors}
-                      </span>
-                    </button>
-                    <Link
-                      to="/staff/appointments"
-                      className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[#0F292B] hover:bg-teal-100/40 transition-colors group focus-visible:ring-2 focus-visible:ring-secondary outline-none"
-                    >
-                      <span className="flex items-center gap-2 text-xs font-medium">
-                        <span className="material-symbols-outlined text-[16px] text-[#3FA396] group-hover:scale-110 transition-transform" aria-hidden="true">
-                          hourglass_top
+                        <span className="font-mono font-bold text-xs text-[#0D3B3E]">
+                          {onlineDoctors}/{totalDoctors}
                         </span>
-                        Patients waiting
-                      </span>
-                      <span className="font-mono font-bold text-xs text-[#0D3B3E]">
-                        {patientsWaiting}
-                      </span>
-                    </Link>
-                    <Link
-                      to="/staff/tasks"
-                      className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[#0F292B] hover:bg-teal-100/40 transition-colors group focus-visible:ring-2 focus-visible:ring-secondary outline-none"
-                    >
-                      <span className="flex items-center gap-2 text-xs font-medium">
-                        <span className="material-symbols-outlined text-[16px] text-[#3FA396] group-hover:scale-110 transition-transform" aria-hidden="true">
-                          assignment
+                      </button>
+                      <Link
+                        to="/staff/appointments"
+                        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[#0F292B] hover:bg-teal-100/40 transition-colors group focus-visible:ring-2 focus-visible:ring-secondary outline-none"
+                      >
+                        <span className="flex items-center gap-2 text-xs font-medium">
+                          <span className="material-symbols-outlined text-[15px] text-[#3FA396] group-hover:scale-110 transition-transform" aria-hidden="true">
+                            hourglass_top
+                          </span>
+                          Patients waiting
                         </span>
-                        Tasks due today
-                      </span>
-                      <span className="font-mono font-bold text-xs text-[#0D3B3E]">
-                        {tasksDueToday}
-                      </span>
-                    </Link>
-                  </div>
+                        <span className="font-mono font-bold text-xs text-[#0D3B3E]">
+                          {patientsWaiting}
+                        </span>
+                      </Link>
+                      <Link
+                        to="/staff/tasks"
+                        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[#0F292B] hover:bg-teal-100/40 transition-colors group focus-visible:ring-2 focus-visible:ring-secondary outline-none"
+                      >
+                        <span className="flex items-center gap-2 text-xs font-medium">
+                          <span className="material-symbols-outlined text-[15px] text-[#3FA396] group-hover:scale-110 transition-transform" aria-hidden="true">
+                            assignment
+                          </span>
+                          Tasks due today
+                        </span>
+                        <span className="font-mono font-bold text-xs text-[#0D3B3E]">
+                          {tasksDueToday}
+                        </span>
+                      </Link>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -708,17 +764,16 @@ export function PortalLayout() {
                     </span>
                   </div>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
+                <button
+                  type="button"
                   onClick={handleLogout}
                   title="Sign out"
                   aria-label="Sign out"
-                  className="!px-2.5 !py-1 text-xs text-[#4A6062] hover:text-[#0D3B3E] hover:bg-teal-100/50 focus-visible:ring-2 focus-visible:ring-secondary shrink-0"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#4A6062] hover:text-[#0D3B3E] hover:bg-teal-100/50 focus-visible:ring-2 focus-visible:ring-secondary shrink-0 transition-colors cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[16px] text-[#3FA396] mr-1" aria-hidden="true">logout</span>
+                  <span className="material-symbols-outlined text-[14px] text-[#3FA396]" aria-hidden="true">logout</span>
                   <span>Sign out</span>
-                </Button>
+                </button>
               </div>
             )}
           </div>
@@ -740,7 +795,7 @@ export function PortalLayout() {
           {/* Drawer Content */}
           <div
             data-testid="mobile-drawer"
-            className="relative w-72 max-w-[85vw] bg-[#E6F7F2]/95 backdrop-blur-md text-[#0F292B] flex flex-col h-full z-10 shadow-2xl border-r border-teal-200/60"
+            className="relative w-72 max-w-[85vw] bg-[#E8F8F4]/95 backdrop-blur-xl text-[#0F292B] flex flex-col h-full z-10 shadow-2xl border-r border-white/70"
           >
             {/* Header */}
             <div className="h-16 flex items-center justify-between px-5 border-b border-teal-200/50 shrink-0">
@@ -768,87 +823,105 @@ export function PortalLayout() {
             </div>
 
             {/* Scrollable Sections */}
-            <div className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col scrollbar-thin scrollbar-thumb-teal-200/50">
+            <div className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col [scrollbar-width:thin] [scrollbar-color:rgba(63,163,150,0.25)_transparent]">
               {renderNavSections(false, () => setMobileDrawerOpen(false))}
 
               <div className="flex-1 min-h-4" />
 
               {/* Clinic now in mobile drawer */}
               {navConfig.hasClinicNow && (
-                <div className="mx-3 my-2 p-3 rounded-xl bg-white/60 border border-teal-200/50 flex flex-col gap-2">
-                  <div className="flex items-center justify-between text-[10px] font-bold text-[#4A6062] uppercase tracking-wider px-1">
-                    <span>Clinic Now</span>
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  </div>
-                  <div className="flex flex-col gap-1 text-xs">
-                    <button
-                      type="button"
-                      onClick={() => setMobileDoctorsOpen((v) => !v)}
-                      aria-expanded={mobileDoctorsOpen}
-                      className="flex items-center justify-between px-2 py-1 rounded-lg text-[#0F292B] hover:bg-teal-100/40 transition-colors w-full text-left cursor-pointer font-medium"
+                <div className="mx-3 my-2 p-3 rounded-xl bg-white/55 border border-teal-200/50 shadow-xs flex flex-col gap-2">
+                  <button
+                    type="button"
+                    onClick={() => toggleSection('CLINIC NOW')}
+                    aria-expanded={openSections['CLINIC NOW'] !== false}
+                    aria-label="Toggle Clinic Now section"
+                    className="w-full flex items-center justify-between px-1 text-[11px] font-semibold text-[#5A7577] uppercase tracking-wider hover:text-[#0D3B3E] transition-colors group cursor-pointer select-none"
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span>Clinic Now</span>
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
+                    </div>
+                    <span
+                      className={`material-symbols-outlined text-[14px] text-[#5A7577] group-hover:text-[#0D3B3E] transition-transform duration-200 ${
+                        openSections['CLINIC NOW'] !== false ? 'rotate-180' : 'rotate-0'
+                      }`}
+                      aria-hidden="true"
                     >
-                      <span className="flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-[15px] text-[#3FA396]" aria-hidden="true">
-                          stethoscope
+                      expand_more
+                    </span>
+                  </button>
+                  {openSections['CLINIC NOW'] !== false && (
+                    <div className="flex flex-col gap-1 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => setMobileDoctorsOpen((v) => !v)}
+                        aria-expanded={mobileDoctorsOpen}
+                        className="flex items-center justify-between px-2 py-1 rounded-lg text-[#0F292B] hover:bg-teal-100/40 transition-colors w-full text-left cursor-pointer font-medium"
+                      >
+                        <span className="flex items-center gap-1.5">
+                          <span className="material-symbols-outlined text-[15px] text-[#3FA396]" aria-hidden="true">
+                            stethoscope
+                          </span>
+                          Doctors online
                         </span>
-                        Doctors online
-                      </span>
-                      <span className="font-mono font-bold text-[#0D3B3E]">{onlineDoctors}/{totalDoctors}</span>
-                    </button>
-                    {mobileDoctorsOpen && (
-                      <div className="flex flex-col gap-1 p-2 rounded-xl bg-teal-50 border border-teal-100 my-1">
-                        {doctorsList.length === 0 ? (
-                          <p className="text-[11px] text-[#4A6062] italic text-center py-1">No doctors scheduled on duty.</p>
-                        ) : (
-                          doctorsList.map((doc: any) => (
-                            <div key={doc._id} className="flex items-center justify-between py-1 text-[11px]">
-                              <div className="flex items-center gap-2 truncate">
+                        <span className="font-mono font-bold text-[#0D3B3E]">{onlineDoctors}/{totalDoctors}</span>
+                      </button>
+                      {mobileDoctorsOpen && (
+                        <div className="flex flex-col gap-1 p-2 rounded-xl bg-teal-50 border border-teal-100 my-1">
+                          {doctorsList.length === 0 ? (
+                            <p className="text-[11px] text-[#4A6062] italic text-center py-1">No doctors scheduled on duty.</p>
+                          ) : (
+                            doctorsList.map((doc: any) => (
+                              <div key={doc._id} className="flex items-center justify-between py-1 text-[11px]">
+                                <div className="flex items-center gap-2 truncate">
+                                  <span
+                                    className={`w-2 h-2 rounded-full shrink-0 ${
+                                      doc.isOnline ? 'bg-emerald-500' : 'bg-slate-300'
+                                    }`}
+                                  />
+                                  <span className="text-[#0F292B] truncate font-medium">{doc.name}</span>
+                                </div>
                                 <span
-                                  className={`w-2 h-2 rounded-full shrink-0 ${
-                                    doc.isOnline ? 'bg-emerald-500' : 'bg-slate-300'
+                                  className={`text-[9px] px-1.5 py-0.5 rounded-full ${
+                                    doc.isOnline ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-[#4A6062] border border-slate-200'
                                   }`}
-                                />
-                                <span className="text-[#0F292B] truncate font-medium">{doc.name}</span>
+                                >
+                                  {doc.isOnline ? 'Online' : 'Offline'}
+                                </span>
                               </div>
-                              <span
-                                className={`text-[9px] px-1.5 py-0.5 rounded-full ${
-                                  doc.isOnline ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-[#4A6062] border border-slate-200'
-                                }`}
-                              >
-                                {doc.isOnline ? 'Online' : 'Offline'}
-                              </span>
-                            </div>
-                          ))
-                        )}
-                      </div>
-                    )}
-                    <Link
-                      to="/staff/appointments"
-                      onClick={() => setMobileDrawerOpen(false)}
-                      className="flex items-center justify-between px-2 py-1 rounded-lg text-[#0F292B] hover:bg-teal-100/40 transition-colors font-medium"
-                    >
-                      <span className="flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-[15px] text-[#3FA396]" aria-hidden="true">
-                          hourglass_top
+                            ))
+                          )}
+                        </div>
+                      )}
+                      <Link
+                        to="/staff/appointments"
+                        onClick={() => setMobileDrawerOpen(false)}
+                        className="flex items-center justify-between px-2 py-1 rounded-lg text-[#0F292B] hover:bg-teal-100/40 transition-colors font-medium"
+                      >
+                        <span className="flex items-center gap-1.5">
+                          <span className="material-symbols-outlined text-[15px] text-[#3FA396]" aria-hidden="true">
+                            hourglass_top
+                          </span>
+                          Patients waiting
                         </span>
-                        Patients waiting
-                      </span>
-                      <span className="font-mono font-bold text-[#0D3B3E]">{patientsWaiting}</span>
-                    </Link>
-                    <Link
-                      to="/staff/tasks"
-                      onClick={() => setMobileDrawerOpen(false)}
-                      className="flex items-center justify-between px-2 py-1 rounded-lg text-[#0F292B] hover:bg-teal-100/40 transition-colors font-medium"
-                    >
-                      <span className="flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-[15px] text-[#3FA396]" aria-hidden="true">
-                          assignment
+                        <span className="font-mono font-bold text-[#0D3B3E]">{patientsWaiting}</span>
+                      </Link>
+                      <Link
+                        to="/staff/tasks"
+                        onClick={() => setMobileDrawerOpen(false)}
+                        className="flex items-center justify-between px-2 py-1 rounded-lg text-[#0F292B] hover:bg-teal-100/40 transition-colors font-medium"
+                      >
+                        <span className="flex items-center gap-1.5">
+                          <span className="material-symbols-outlined text-[15px] text-[#3FA396]" aria-hidden="true">
+                            assignment
+                          </span>
+                          Tasks due today
                         </span>
-                        Tasks due today
-                      </span>
-                      <span className="font-mono font-bold text-[#0D3B3E]">{tasksDueToday}</span>
-                    </Link>
-                  </div>
+                        <span className="font-mono font-bold text-[#0D3B3E]">{tasksDueToday}</span>
+                      </Link>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -876,15 +949,16 @@ export function PortalLayout() {
                       </span>
                     </div>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
+                  <button
+                    type="button"
                     onClick={handleLogout}
-                    className="!px-2.5 !py-1 text-xs text-[#4A6062] hover:text-[#0D3B3E] hover:bg-teal-100/50 shrink-0"
+                    title="Sign out"
+                    aria-label="Sign out"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#4A6062] hover:text-[#0D3B3E] hover:bg-teal-100/50 shrink-0 transition-colors cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-[16px] text-[#3FA396] mr-1">logout</span>
+                    <span className="material-symbols-outlined text-[14px] text-[#3FA396]" aria-hidden="true">logout</span>
                     <span>Sign out</span>
-                  </Button>
+                  </button>
                 </div>
               </div>
             </div>

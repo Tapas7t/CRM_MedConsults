@@ -30,7 +30,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     const sizeStyles = {
       sm: 'text-xs px-3.5 py-1.5 gap-1.5',
-      md: 'text-sm px-5 py-2.5 gap-2',
+      md: 'text-sm px-4 py-2 gap-2 font-medium',
       lg: 'text-base px-7 py-3.5 gap-2.5',
     }[size];
 

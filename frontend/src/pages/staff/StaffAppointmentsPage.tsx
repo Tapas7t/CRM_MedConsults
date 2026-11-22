@@ -273,7 +273,7 @@ export function StaffAppointmentsPage() {
             <Button
               variant="primary"
               onClick={() => setWalkInOpen(true)}
-              leftIcon={<span className="material-symbols-outlined text-[18px]">add_box</span>}
+              leftIcon={<span className="material-symbols-outlined text-[16px]">add_box</span>}
             >
               Register Walk-in
             </Button>

@@ -400,28 +400,28 @@ export function Patient360Page() {
               setBookingError(null);
               setBookModalOpen(true);
             }}
-            leftIcon={<span className="material-symbols-outlined text-[18px]">calendar_add_on</span>}
+            leftIcon={<span className="material-symbols-outlined text-[16px]">calendar_add_on</span>}
           >
             Book Appointment
           </Button>
           <Button
             variant="outline"
             onClick={() => setAddNoteOpen(true)}
-            leftIcon={<span className="material-symbols-outlined text-[18px] text-[#3FA396]">note_add</span>}
+            leftIcon={<span className="material-symbols-outlined text-[16px] text-[#3FA396]">note_add</span>}
           >
             Add Note
           </Button>
           <Button
             variant="outline"
             onClick={() => setAddTaskOpen(true)}
-            leftIcon={<span className="material-symbols-outlined text-[18px] text-[#3FA396]">add_task</span>}
+            leftIcon={<span className="material-symbols-outlined text-[16px] text-[#3FA396]">add_task</span>}
           >
             Add Task
           </Button>
           <Button
             variant="ghost"
             onClick={() => setEditDetailsOpen(true)}
-            leftIcon={<span className="material-symbols-outlined text-[18px] text-[#3FA396]">edit</span>}
+            leftIcon={<span className="material-symbols-outlined text-[16px] text-[#3FA396]">edit</span>}
           >
             Edit
           </Button>
