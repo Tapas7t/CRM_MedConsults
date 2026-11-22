@@ -7,6 +7,7 @@ export interface StatCardProps {
     value: number;
     trend: 'up' | 'down' | 'neutral';
     label?: string;
+    isPercentage?: boolean;
   };
   icon?: string;
   className?: string;
@@ -36,7 +37,7 @@ export function StatCard({
         <span className="text-2xl font-bold text-[#0F292B] font-headline">{value}</span>
       </div>
 
-      {change && (
+      {change && typeof change.value === 'number' && !isNaN(change.value) && (
         <div className="flex items-center gap-1.5 text-xs">
           <span
             className={`font-semibold inline-flex items-center ${
@@ -54,7 +55,7 @@ export function StatCard({
                 ? 'arrow_downward'
                 : 'remove'}
             </span>
-            {Math.abs(change.value)}%
+            {Math.abs(change.value)}{change.isPercentage !== false ? '%' : ''}
           </span>
           <span className="text-on-surface-variant">{change.label || 'vs last period'}</span>
         </div>

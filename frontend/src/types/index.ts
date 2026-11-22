@@ -221,30 +221,35 @@ export interface PeriodMetrics {
 }
 
 export interface ReportsSummaryData {
-  from: string;
-  to: string;
+  period?: { from: string; to: string };
+  previousPeriod?: { from: string; to: string };
+  from?: string;
+  to?: string;
   current: PeriodMetrics;
   previous: PeriodMetrics;
   change: {
     totalLeads: number;
-    convertedLeads: number;
+    convertedLeads?: number;
     conversionRate: number;
     totalAppointments: number;
-    noShows: number;
+    noShows?: number;
     noShowRate: number;
   };
 }
 
 export interface LeadsBySourceData {
-  from: string;
-  to: string;
+  total?: number;
+  from?: string;
+  to?: string;
   sources: Array<{ source: string; count: number; percentage: number }>;
 }
 
 export interface FunnelStageData {
-  from: string;
-  to: string;
-  funnel: Array<{ stage: string; count: number; conversionRate: number }>;
+  total?: number;
+  from?: string;
+  to?: string;
+  stages?: Array<{ stage: string; count: number; conversionRate?: number }>;
+  funnel?: Array<{ stage: string; count: number; conversionRate?: number }>;
 }
 
 export interface AppointmentsSummaryData {

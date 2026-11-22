@@ -7,6 +7,8 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { StatCard } from '../../components/ui/StatCard';
 import { Card } from '../../components/ui/Card';
 import { Skeleton } from '../../components/ui/Skeleton';
+import { Button } from '../../components/ui/Button';
+import { EmptyState } from '../../components/ui/EmptyState';
 import type {
   ReportsSummaryData,
   LeadsBySourceData,
@@ -22,7 +24,7 @@ export function StaffReportsPage() {
 
   const todayKolkata = getTodayKolkataString();
 
-  // Helper to compute date offset
+  // Helper to compute date offset in Kolkata timezone
   const getOffsetDate = (daysAgo: number) => {
     const d = new Date();
     d.setDate(d.getDate() - daysAgo);
@@ -33,10 +35,19 @@ export function StaffReportsPage() {
   const [fromDate, setFromDate] = useState<string>(getOffsetDate(30));
   const [toDate, setToDate] = useState<string>(todayKolkata);
   const [rangeError, setRangeError] = useState<string | null>(null);
+  const [activePreset, setActivePreset] = useState<number | null>(30);
 
   // Validate date range: from <= to and max 366 days
   const handleRangeChange = (newFrom: string, newTo: string) => {
-    setRangeError(null);
+    setActivePreset(null);
+    setFromDate(newFrom);
+    setToDate(newTo);
+
+    if (!newFrom || !newTo) {
+      setRangeError('Both start date and end date are required.');
+      return;
+    }
+
     const fromTime = new Date(newFrom).getTime();
     const toTime = new Date(newTo).getTime();
 
@@ -51,20 +62,24 @@ export function StaffReportsPage() {
       return;
     }
 
-    setFromDate(newFrom);
-    setToDate(newTo);
+    setRangeError(null);
   };
 
   // Quick Range Presets
   const handleQuickPreset = (days: number) => {
     const newFrom = getOffsetDate(days);
-    handleRangeChange(newFrom, todayKolkata);
+    setRangeError(null);
+    setFromDate(newFrom);
+    setToDate(todayKolkata);
+    setActivePreset(days);
   };
 
   // 1. Fetch Summary Metrics
   const {
     data: summaryData,
     isLoading: isSummaryLoading,
+    isError: isSummaryError,
+    refetch: refetchSummary,
   } = useQuery({
     queryKey: ['reports-summary', fromDate, toDate],
     queryFn: async () => {
@@ -73,11 +88,16 @@ export function StaffReportsPage() {
       );
       return res.data.data;
     },
-    enabled: !rangeError,
+    enabled: !rangeError && Boolean(fromDate && toDate),
   });
 
   // 2. Fetch Leads by Source
-  const { data: sourceData, isLoading: isSourceLoading } = useQuery({
+  const {
+    data: sourceData,
+    isLoading: isSourceLoading,
+    isError: isSourceError,
+    refetch: refetchSource,
+  } = useQuery({
     queryKey: ['reports-leads-by-source', fromDate, toDate],
     queryFn: async () => {
       const res = await api.get<ApiSuccessResponse<LeadsBySourceData>>(
@@ -85,11 +105,16 @@ export function StaffReportsPage() {
       );
       return res.data.data;
     },
-    enabled: !rangeError,
+    enabled: !rangeError && Boolean(fromDate && toDate),
   });
 
   // 3. Fetch Conversion Funnel
-  const { data: funnelData, isLoading: isFunnelLoading } = useQuery({
+  const {
+    data: funnelData,
+    isLoading: isFunnelLoading,
+    isError: isFunnelError,
+    refetch: refetchFunnel,
+  } = useQuery({
     queryKey: ['reports-funnel', fromDate, toDate],
     queryFn: async () => {
       const res = await api.get<ApiSuccessResponse<FunnelStageData>>(
@@ -97,11 +122,42 @@ export function StaffReportsPage() {
       );
       return res.data.data;
     },
-    enabled: !rangeError,
+    enabled: !rangeError && Boolean(fromDate && toDate),
   });
 
+  const isAnyLoading = isSummaryLoading || isSourceLoading || isFunnelLoading;
+  const isAnyError = isSummaryError || isSourceError || isFunnelError;
+
+  const handleRetryAll = () => {
+    if (isSummaryError) refetchSummary();
+    if (isSourceError) refetchSource();
+    if (isFunnelError) refetchFunnel();
+  };
+
   const cur = summaryData?.current;
+  const prev = summaryData?.previous;
   const change = summaryData?.change;
+
+  // Safe calculated delta for converted leads
+  const convertedLeadsChange =
+    change?.convertedLeads ??
+    ((cur?.convertedLeads ?? 0) - (prev?.convertedLeads ?? 0));
+
+  // Defensive array extraction
+  const sourcesList = sourceData?.sources || [];
+  const totalSourceCount =
+    sourceData?.total ?? sourcesList.reduce((acc, s) => acc + (s.count || 0), 0);
+
+  const stagesList = funnelData?.stages || funnelData?.funnel || [];
+  const totalFunnelCount =
+    funnelData?.total ?? stagesList.reduce((acc, s) => acc + (s.count || 0), 0);
+
+  // Check if current range has zero activity
+  const isRangeEmpty =
+    !isAnyLoading &&
+    !isAnyError &&
+    (cur?.totalLeads ?? 0) === 0 &&
+    (cur?.totalAppointments ?? 0) === 0;
 
   return (
     <div className="flex flex-col gap-6 pb-12">
@@ -113,28 +169,40 @@ export function StaffReportsPage() {
       {/* Date Range Selection Bar */}
       <Card padding="md" className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
         {/* Quick Range Buttons */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <span className="text-xs font-bold text-[#4A6062] uppercase tracking-wider mr-1">
             Period:
           </span>
           <button
             type="button"
             onClick={() => handleQuickPreset(7)}
-            className="px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-50 hover:bg-teal-100/70 text-[#0D3B3E] transition-colors"
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+              activePreset === 7
+                ? 'bg-secondary text-on-secondary shadow-xs'
+                : 'bg-teal-50 hover:bg-teal-100/70 text-[#0D3B3E]'
+            }`}
           >
             Last 7 Days
           </button>
           <button
             type="button"
             onClick={() => handleQuickPreset(30)}
-            className="px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-50 hover:bg-teal-100/70 text-[#0D3B3E] transition-colors"
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+              activePreset === 30
+                ? 'bg-secondary text-on-secondary shadow-xs'
+                : 'bg-teal-50 hover:bg-teal-100/70 text-[#0D3B3E]'
+            }`}
           >
             Last 30 Days
           </button>
           <button
             type="button"
             onClick={() => handleQuickPreset(90)}
-            className="px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-50 hover:bg-teal-100/70 text-[#0D3B3E] transition-colors"
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+              activePreset === 90
+                ? 'bg-secondary text-on-secondary shadow-xs'
+                : 'bg-teal-50 hover:bg-teal-100/70 text-[#0D3B3E]'
+            }`}
           >
             Last 90 Days
           </button>
@@ -160,85 +228,140 @@ export function StaffReportsPage() {
         </div>
       </Card>
 
+      {/* Date Validation Alert */}
       {rangeError && (
-        <div className="p-3.5 rounded-xl bg-error-container/20 border border-error/30 text-error text-xs flex items-center gap-2">
+        <div
+          role="alert"
+          className="p-3.5 rounded-xl bg-error-container/20 border border-error/30 text-error text-xs flex items-center gap-2"
+        >
           <span className="material-symbols-outlined text-base">error</span>
           <span>{rangeError}</span>
         </div>
       )}
 
-      {/* 5 Summary Cards */}
+      {/* API Error State */}
+      {isAnyError && !rangeError && (
+        <Card padding="lg" className="border-error/20 bg-error-container/10">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-error-container text-error flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-xl">cloud_off</span>
+              </div>
+              <div>
+                <h3 className="font-headline text-sm font-bold text-[#0F292B]">
+                  Unable to load reports telemetry
+                </h3>
+                <p className="text-xs text-[#4A6062] mt-0.5">
+                  Failed to fetch clinic performance metrics. Please verify your connection or retry.
+                </p>
+              </div>
+            </div>
+            <Button variant="primary" size="sm" onClick={handleRetryAll}>
+              <span className="material-symbols-outlined text-sm">refresh</span>
+              Try Again
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      {/* Empty State for Period with Zero Activity */}
+      {isRangeEmpty && (
+        <EmptyState
+          icon="query_stats"
+          title="No clinic activity recorded for this period"
+          description="There were no leads, consultations, or queue movements recorded within the selected date range. Try choosing a broader period."
+        />
+      )}
+
+      {/* 5 Summary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        <StatCard
-          title="Total Leads"
-          value={isSummaryLoading ? '...' : cur?.totalLeads ?? 0}
-          change={
-            change
-              ? {
-                  value: change.totalLeads,
-                  trend: change.totalLeads >= 0 ? 'up' : 'down',
-                  label: 'vs prior period',
-                }
-              : undefined
-          }
-          icon="group_add"
-        />
-        <StatCard
-          title="Converted Leads"
-          value={isSummaryLoading ? '...' : cur?.convertedLeads ?? 0}
-          change={
-            change
-              ? {
-                  value: change.convertedLeads,
-                  trend: change.convertedLeads >= 0 ? 'up' : 'down',
-                  label: 'vs prior period',
-                }
-              : undefined
-          }
-          icon="how_to_reg"
-        />
-        <StatCard
-          title="Conversion Rate"
-          value={isSummaryLoading ? '...' : `${cur?.conversionRate ?? 0}%`}
-          change={
-            change
-              ? {
-                  value: change.conversionRate,
-                  trend: change.conversionRate >= 0 ? 'up' : 'down',
-                  label: 'pts vs prior',
-                }
-              : undefined
-          }
-          icon="percent"
-        />
-        <StatCard
-          title="Total Appointments"
-          value={isSummaryLoading ? '...' : cur?.totalAppointments ?? 0}
-          change={
-            change
-              ? {
-                  value: change.totalAppointments,
-                  trend: change.totalAppointments >= 0 ? 'up' : 'down',
-                  label: 'vs prior period',
-                }
-              : undefined
-          }
-          icon="calendar_month"
-        />
-        <StatCard
-          title="No-Show Rate"
-          value={isSummaryLoading ? '...' : `${cur?.noShowRate ?? 0}%`}
-          change={
-            change
-              ? {
-                  value: change.noShowRate,
-                  trend: change.noShowRate <= 0 ? 'up' : 'down',
-                  label: 'pts vs prior',
-                }
-              : undefined
-          }
-          icon="person_cancel"
-        />
+        {isSummaryLoading ? (
+          Array.from({ length: 5 }).map((_, i) => (
+            <Card key={i} padding="md" className="flex flex-col gap-2">
+              <Skeleton variant="text" width="60%" height="16px" />
+              <Skeleton variant="text" width="40%" height="32px" />
+              <Skeleton variant="text" width="50%" height="12px" />
+            </Card>
+          ))
+        ) : (
+          <>
+            <StatCard
+              title="Total Leads"
+              value={cur?.totalLeads ?? 0}
+              change={
+                change
+                  ? {
+                      value: change.totalLeads,
+                      trend: change.totalLeads >= 0 ? 'up' : 'down',
+                      label: 'vs prior period',
+                      isPercentage: false,
+                    }
+                  : undefined
+              }
+              icon="group_add"
+            />
+            <StatCard
+              title="Converted Leads"
+              value={cur?.convertedLeads ?? 0}
+              change={
+                change || prev
+                  ? {
+                      value: convertedLeadsChange,
+                      trend: convertedLeadsChange >= 0 ? 'up' : 'down',
+                      label: 'vs prior period',
+                      isPercentage: false,
+                    }
+                  : undefined
+              }
+              icon="how_to_reg"
+            />
+            <StatCard
+              title="Conversion Rate"
+              value={`${cur?.conversionRate ?? 0}%`}
+              change={
+                change
+                  ? {
+                      value: change.conversionRate,
+                      trend: change.conversionRate >= 0 ? 'up' : 'down',
+                      label: 'pts vs prior',
+                      isPercentage: true,
+                    }
+                  : undefined
+              }
+              icon="percent"
+            />
+            <StatCard
+              title="Total Appointments"
+              value={cur?.totalAppointments ?? 0}
+              change={
+                change
+                  ? {
+                      value: change.totalAppointments,
+                      trend: change.totalAppointments >= 0 ? 'up' : 'down',
+                      label: 'vs prior period',
+                      isPercentage: false,
+                    }
+                  : undefined
+              }
+              icon="calendar_month"
+            />
+            <StatCard
+              title="No-Show Rate"
+              value={`${cur?.noShowRate ?? 0}%`}
+              change={
+                change
+                  ? {
+                      value: change.noShowRate,
+                      trend: change.noShowRate <= 0 ? 'up' : 'down',
+                      label: 'pts vs prior',
+                      isPercentage: true,
+                    }
+                  : undefined
+              }
+              icon="person_cancel"
+            />
+          </>
+        )}
       </div>
 
       {/* Visual Analytics Grid: Leads by Source & Funnel Stages */}
@@ -250,8 +373,8 @@ export function StaffReportsPage() {
               <h2 className="font-headline text-sm font-bold text-[#0F292B]">
                 Leads by Source Channel
               </h2>
-              <span className="text-xs text-[#4A6062]">
-                {sourceData?.sources?.reduce((acc, s) => acc + s.count, 0) || 0} Total
+              <span className="text-xs text-[#4A6062] font-mono">
+                {isSourceLoading ? '...' : `${totalSourceCount} Total`}
               </span>
             </div>
 
@@ -261,16 +384,22 @@ export function StaffReportsPage() {
                 <Skeleton variant="rectangular" height="24px" className="rounded-lg" />
                 <Skeleton variant="rectangular" height="24px" className="rounded-lg" />
               </div>
-            ) : !sourceData || sourceData.sources.length === 0 ? (
+            ) : isSourceError ? (
+              <p className="text-xs text-error py-6 text-center">
+                Failed to load lead channel telemetry.
+              </p>
+            ) : sourcesList.length === 0 ? (
               <p className="text-xs text-[#4A6062] py-8 text-center italic">
                 No lead intake data recorded in this period.
               </p>
             ) : (
               <div className="flex flex-col gap-3.5">
-                {sourceData.sources.map((s) => (
+                {sourcesList.map((s) => (
                   <div key={s.source} className="flex flex-col gap-1">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-[#0F292B] capitalize">{s.source.replace('_', ' ')}</span>
+                      <span className="font-bold text-[#0F292B] capitalize">
+                        {s.source.replace(/_/g, ' ')}
+                      </span>
                       <span className="text-[#4A6062] font-mono">
                         {s.count} ({s.percentage}%)
                       </span>
@@ -306,9 +435,9 @@ export function StaffReportsPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-teal-50">
-                      {sourceData.sources.map((s) => (
+                      {sourcesList.map((s) => (
                         <tr key={s.source}>
-                          <td className="p-2 capitalize">{s.source}</td>
+                          <td className="p-2 capitalize">{s.source.replace(/_/g, ' ')}</td>
                           <td className="p-2 font-mono">{s.count}</td>
                           <td className="p-2 font-mono">{s.percentage}%</td>
                         </tr>
@@ -328,8 +457,8 @@ export function StaffReportsPage() {
               <h2 className="font-headline text-sm font-bold text-[#0F292B]">
                 Conversion Pipeline Funnel
               </h2>
-              <span className="text-xs text-[#4A6062]">
-                Stage Conversion Rates
+              <span className="text-xs text-[#4A6062] font-mono">
+                {isFunnelLoading ? '...' : `${totalFunnelCount} Leads`}
               </span>
             </div>
 
@@ -337,40 +466,54 @@ export function StaffReportsPage() {
               <div className="flex flex-col gap-3 py-4">
                 <Skeleton variant="rectangular" height="24px" className="rounded-lg" />
                 <Skeleton variant="rectangular" height="24px" className="rounded-lg" />
+                <Skeleton variant="rectangular" height="24px" className="rounded-lg" />
               </div>
-            ) : !funnelData || funnelData.funnel.length === 0 ? (
+            ) : isFunnelError ? (
+              <p className="text-xs text-error py-6 text-center">
+                Failed to load conversion funnel data.
+              </p>
+            ) : stagesList.length === 0 ? (
               <p className="text-xs text-[#4A6062] py-8 text-center italic">
                 No funnel progression events recorded in this period.
               </p>
             ) : (
               <div className="flex flex-col gap-3">
-                {funnelData.funnel.map((stage, idx) => (
-                  <div key={stage.stage} className="flex flex-col gap-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-[#0F292B] capitalize">
-                        {idx + 1}. {stage.stage.replace(/_/g, ' ')}
-                      </span>
-                      <span className="text-[#4A6062] font-mono">
-                        {stage.count} leads ({stage.conversionRate}%)
-                      </span>
-                    </div>
+                {stagesList.map((stage, idx) => {
+                  const stageRate =
+                    typeof stage.conversionRate === 'number'
+                      ? stage.conversionRate
+                      : totalFunnelCount > 0
+                      ? Number(((stage.count / totalFunnelCount) * 100).toFixed(1))
+                      : 0;
 
-                    {/* Step Visual Bar */}
-                    <div
-                      role="progressbar"
-                      aria-valuenow={stage.conversionRate}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-label={`${stage.stage} conversion rate`}
-                      className="w-full h-3 bg-teal-50 rounded-full overflow-hidden border border-teal-100"
-                    >
+                  return (
+                    <div key={stage.stage} className="flex flex-col gap-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-bold text-[#0F292B] capitalize">
+                          {idx + 1}. {stage.stage.replace(/_/g, ' ')}
+                        </span>
+                        <span className="text-[#4A6062] font-mono">
+                          {stage.count} leads ({stageRate}%)
+                        </span>
+                      </div>
+
+                      {/* Step Visual Bar */}
                       <div
-                        className="h-full bg-gradient-to-r from-emerald-400 to-teal-700 rounded-full transition-all duration-500"
-                        style={{ width: `${Math.min(100, Math.max(0, stage.conversionRate))}%` }}
-                      />
+                        role="progressbar"
+                        aria-valuenow={stageRate}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-label={`${stage.stage} conversion rate`}
+                        className="w-full h-3 bg-teal-50 rounded-full overflow-hidden border border-teal-100"
+                      >
+                        <div
+                          className="h-full bg-gradient-to-r from-emerald-400 to-teal-700 rounded-full transition-all duration-500"
+                          style={{ width: `${Math.min(100, Math.max(0, stageRate))}%` }}
+                        />
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
 
                 {/* Accessible Text Table Alternative */}
                 <details className="mt-2 text-xs text-[#4A6062]">
@@ -382,17 +525,25 @@ export function StaffReportsPage() {
                       <tr>
                         <th className="p-2">Stage</th>
                         <th className="p-2">Leads</th>
-                        <th className="p-2">Conversion</th>
+                        <th className="p-2">Share</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-teal-50">
-                      {funnelData.funnel.map((f) => (
-                        <tr key={f.stage}>
-                          <td className="p-2 capitalize">{f.stage.replace(/_/g, ' ')}</td>
-                          <td className="p-2 font-mono">{f.count}</td>
-                          <td className="p-2 font-mono">{f.conversionRate}%</td>
-                        </tr>
-                      ))}
+                      {stagesList.map((f) => {
+                        const stageRate =
+                          typeof f.conversionRate === 'number'
+                            ? f.conversionRate
+                            : totalFunnelCount > 0
+                            ? Number(((f.count / totalFunnelCount) * 100).toFixed(1))
+                            : 0;
+                        return (
+                          <tr key={f.stage}>
+                            <td className="p-2 capitalize">{f.stage.replace(/_/g, ' ')}</td>
+                            <td className="p-2 font-mono">{f.count}</td>
+                            <td className="p-2 font-mono">{stageRate}%</td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </details>

@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { Avatar } from '../components/ui/Avatar';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { NotificationBell } from '../components/notifications/NotificationBell';
+import { RouteErrorBoundary } from '../components/RouteErrorBoundary';
 import type { UserRole } from '../types';
 
 interface NavItem {
@@ -64,6 +65,7 @@ export function PortalLayout() {
   const { user, logout } = useAuth();
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
 
   if (!user) return null;
 
@@ -261,7 +263,9 @@ export function PortalLayout() {
 
         {/* Body Viewport */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
-          <Outlet />
+          <RouteErrorBoundary locationKey={location.pathname}>
+            <Outlet />
+          </RouteErrorBoundary>
         </main>
       </div>
     </div>

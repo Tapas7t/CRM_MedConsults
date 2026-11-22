@@ -433,7 +433,7 @@ describe('Staff (Reception) Portal Integration Suite', () => {
     renderWithClient(<StaffReportsPage />);
 
     expect(await screen.findByText('Reception & Intake Reports')).toBeInTheDocument();
-    expect(screen.getByText('Conversion Rate')).toBeInTheDocument();
+    expect(await screen.findByText('Conversion Rate')).toBeInTheDocument();
 
     // Attempt to select range > 366 days
     const fromInput = screen.getByLabelText(/start date/i);
