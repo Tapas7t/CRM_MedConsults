@@ -1,11 +1,17 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, getApiError } from '../../lib/api';
 import { useDocumentMeta } from '../../lib/seo';
 import {
   getTodayKolkataString,
+  getTomorrowKolkataString,
+  getKolkataOffsetDateString,
+  getKolkataWeekDays,
+  getKolkataWeekBoundsUtc,
   formatKolkataDate,
   formatKolkataTime,
+  formatKolkataDayHeader,
 } from '../../lib/date';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Button } from '../../components/ui/Button';
@@ -34,13 +40,31 @@ export function StaffAppointmentsPage() {
   );
 
   const queryClient = useQueryClient();
-  const todayKolkata = getTodayKolkataString();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  // Navigation & Filter states
-  const [selectedDate, setSelectedDate] = useState<string>(todayKolkata);
+  const todayKolkata = getTodayKolkataString();
+  const tomorrowKolkata = getTomorrowKolkataString();
+
+  // Active view: 'today' | 'tomorrow' | 'week'
+  const urlView = searchParams.get('view');
+  const activeView: 'today' | 'tomorrow' | 'week' =
+    urlView === 'tomorrow' ? 'tomorrow' : urlView === 'week' ? 'week' : 'today';
+
+  // Selected date from URL or default based on view
+  const urlDate = searchParams.get('date');
+  const selectedDate =
+    urlDate && /^\d{4}-\d{2}-\d{2}$/.test(urlDate)
+      ? urlDate
+      : activeView === 'tomorrow'
+      ? tomorrowKolkata
+      : todayKolkata;
+
+  // Filter states
   const [selectedDoctorId, setSelectedDoctorId] = useState<string>('');
   const [selectedStatus, setSelectedStatus] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [page, setPage] = useState<number>(1);
+  const [allAppointments, setAllAppointments] = useState<Appointment[]>([]);
 
   // Modals state
   const [walkInOpen, setWalkInOpen] = useState(false);
@@ -70,6 +94,43 @@ export function StaffAppointmentsPage() {
   // General action error
   const [actionError, setActionError] = useState<string | null>(null);
 
+  // View & Date Navigation Handlers updating URL
+  const handleSelectView = (view: 'today' | 'tomorrow' | 'week') => {
+    setPage(1);
+    if (view === 'today') {
+      setSearchParams({ view: 'today', date: todayKolkata });
+    } else if (view === 'tomorrow') {
+      setSearchParams({ view: 'tomorrow', date: tomorrowKolkata });
+    } else {
+      setSearchParams({ view: 'week', date: todayKolkata });
+    }
+  };
+
+  const handleDateChange = (newDate: string) => {
+    setPage(1);
+    const view = newDate === todayKolkata ? 'today' : newDate === tomorrowKolkata ? 'tomorrow' : 'today';
+    setSearchParams({ view, date: newDate });
+  };
+
+  const handlePrevDay = () => {
+    setPage(1);
+    const prev = getKolkataOffsetDateString(-1, selectedDate);
+    const view = prev === todayKolkata ? 'today' : prev === tomorrowKolkata ? 'tomorrow' : 'today';
+    setSearchParams({ view, date: prev });
+  };
+
+  const handleNextDay = () => {
+    setPage(1);
+    const next = getKolkataOffsetDateString(1, selectedDate);
+    const view = next === todayKolkata ? 'today' : next === tomorrowKolkata ? 'tomorrow' : 'today';
+    setSearchParams({ view, date: next });
+  };
+
+  // Reset page when filters change
+  useEffect(() => {
+    setPage(1);
+  }, [activeView, selectedDate, selectedDoctorId, selectedStatus]);
+
   // 1. Fetch Doctors for filters
   const { data: doctors = [] } = useQuery({
     queryKey: ['doctors', 'approved'],
@@ -79,25 +140,66 @@ export function StaffAppointmentsPage() {
     },
   });
 
-  // 2. Fetch Appointments for the selected day
+  // Week calculation starting today (or from selectedDate if custom date in week view)
+  const weekBaseDate = activeView === 'week' ? todayKolkata : selectedDate;
+  const weekDays = useMemo(() => getKolkataWeekDays(weekBaseDate), [weekBaseDate]);
+  const weekBounds = useMemo(() => getKolkataWeekBoundsUtc(weekBaseDate), [weekBaseDate]);
+
+  // 2. Fetch Appointments for the selected view
   const {
-    data: appointments = [],
+    data: appointmentsData,
     isLoading,
+    isFetching,
     isError,
     refetch,
   } = useQuery({
-    queryKey: ['appointments', selectedDate, selectedDoctorId, selectedStatus],
+    queryKey: [
+      'appointments',
+      activeView,
+      activeView === 'week' ? weekBounds.fromUtc : selectedDate,
+      selectedDoctorId,
+      selectedStatus,
+      page,
+    ],
     queryFn: async () => {
-      const params: Record<string, any> = { date: selectedDate, limit: 100 };
+      const params: Record<string, any> = { limit: 100, page };
+      if (activeView === 'week') {
+        params.from = weekBounds.fromUtc;
+        params.to = weekBounds.toUtc;
+      } else {
+        params.date = selectedDate;
+      }
       if (selectedDoctorId) params.doctorId = selectedDoctorId;
       if (selectedStatus) params.status = selectedStatus;
-      const res = await api.get<ApiSuccessResponse<{ appointments: Appointment[] }>>(
-        '/appointments',
-        { params }
-      );
-      return res.data.data.appointments || [];
+      const res = await api.get<
+        ApiSuccessResponse<{
+          appointments: Appointment[];
+          pagination?: { total?: number; totalPages?: number };
+        }>
+      >('/appointments', { params });
+      return res.data.data;
     },
   });
+
+  // Accumulate pages for week view if user clicks "Load more"
+  useEffect(() => {
+    if (!appointmentsData?.appointments) return;
+    if (page === 1) {
+      setAllAppointments(appointmentsData.appointments);
+    } else {
+      setAllAppointments((prev) => {
+        const existingIds = new Set(prev.map((a) => a._id));
+        const newOnes = appointmentsData.appointments.filter((a) => !existingIds.has(a._id));
+        return [...prev, ...newOnes];
+      });
+    }
+  }, [appointmentsData, page]);
+
+  const appointmentsList = appointmentsData?.appointments
+    ? page === 1
+      ? appointmentsData.appointments
+      : allAppointments
+    : allAppointments;
 
   // 3. Fetch Slots for Reschedule Modal
   const rescheduleDoctorId =
@@ -116,37 +218,20 @@ export function StaffAppointmentsPage() {
     enabled: rescheduleModalOpen && Boolean(rescheduleDoctorId) && Boolean(rescheduleDate),
   });
 
-  // Day Navigation helpers
-  const handlePrevDay = () => {
-    const d = new Date(selectedDate);
-    d.setDate(d.getDate() - 1);
-    setSelectedDate(getTodayKolkataString(d));
-  };
-
-  const handleNextDay = () => {
-    const d = new Date(selectedDate);
-    d.setDate(d.getDate() + 1);
-    setSelectedDate(getTodayKolkataString(d));
-  };
-
-  const handleToday = () => {
-    setSelectedDate(todayKolkata);
-  };
-
   // 4. Check In By Code - Scanner Lookup & Confirmation
   const handleLookupCode = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const raw = codeScanInput.trim();
     if (!raw) return;
 
+    setCodeScanLoading(true);
     setCodeScanError(null);
     setCodeScanSuccess(null);
     setCodeScanResult(null);
-    setCodeScanLoading(true);
 
     try {
       const res = await api.get<ApiSuccessResponse<any>>(`/appointments/by-code/${raw}`);
-      setCodeScanResult(res.data.data);
+      setCodeScanResult(res.data.data?.appointment || res.data.data);
     } catch (err: any) {
       const apiErr = getApiError(err);
       setCodeScanError(apiErr.message);
@@ -155,7 +240,6 @@ export function StaffAppointmentsPage() {
     }
   };
 
-  // Confirm Check In by Code
   const handleConfirmCheckInByCode = async () => {
     if (!codeScanResult) return;
     setCodeScanLoading(true);
@@ -165,11 +249,10 @@ export function StaffAppointmentsPage() {
       await api.post('/appointments/check-in-by-code', {
         code: codeScanResult.appointmentCode,
       });
-      setCodeScanSuccess(`Patient checked in successfully! Token #${String(codeScanResult.tokenNumber).padStart(2, '0')}`);
+      setCodeScanSuccess(`Patient checked in! Assigned OPD Token #${codeScanResult.tokenNumber}.`);
       setCodeScanResult(null);
       setCodeScanInput('');
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
-      queryClient.invalidateQueries({ queryKey: ['appointments-today'] });
       queryClient.invalidateQueries({ queryKey: ['appointments-summary'] });
     } catch (err: any) {
       const apiErr = getApiError(err);
@@ -179,15 +262,14 @@ export function StaffAppointmentsPage() {
     }
   };
 
-  // 5. Actions: Check-in, No-show, Cancel, Reschedule mutations
+  // 5. Row action mutations
   const checkInMutation = useMutation({
-    mutationFn: async (id: string) => {
+    mutationFn: async (appointmentId: string) => {
       setActionError(null);
-      await api.post(`/appointments/${id}/check-in`);
+      await api.post(`/appointments/${appointmentId}/check-in`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
-      queryClient.invalidateQueries({ queryKey: ['appointments-today'] });
       queryClient.invalidateQueries({ queryKey: ['appointments-summary'] });
     },
     onError: (err: any) => {
@@ -197,12 +279,13 @@ export function StaffAppointmentsPage() {
   });
 
   const noShowMutation = useMutation({
-    mutationFn: async (id: string) => {
+    mutationFn: async (appointmentId: string) => {
       setActionError(null);
-      await api.post(`/appointments/${id}/no-show`);
+      await api.post(`/appointments/${appointmentId}/no-show`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
+      queryClient.invalidateQueries({ queryKey: ['appointments-summary'] });
     },
     onError: (err: any) => {
       const apiErr = getApiError(err);
@@ -214,15 +297,16 @@ export function StaffAppointmentsPage() {
     mutationFn: async () => {
       setCancelError(null);
       if (!appointmentToCancel) return;
-      if (!cancelReason.trim()) throw new Error('Cancellation reason is required.');
       await api.post(`/appointments/${appointmentToCancel._id}/cancel`, {
-        reason: cancelReason.trim(),
+        reason: cancelReason.trim() || undefined,
       });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
+      queryClient.invalidateQueries({ queryKey: ['appointments-summary'] });
       setCancelModalOpen(false);
       setAppointmentToCancel(null);
+      setCancelReason('');
     },
     onError: (err: any) => {
       const apiErr = getApiError(err);
@@ -253,15 +337,167 @@ export function StaffAppointmentsPage() {
   });
 
   // Filter appointments locally by search query if provided
-  const filteredAppointments = appointments.filter((appt) => {
+  const filteredAppointments = appointmentsList.filter((appt) => {
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase().trim();
-    const patientName = (appt.patientId as any)?.name?.toLowerCase() || '';
-    const phone = (appt.patientId as any)?.phone?.toLowerCase() || '';
-    const code = appt.appointmentCode?.toLowerCase() || '';
+    const patientObj = typeof appt.patientId === 'object' ? appt.patientId : null;
+    const doctorObj = typeof appt.doctorId === 'object' ? appt.doctorId : null;
+    const pName = (appt.patient?.name || patientObj?.name || '').toLowerCase();
+    const pPhone = (appt.patient?.phone || patientObj?.phone || '').toLowerCase();
+    const docName = (appt.doctor?.name || doctorObj?.name || (doctorObj as any)?.userId?.name || '').toLowerCase();
+    const code = (appt.appointmentCode || '').toLowerCase();
     const token = String(appt.tokenNumber);
-    return patientName.includes(q) || phone.includes(q) || code.includes(q) || token === q;
+    return pName.includes(q) || pPhone.includes(q) || docName.includes(q) || code.includes(q) || token === q;
   });
+
+  // Dynamic Empty State message
+  const getEmptyTitle = () => {
+    if (activeView === 'tomorrow') return 'No appointments tomorrow';
+    if (activeView === 'week') return 'No appointments this week';
+    if (selectedDate === todayKolkata) return 'No appointments today';
+    return `No appointments on ${formatKolkataDate(selectedDate)}`;
+  };
+
+  // Helper renderer for a single appointment table row
+  const renderAppointmentRow = (appt: Appointment) => {
+    const patientObj = typeof appt.patientId === 'object' ? appt.patientId : null;
+    const doctorObj = typeof appt.doctorId === 'object' ? appt.doctorId : null;
+
+    // Strict naming fallback: never use "Patient" or "Doctor"; show "—" if missing
+    const patientName = appt.patient?.name || patientObj?.name || '—';
+    const patientPhone = appt.patient?.phone || patientObj?.phone || '';
+    const doctorName =
+      appt.doctor?.name ||
+      doctorObj?.name ||
+      (doctorObj as any)?.userId?.name ||
+      '—';
+    const specialty = appt.doctor?.specialty || doctorObj?.specialty || '';
+    const room = appt.doctor?.clinicRoom || doctorObj?.clinicRoom || '—';
+
+    const statusVariants: Record<string, 'success' | 'warning' | 'info' | 'neutral' | 'error' | 'teal'> = {
+      booked: 'info',
+      checked_in: 'success',
+      in_consultation: 'teal',
+      completed: 'neutral',
+      cancelled: 'error',
+      no_show: 'warning',
+    };
+
+    return (
+      <tr key={appt._id} className="hover:bg-teal-50/30 transition-colors">
+        <td className="py-3 px-4 font-mono font-medium text-[#0F292B]">
+          {formatKolkataTime(appt.start)}
+        </td>
+        <td className="py-3 px-4 font-bold text-[#0D3B3E]">
+          #{String(appt.tokenNumber).padStart(2, '0')}
+        </td>
+        <td className="py-3 px-4">
+          <div className="font-bold text-[#0F292B]">{patientName}</div>
+          <div className="text-[11px] text-[#4A6062] font-mono">
+            <span>{appt.appointmentCode}</span>
+            {patientPhone && <span> • {patientPhone}</span>}
+          </div>
+        </td>
+        <td className="py-3 px-4 text-[#4A6062]">
+          <div className="font-medium text-[#0F292B]">{doctorName}</div>
+          <div className="text-[11px]">
+            <span>{room}</span>
+            {specialty && <span> • {specialty}</span>}
+          </div>
+        </td>
+        <td className="py-3 px-4">
+          <Badge variant={appt.isWalkIn ? 'warning' : 'teal'} size="sm">
+            {appt.isWalkIn ? 'Walk-in' : 'Booked'}
+          </Badge>
+        </td>
+        <td className="py-3 px-4">
+          <Badge variant={statusVariants[appt.status] || 'neutral'} size="sm">
+            {appt.status.replace('_', ' ')}
+          </Badge>
+        </td>
+        <td className="py-3 px-4 text-right">
+          <div className="inline-flex items-center gap-1.5 justify-end">
+            {/* Booked: Check-in, Reschedule, Cancel */}
+            {appt.status === 'booked' && (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  isLoading={checkInMutation.isPending && checkInMutation.variables === appt._id}
+                  onClick={() => checkInMutation.mutate(appt._id)}
+                >
+                  Check In
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setAppointmentToReschedule(appt);
+                    setRescheduleDate(todayKolkata);
+                    setRescheduleSlot(null);
+                    setRescheduleError(null);
+                    setRescheduleModalOpen(true);
+                  }}
+                >
+                  Reschedule
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-error hover:bg-error-container/20"
+                  onClick={() => {
+                    setAppointmentToCancel(appt);
+                    setCancelReason('');
+                    setCancelError(null);
+                    setCancelModalOpen(true);
+                  }}
+                >
+                  Cancel
+                </Button>
+              </>
+            )}
+
+            {/* Checked In: No Show, Cancel */}
+            {appt.status === 'checked_in' && (
+              <>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => noShowMutation.mutate(appt._id)}
+                  isLoading={noShowMutation.isPending && noShowMutation.variables === appt._id}
+                >
+                  No-Show
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-error"
+                  onClick={() => {
+                    setAppointmentToCancel(appt);
+                    setCancelReason('');
+                    setCancelError(null);
+                    setCancelModalOpen(true);
+                  }}
+                >
+                  Cancel
+                </Button>
+              </>
+            )}
+
+            {/* Pass view for all statuses */}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setSelectedPassAppointment(appt)}
+              aria-label={`View queue pass for token #${appt.tokenNumber}`}
+            >
+              Pass
+            </Button>
+          </div>
+        </td>
+      </tr>
+    );
+  };
 
   return (
     <div className="flex flex-col gap-6 pb-12">
@@ -287,7 +523,7 @@ export function StaffAppointmentsPage() {
             <span className="material-symbols-outlined text-base">error</span>
             <span>{actionError}</span>
           </div>
-          <button onClick={() => setActionError(null)} className="font-bold hover:underline">
+          <button onClick={() => setActionError(null)} className="font-bold hover:underline cursor-pointer">
             Dismiss
           </button>
         </div>
@@ -313,45 +549,45 @@ export function StaffAppointmentsPage() {
                 placeholder="Scan or enter 8-character appointment code (e.g. APT-8X92KM)..."
                 value={codeScanInput}
                 onChange={(e) => setCodeScanInput(e.target.value.toUpperCase())}
-                leftIcon={<span className="material-symbols-outlined text-[18px] text-[#3FA396]">barcode</span>}
-                className="font-mono text-xs uppercase"
+                autoFocus
+                leftIcon={<span className="material-symbols-outlined text-base text-[#3FA396]">barcode</span>}
               />
             </div>
             <Button
               type="submit"
-              variant="outline"
+              variant="secondary"
               isLoading={codeScanLoading}
-              disabled={!codeScanInput.trim()}
-              leftIcon={<span className="material-symbols-outlined text-[16px] text-[#3FA396]">search</span>}
+              leftIcon={<span className="material-symbols-outlined text-base text-[#3FA396]">search</span>}
             >
               Verify Code
             </Button>
           </form>
 
           {codeScanError && (
-            <p className="text-xs text-error bg-error-container/20 p-2.5 rounded-lg flex items-center gap-2">
+            <p className="text-xs text-error font-semibold flex items-center gap-1.5 mt-1">
               <span className="material-symbols-outlined text-sm">warning</span>
               <span>{codeScanError}</span>
             </p>
           )}
 
           {codeScanSuccess && (
-            <p className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 p-2.5 rounded-lg flex items-center gap-2">
+            <p className="text-xs text-emerald-700 font-semibold flex items-center gap-1.5 mt-1">
               <span className="material-symbols-outlined text-sm">check_circle</span>
               <span>{codeScanSuccess}</span>
             </p>
           )}
 
-          {/* Verification Confirmation Box */}
           {codeScanResult && (
-            <div className="p-4 rounded-xl bg-teal-50/80 border border-teal-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="p-3.5 rounded-xl bg-teal-50 border border-teal-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mt-1 animate-in fade-in">
               <div>
-                <p className="text-xs text-[#4A6062]">Appointment Verified:</p>
+                <span className="text-[10px] font-bold text-[#3FA396] uppercase tracking-wider">
+                  Appointment Verified:
+                </span>
                 <p className="font-bold text-sm text-[#0F292B] mt-0.5">
-                  {codeScanResult.patient?.name} ({codeScanResult.patient?.phone})
+                  {codeScanResult.patient?.name || '—'} ({codeScanResult.patient?.phone || '—'})
                 </p>
                 <p className="text-xs text-[#0D3B3E] mt-0.5">
-                  {codeScanResult.doctor?.name} • Token #{String(codeScanResult.tokenNumber).padStart(2, '0')} • Status: {codeScanResult.status}
+                  {codeScanResult.doctor?.name || '—'} • Token #{String(codeScanResult.tokenNumber).padStart(2, '0')} • Status: {codeScanResult.status}
                 </p>
               </div>
 
@@ -376,9 +612,53 @@ export function StaffAppointmentsPage() {
 
       {/* Date Navigation & Filters Toolbar */}
       <div className="p-4 rounded-2xl bg-white/90 backdrop-blur-sm border border-teal-100/80 shadow-xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
-        {/* Day Navigation */}
+        {/* Segmented Control "Today | Tomorrow | This week" and Custom Date Picker */}
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center p-1 bg-teal-50/70 border border-teal-100/80 rounded-full">
+          {/* Segmented Control */}
+          <div
+            data-testid="view-segmented-control"
+            className="inline-flex items-center p-1 bg-teal-50/70 border border-teal-100/80 rounded-full gap-1 shadow-inner"
+          >
+            <button
+              type="button"
+              onClick={() => handleSelectView('today')}
+              aria-pressed={activeView === 'today' && selectedDate === todayKolkata}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                activeView === 'today' && selectedDate === todayKolkata
+                  ? 'bg-[#0D3B3E] text-white shadow-xs font-bold'
+                  : 'text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white'
+              }`}
+            >
+              Today
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSelectView('tomorrow')}
+              aria-pressed={activeView === 'tomorrow' || (activeView === 'today' && selectedDate === tomorrowKolkata)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                activeView === 'tomorrow' || (activeView === 'today' && selectedDate === tomorrowKolkata)
+                  ? 'bg-[#0D3B3E] text-white shadow-xs font-bold'
+                  : 'text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white'
+              }`}
+            >
+              Tomorrow
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSelectView('week')}
+              aria-pressed={activeView === 'week'}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                activeView === 'week'
+                  ? 'bg-[#0D3B3E] text-white shadow-xs font-bold'
+                  : 'text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white'
+              }`}
+            >
+              This week
+            </button>
+          </div>
+
+          {/* Stepper + Date picker for custom dates */}
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={handlePrevDay}
@@ -389,30 +669,20 @@ export function StaffAppointmentsPage() {
             </button>
             <button
               type="button"
-              onClick={handleToday}
-              className={`px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                selectedDate === todayKolkata
-                  ? 'bg-[#0D3B3E] text-white shadow-xs font-bold'
-                  : 'text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white'
-              }`}
-            >
-              Today
-            </button>
-            <button
-              type="button"
               onClick={handleNextDay}
               aria-label="Next day"
               className="p-1 rounded-full text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white transition-colors cursor-pointer"
             >
               <span className="material-symbols-outlined text-base text-[#3FA396]">chevron_right</span>
             </button>
+            <input
+              type="date"
+              value={selectedDate}
+              onChange={(e) => handleDateChange(e.target.value)}
+              aria-label="Select custom date"
+              className="text-xs font-bold text-[#0F292B] bg-teal-50/60 border border-teal-100 rounded-full px-3.5 py-1.5 focus:outline-none cursor-pointer"
+            />
           </div>
-          <input
-            type="date"
-            value={selectedDate}
-            onChange={(e) => setSelectedDate(e.target.value)}
-            className="text-xs font-bold text-[#0F292B] bg-teal-50/60 border border-teal-100 rounded-full px-3.5 py-1.5 focus:outline-none cursor-pointer"
-          />
         </div>
 
         {/* Doctor, Status, and Search Filters */}
@@ -420,7 +690,10 @@ export function StaffAppointmentsPage() {
           <div className="w-full sm:w-48">
             <Select
               value={selectedDoctorId}
-              onChange={(e) => setSelectedDoctorId(e.target.value)}
+              onChange={(e) => {
+                setSelectedDoctorId(e.target.value);
+                setPage(1);
+              }}
               aria-label="Filter by doctor"
             >
               <option value="">All Doctors</option>
@@ -435,7 +708,10 @@ export function StaffAppointmentsPage() {
           <div className="w-full sm:w-36">
             <Select
               value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value)}
+              onChange={(e) => {
+                setSelectedStatus(e.target.value);
+                setPage(1);
+              }}
               aria-label="Filter by status"
             >
               <option value="">All Statuses</option>
@@ -461,9 +737,9 @@ export function StaffAppointmentsPage() {
 
       {/* Appointments Roster Table / Mobile Cards */}
       <Card padding="none" className="overflow-hidden bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm">
-        {isLoading ? (
-          <div className="p-6 flex flex-col gap-3">
-            {[1, 2, 3, 4].map((i) => (
+        {isLoading || (isFetching && appointmentsList.length === 0) ? (
+          <div className="p-6 flex flex-col gap-3" data-testid="appointments-skeleton">
+            {[1, 2, 3, 4, 5].map((i) => (
               <Skeleton key={i} variant="rectangular" height="48px" className="rounded-xl" />
             ))}
           </div>
@@ -478,7 +754,7 @@ export function StaffAppointmentsPage() {
         ) : filteredAppointments.length === 0 ? (
           <EmptyState
             icon="event_busy"
-            title={`No appointments on ${formatKolkataDate(selectedDate)}`}
+            title={getEmptyTitle()}
             description="There are no scheduled visits matching your criteria. Use 'Register Walk-in' to add a patient."
           />
         ) : (
@@ -495,134 +771,81 @@ export function StaffAppointmentsPage() {
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-teal-50">
-                {filteredAppointments.map((appt) => {
-                  const patientObj = typeof appt.patientId === 'object' ? appt.patientId : null;
-                  const doctorObj = typeof appt.doctorId === 'object' ? appt.doctorId : null;
-                  const patientName = patientObj?.name || 'Patient';
-                  const doctorName = (doctorObj as any)?.name || 'Doctor';
-                  const room = doctorObj?.clinicRoom || 'Room 101';
 
-                  const statusVariants: Record<string, 'success' | 'warning' | 'info' | 'neutral' | 'error' | 'teal'> = {
-                    booked: 'info',
-                    checked_in: 'success',
-                    in_consultation: 'teal',
-                    completed: 'neutral',
-                    cancelled: 'error',
-                    no_show: 'warning',
-                  };
+              {activeView === 'week' ? (
+                <>
+                  <tbody>
+                    {weekDays.map((dayStr) => {
+                      const dayAppointments = filteredAppointments.filter((a) => {
+                        const apptDate = a.queueDate || getTodayKolkataString(new Date(a.start));
+                        return apptDate === dayStr;
+                      });
 
-                  return (
-                    <tr key={appt._id} className="hover:bg-teal-50/30 transition-colors">
-                      <td className="py-3 px-4 font-mono font-medium text-[#0F292B]">
-                        {formatKolkataTime(appt.start)}
-                      </td>
-                      <td className="py-3 px-4 font-bold text-[#0D3B3E]">
-                        #{String(appt.tokenNumber).padStart(2, '0')}
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="font-bold text-[#0F292B]">{patientName}</div>
-                        <div className="text-[11px] text-[#4A6062] font-mono">{appt.appointmentCode}</div>
-                      </td>
-                      <td className="py-3 px-4 text-[#4A6062]">
-                        <div>{doctorName}</div>
-                        <div className="text-[11px]">{room}</div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <Badge variant={appt.isWalkIn ? 'warning' : 'teal'} size="sm">
-                          {appt.isWalkIn ? 'Walk-in' : 'Booked'}
-                        </Badge>
-                      </td>
-                      <td className="py-3 px-4">
-                        <Badge variant={statusVariants[appt.status] || 'neutral'} size="sm">
-                          {appt.status.replace('_', ' ')}
-                        </Badge>
-                      </td>
-                      <td className="py-3 px-4 text-right">
-                        <div className="inline-flex items-center gap-1.5 justify-end">
-                          {/* Booked: Check-in, Reschedule, Cancel */}
-                          {appt.status === 'booked' && (
-                            <>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                isLoading={checkInMutation.isPending && checkInMutation.variables === appt._id}
-                                onClick={() => checkInMutation.mutate(appt._id)}
-                              >
-                                Check In
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => {
-                                  setAppointmentToReschedule(appt);
-                                  setRescheduleDate(todayKolkata);
-                                  setRescheduleSlot(null);
-                                  setRescheduleError(null);
-                                  setRescheduleModalOpen(true);
-                                }}
-                              >
-                                Reschedule
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="text-error hover:bg-error-container/20"
-                                onClick={() => {
-                                  setAppointmentToCancel(appt);
-                                  setCancelReason('');
-                                  setCancelError(null);
-                                  setCancelModalOpen(true);
-                                }}
-                              >
-                                Cancel
-                              </Button>
-                            </>
+                      return (
+                        <React.Fragment key={dayStr}>
+                          {/* Day Group Header */}
+                          <tr className="bg-teal-50/80 border-y border-teal-100 font-bold text-[#0D3B3E]">
+                            <td colSpan={7} className="py-2.5 px-4 font-headline text-xs tracking-wide">
+                              <div className="flex items-center justify-between">
+                                <span className="font-bold">{formatKolkataDayHeader(dayStr, dayAppointments.length)}</span>
+                                {dayStr === todayKolkata && (
+                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#0D3B3E] text-white">
+                                    Today
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+
+                          {/* Slim empty row or Day rows */}
+                          {dayAppointments.length === 0 ? (
+                            <tr className="bg-white/40 border-b border-teal-50">
+                              <td colSpan={7} className="py-2.5 px-4 text-xs text-[#5A7577] italic">
+                                No appointments scheduled
+                              </td>
+                            </tr>
+                          ) : (
+                            dayAppointments.map((appt) => renderAppointmentRow(appt))
                           )}
-
-                          {/* Checked In: No Show, Cancel */}
-                          {appt.status === 'checked_in' && (
-                            <>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => noShowMutation.mutate(appt._id)}
-                                isLoading={noShowMutation.isPending && noShowMutation.variables === appt._id}
-                              >
-                                No-Show
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="text-error"
-                                onClick={() => {
-                                  setAppointmentToCancel(appt);
-                                  setCancelReason('');
-                                  setCancelError(null);
-                                  setCancelModalOpen(true);
-                                }}
-                              >
-                                Cancel
-                              </Button>
-                            </>
-                          )}
-
-                          {/* Pass view for all statuses */}
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setSelectedPassAppointment(appt)}
-                            aria-label={`View queue pass for token #${appt.tokenNumber}`}
-                          >
-                            Pass
-                          </Button>
+                        </React.Fragment>
+                      );
+                    })}
+                  </tbody>
+                  <tfoot className="bg-teal-50/60 border-t border-teal-200/80 font-semibold text-xs text-[#0D3B3E]">
+                    <tr>
+                      <td colSpan={7} className="py-3 px-4">
+                        <div className="flex items-center justify-between">
+                          <span data-testid="week-summary-total">
+                            Total: {filteredAppointments.length} {filteredAppointments.length === 1 ? 'appointment' : 'appointments'} scheduled this week
+                          </span>
+                          <span className="text-[11px] text-[#4A6062] font-normal font-mono">
+                            {formatKolkataDate(weekDays[0], { day: 'numeric', month: 'short' })} – {formatKolkataDate(weekDays[6], { day: 'numeric', month: 'short', year: 'numeric' })}
+                          </span>
                         </div>
                       </td>
                     </tr>
-                  );
-                })}
-              </tbody>
+                  </tfoot>
+                </>
+              ) : (
+                <tbody className="divide-y divide-teal-50">
+                  {filteredAppointments.map((appt) => renderAppointmentRow(appt))}
+                </tbody>
+              )}
             </table>
+
+            {/* Load more fallback if pagination totalPages > 1 */}
+            {activeView === 'week' && appointmentsData?.pagination?.totalPages && page < appointmentsData.pagination.totalPages && (
+              <div className="p-3 bg-teal-50/30 border-t border-teal-100 flex justify-center">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage((p) => p + 1)}
+                  isLoading={isFetching}
+                >
+                  Load More Appointments
+                </Button>
+              </div>
+            )}
           </div>
         )}
       </Card>
@@ -650,17 +873,17 @@ export function StaffAppointmentsPage() {
             />
           </FormField>
 
-          <div className="flex items-center justify-end gap-3 pt-2">
-            <Button variant="ghost" onClick={() => setCancelModalOpen(false)}>
-              Keep Booking
+          <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+            <Button variant="ghost" size="sm" onClick={() => setCancelModalOpen(false)}>
+              Keep Appointment
             </Button>
             <Button
               variant="danger"
+              size="sm"
               isLoading={cancelMutation.isPending}
               onClick={() => cancelMutation.mutate()}
-              disabled={!cancelReason.trim()}
             >
-              Confirm Cancel
+              Confirm Cancellation
             </Button>
           </div>
         </div>
@@ -670,8 +893,8 @@ export function StaffAppointmentsPage() {
       <Modal
         isOpen={rescheduleModalOpen}
         onClose={() => setRescheduleModalOpen(false)}
-        title="Reschedule Appointment"
-        description="Pick a new date and consultation slot for this patient."
+        title="Reschedule Consultation"
+        description={`Pick a new slot for appointment ${appointmentToReschedule?.appointmentCode || ''}.`}
         size="md"
       >
         <div className="flex flex-col gap-4 py-2">
@@ -679,47 +902,50 @@ export function StaffAppointmentsPage() {
             <p className="text-xs text-error bg-error-container/20 p-2.5 rounded-lg">{rescheduleError}</p>
           )}
 
-          <FormField label="New Date" htmlFor="reschedule-date" required>
-            <Input
-              id="reschedule-date"
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 rounded-xl bg-teal-50 border border-teal-100">
+            <span className="text-xs font-semibold text-[#0F292B]">Target Date:</span>
+            <input
               type="date"
-              value={rescheduleDate}
               min={todayKolkata}
+              value={rescheduleDate}
               onChange={(e) => {
                 setRescheduleDate(e.target.value);
                 setRescheduleSlot(null);
               }}
-              required
+              className="text-xs font-bold text-[#0F292B] bg-white border border-teal-200 rounded-lg px-3 py-1.5 focus:outline-none"
             />
-          </FormField>
+          </div>
 
-          <div className="flex flex-col gap-2">
-            <span className="text-xs font-semibold text-[#0F292B] uppercase tracking-wider">
-              Available Slots
+          <div>
+            <span className="text-xs font-bold text-[#0F292B] mb-2 block">
+              Available Consultation Slots:
             </span>
             {isRescheduleSlotsLoading ? (
-              <div className="flex gap-2">
-                <Skeleton variant="rectangular" width="80px" height="32px" className="rounded-xl" />
-                <Skeleton variant="rectangular" width="80px" height="32px" className="rounded-xl" />
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                {[1, 2, 3, 4, 5, 6].map((i) => (
+                  <Skeleton key={i} variant="rectangular" height="36px" className="rounded-lg" />
+                ))}
               </div>
-            ) : !rescheduleSlotsData || rescheduleSlotsData.slots.length === 0 ? (
-              <p className="text-xs text-[#4A6062] italic py-2">No slots available on this date.</p>
+            ) : !rescheduleSlotsData?.slots || rescheduleSlotsData.slots.length === 0 ? (
+              <p className="text-xs text-[#4A6062] py-4 text-center italic bg-slate-50 rounded-xl">
+                No slots available on this date. Please pick another date.
+              </p>
             ) : (
-              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-40 overflow-y-auto p-1">
-                {rescheduleSlotsData.slots.map((s) => {
-                  const isSelected = rescheduleSlot?.start === s.start;
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-48 overflow-y-auto p-1">
+                {rescheduleSlotsData.slots.map((slot) => {
+                  const isSelected = rescheduleSlot?.start === slot.start;
                   return (
                     <button
-                      key={s.start}
+                      key={slot.start}
                       type="button"
-                      onClick={() => setRescheduleSlot(s)}
-                      className={`py-1.5 px-2 rounded-xl text-xs font-mono font-bold transition-all border ${
+                      onClick={() => setRescheduleSlot(slot)}
+                      className={`py-1.5 px-2 text-xs font-mono font-semibold rounded-lg border transition-all cursor-pointer ${
                         isSelected
-                          ? 'bg-[#0D3B3E] text-white border-[#0D3B3E]'
-                          : 'bg-white text-[#0F292B] border-teal-200 hover:bg-teal-50'
+                          ? 'bg-[#0D3B3E] text-white border-[#0D3B3E] shadow-xs'
+                          : 'bg-white text-[#0F292B] border-slate-200 hover:border-[#3FA396] hover:bg-teal-50/40'
                       }`}
                     >
-                      {formatKolkataTime(s.start)}
+                      {slot.time}
                     </button>
                   );
                 })}
@@ -727,14 +953,15 @@ export function StaffAppointmentsPage() {
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-2">
-            <Button variant="ghost" onClick={() => setRescheduleModalOpen(false)}>
+          <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+            <Button variant="ghost" size="sm" onClick={() => setRescheduleModalOpen(false)}>
               Cancel
             </Button>
             <Button
               variant="primary"
-              isLoading={rescheduleMutation.isPending}
+              size="sm"
               disabled={!rescheduleSlot}
+              isLoading={rescheduleMutation.isPending}
               onClick={() => rescheduleMutation.mutate()}
             >
               Confirm Reschedule
@@ -743,31 +970,47 @@ export function StaffAppointmentsPage() {
         </div>
       </Modal>
 
-      {/* Queue Pass Modal */}
+      {/* Walk-in Intake Modal */}
+      <WalkInModal
+        isOpen={walkInOpen}
+        onClose={() => setWalkInOpen(false)}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ['appointments'] });
+          queryClient.invalidateQueries({ queryKey: ['appointments-summary'] });
+        }}
+      />
+
+      {/* Digital OPD Pass Modal */}
       {selectedPassAppointment && (
         <Modal
           isOpen={Boolean(selectedPassAppointment)}
           onClose={() => setSelectedPassAppointment(null)}
           title="Digital OPD Queue Pass"
-          description="Reception pass with appointment QR code."
+          description="Clinic barcode queue ticket with estimated token position."
           size="sm"
         >
-          <div className="flex flex-col items-center gap-4 py-2">
-            <QueuePass
-              variant="live"
-              token={selectedPassAppointment.tokenNumber}
-              appointmentCode={selectedPassAppointment.appointmentCode}
-              status={selectedPassAppointment.status}
-            />
-            <Button variant="outline" size="sm" onClick={() => window.print()}>
-              Print Pass
-            </Button>
+          <div className="py-2 flex justify-center">
+            {(() => {
+              const docObj = typeof selectedPassAppointment.doctorId === 'object' ? (selectedPassAppointment.doctorId as any) : null;
+              const docName = selectedPassAppointment.doctor?.name || docObj?.name || '—';
+              const docSpecialty = selectedPassAppointment.doctor?.specialty || docObj?.specialty || 'General OPD';
+              const docRoom = selectedPassAppointment.doctor?.clinicRoom || docObj?.clinicRoom || 'Room 101';
+              return (
+                <QueuePass
+                  variant="live"
+                  token={selectedPassAppointment.tokenNumber}
+                  appointmentCode={selectedPassAppointment.appointmentCode}
+                  doctorName={docName}
+                  specialty={docSpecialty}
+                  clinicRoom={docRoom}
+                  dateTime={formatKolkataDate(selectedPassAppointment.start)}
+                  status={selectedPassAppointment.status}
+                />
+              );
+            })()}
           </div>
         </Modal>
       )}
-
-      {/* WalkIn Modal */}
-      <WalkInModal isOpen={walkInOpen} onClose={() => setWalkInOpen(false)} />
     </div>
   );
 }

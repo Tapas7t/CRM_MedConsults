@@ -267,18 +267,26 @@ export class AppointmentService {
     }
 
     if (query.status) filter.status = query.status;
-    if (query.date) {
+    if (query.from || query.to) {
+      filter.start = {};
+      if (query.from) {
+        const fromStr = query.from.replace(' ', '+');
+        filter.start.$gte = fromStr.includes('T')
+          ? new Date(fromStr)
+          : getKolkataDayBoundsUtc(fromStr).startUtc;
+      }
+      if (query.to) {
+        const toStr = query.to.replace(' ', '+');
+        filter.start.$lte = toStr.includes('T')
+          ? new Date(toStr)
+          : getKolkataDayBoundsUtc(toStr).endUtc;
+      }
+    } else if (query.date) {
       const { startUtc, endUtc } = getKolkataDayBoundsUtc(query.date);
       filter.$or = [
         { queueDate: query.date },
         { start: { $gte: startUtc, $lte: endUtc } },
       ];
-    }
-
-    if (query.from || query.to) {
-      filter.start = {};
-      if (query.from) filter.start.$gte = new Date(query.from);
-      if (query.to) filter.start.$lte = new Date(query.to);
     }
 
     const skip = (query.page - 1) * query.limit;
@@ -299,9 +307,32 @@ export class AppointmentService {
 
     const serialized = appointments.map((apt) => {
       const obj = serializeAppointment(apt, actor.role);
+      const doc = apt.doctorId as any;
+      const docUser = doc?.userId;
+      const patient = apt.patientId as any;
+
+      const patientData =
+        patient && typeof patient === 'object'
+          ? {
+              _id: patient._id,
+              name: patient.name,
+              phone: patient.phone,
+              patientCode: patient.patientCode,
+            }
+          : undefined;
+
+      const doctorData =
+        doc && typeof doc === 'object'
+          ? {
+              _id: doc._id,
+              name: docUser?.name || doc.name || 'Dr. Medical Consultant',
+              specialty: doc.specialty || '',
+              clinicRoom: doc.clinicRoom || 'Room 101',
+            }
+          : undefined;
+
       // Staff privacy: only receptionist fields
       if (actor.role === 'staff') {
-        const docUser = (apt.doctorId as any)?.userId;
         return {
           _id: apt._id,
           appointmentCode: apt.appointmentCode,
@@ -311,16 +342,18 @@ export class AppointmentService {
           end: apt.end,
           queueDate: apt.queueDate,
           isWalkIn: apt.isWalkIn,
-          patient: {
-            name: (apt.patientId as any)?.name,
-            phone: (apt.patientId as any)?.phone,
-            patientCode: (apt.patientId as any)?.patientCode,
-          },
-          doctor: {
-            name: docUser?.name || 'Dr. Medical Consultant',
-            clinicRoom: (apt.doctorId as any)?.clinicRoom,
-          },
+          patientId: patientData,
+          doctorId: doctorData,
+          patient: patientData,
+          doctor: doctorData,
         };
+      }
+
+      // Other roles: ensure doctor and patient objects are present alongside populated patientId/doctorId
+      obj.patient = patientData;
+      obj.doctor = doctorData;
+      if (obj.doctorId && typeof obj.doctorId === 'object') {
+        obj.doctorId.name = doctorData?.name;
       }
       return obj;
     });
@@ -365,7 +398,42 @@ export class AppointmentService {
       }
     }
 
-    return serializeAppointment(appointment, actor.role);
+    const obj = serializeAppointment(appointment, actor.role);
+    const doc = appointment.doctorId as any;
+    const docUser = doc?.userId;
+    const patient = appointment.patientId as any;
+
+    const patientData =
+      patient && typeof patient === 'object'
+        ? {
+            _id: patient._id,
+            name: patient.name,
+            phone: patient.phone,
+            email: patient.email,
+            patientCode: patient.patientCode,
+            dob: patient.dob,
+            gender: patient.gender,
+          }
+        : undefined;
+
+    const doctorData =
+      doc && typeof doc === 'object'
+        ? {
+            _id: doc._id,
+            name: docUser?.name || doc.name || 'Dr. Medical Consultant',
+            specialty: doc.specialty || '',
+            clinicRoom: doc.clinicRoom || 'Room 101',
+            consultationFee: doc.consultationFee,
+          }
+        : undefined;
+
+    obj.patient = patientData;
+    obj.doctor = doctorData;
+    if (obj.doctorId && typeof obj.doctorId === 'object') {
+      obj.doctorId.name = doctorData?.name;
+    }
+
+    return obj;
   }
 
   /**

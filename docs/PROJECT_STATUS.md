@@ -280,6 +280,13 @@ All commands must be executed from the repository root:
   - **Sign Out Button Alignment**: Aligned the user footer sign-out button horizontally with `inline-flex items-center gap-1.5 text-xs font-medium` and a `text-[14px]` logout icon.
 
 
+- 2026-11-22: Appointment Day and Week Views, Real Names & Skeleton Loading Fix
+  Resolved three key functional and visual deficiencies on `/staff/appointments`:
+  - **Today | Tomorrow | This week Views & URL State**: Implemented a segmented control above the schedule table with three view modes (`Today`, `Tomorrow`, `This week`) alongside the custom date picker and day stepper. State is persisted in URL search parameters (`?view=today|tomorrow|week` and `?date=YYYY-MM-DD`). In `This week` view, appointments are fetched across 7 days using Asia/Kolkata day boundaries (`from` and `to`), grouped by day with clear headers (e.g., `Sun 22 Nov - 0 appointments`), slim rows for empty days, and a total summary line.
+  - **Real Names & Additive Populated Fields**: Updated backend `GET /appointments` to project and populate patient information (`name`, `phone`, `patientCode`) and doctor information (`name`, `specialty`, `clinicRoom`) as additive non-breaking fields for staff, while maintaining admin visit reason omissions and privacy standards. The frontend displays real names, patient phone numbers, doctor rooms, and specialties, with a dash `"—"` fallback when data is missing—never falling back to the words `"Patient"` or `"Doctor"`.
+  - **Loading Skeleton & View-Specific Empty States**: Added skeleton loader while fetching (`isLoading || (isFetching && appointmentsList.length === 0)`), completely preventing empty-state flashes before data arrives. Empty states clearly specify the active view (e.g., `"No appointments today"`, `"No appointments tomorrow"`, `"No appointments this week"`).
+  - **Verification**: Verified 100% test pass rate across 33 backend tests in `appointments.test.ts` and 105 frontend tests across 20 test files in Vitest (including new 7-test suite `StaffAppointmentsPage.test.tsx`), 0 TypeScript type errors, 0 npm audit vulnerabilities, and captured 6 responsive screenshots across 1440px and 390px in `docs/screenshots/`.
+
 ## 4. Open Items, Decisions & Backlog
 
 - Optional Features Backlog: Detailed breakdown of deferred nice-to-have features and explicit out-of-scope boundaries are tracked in [docs/OPTIONAL_FEATURES.md](OPTIONAL_FEATURES.md).

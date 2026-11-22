@@ -376,6 +376,58 @@ describe('Appointments Module Integration Tests', () => {
         .set('Authorization', `Bearer ${staffToken}`);
       expect(staffList.status).toBe(200);
       expect(staffList.body.data.appointments).toHaveLength(2);
+
+      // Verify patient name, phone, doctor name, specialty, and clinicRoom in staff listing
+      const firstApt = staffList.body.data.appointments[0];
+      expect(firstApt.patient?.name).toBeTruthy();
+      expect(firstApt.patient?.phone).toBeTruthy();
+      expect(firstApt.patientId?.name).toBeTruthy();
+      expect(firstApt.doctor?.name).toBeTruthy();
+      expect(firstApt.doctor?.specialty).toBe('Cardiology');
+      expect(firstApt.doctor?.clinicRoom).toBeTruthy();
+      expect(firstApt.doctorId?.name).toBeTruthy();
+    });
+
+    it('supports date range queries using from and to with Asia/Kolkata day boundaries', async () => {
+      const { doctor } = await createDoctorFixture('doc.range@test.com', 'Dr. Range Doctor');
+      const { user: pat } = await createPatientFixture('pat.range@test.com', 'Range Patient');
+      const staffUser = await createStaffUser();
+      const staffToken = signAccess({ userId: staffUser._id.toString(), role: 'staff' });
+      const patToken = signAccess({ userId: pat._id.toString(), role: 'patient' });
+
+      // Book an appointment for day after tomorrow
+      const day2Str = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(
+        new Date(Date.now() + 2 * 24 * 60 * 60 * 1000)
+      );
+      await request(app)
+        .post('/api/v1/appointments')
+        .set('Authorization', `Bearer ${patToken}`)
+        .send({
+          doctorId: doctor._id.toString(),
+          start: new Date(`${day2Str}T11:00:00+05:30`).toISOString(),
+          reason: 'Range checkup',
+        });
+
+      // Query covering that range (both ISO UTC and Kolkata format)
+      const rangeRes = await request(app)
+        .get(`/api/v1/appointments?from=${encodeURIComponent(`${day2Str}T00:00:00+05:30`)}&to=${encodeURIComponent(`${day2Str}T23:59:59+05:30`)}`)
+        .set('Authorization', `Bearer ${staffToken}`);
+      expect(rangeRes.status).toBe(200);
+      expect(rangeRes.body.data.appointments.length).toBeGreaterThanOrEqual(1);
+
+      // Also verify plain date string format (from=YYYY-MM-DD&to=YYYY-MM-DD)
+      const plainDateRes = await request(app)
+        .get(`/api/v1/appointments?from=${day2Str}&to=${day2Str}`)
+        .set('Authorization', `Bearer ${staffToken}`);
+      expect(plainDateRes.status).toBe(200);
+      expect(plainDateRes.body.data.appointments.length).toBeGreaterThanOrEqual(1);
+
+      // Query before that range returns 0
+      const pastRes = await request(app)
+        .get('/api/v1/appointments?from=2020-01-01T00:00:00Z&to=2020-01-02T00:00:00Z')
+        .set('Authorization', `Bearer ${staffToken}`);
+      expect(pastRes.status).toBe(200);
+      expect(pastRes.body.data.appointments).toHaveLength(0);
     });
 
     it('ownership enforcement on GET /appointments/:id: wrong owner gets 404', async () => {

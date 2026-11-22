@@ -44,8 +44,26 @@ export const walkInAppointmentSchema = z
 
 export const getAppointmentsQuerySchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD').optional(),
-  from: z.string().refine((val) => !isNaN(Date.parse(val.includes('T') ? val : `${val}T00:00:00+05:30`)), { message: 'Invalid date format' }).optional(),
-  to: z.string().refine((val) => !isNaN(Date.parse(val.includes('T') ? val : `${val}T00:00:00+05:30`)), { message: 'Invalid date format' }).optional(),
+  from: z
+    .string()
+    .refine(
+      (val) => {
+        const normalized = val.replace(' ', '+');
+        return !isNaN(Date.parse(normalized.includes('T') ? normalized : `${normalized}T00:00:00+05:30`));
+      },
+      { message: 'Invalid date format' }
+    )
+    .optional(),
+  to: z
+    .string()
+    .refine(
+      (val) => {
+        const normalized = val.replace(' ', '+');
+        return !isNaN(Date.parse(normalized.includes('T') ? normalized : `${normalized}T00:00:00+05:30`));
+      },
+      { message: 'Invalid date format' }
+    )
+    .optional(),
   doctorId: objectIdSchema.optional(),
   patientId: objectIdSchema.optional(),
   status: z.enum(APPOINTMENT_STATUSES as [AppointmentStatus, ...AppointmentStatus[]]).optional(),

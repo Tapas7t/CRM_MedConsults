@@ -1033,19 +1033,56 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
 ---
 
 ### 47. List Appointments (`GET /appointments`)
-- **Description**: Role-scoped listing of appointments with filters (`date`, `from`, `to`, `doctorId`, `patientId`, `status`), sorted by start time ascending. Patients see own, doctors see own, staff and admin see all. Staff listing includes reception fields only. Admin responses omit reason.
+- **Description**: Role-scoped listing of appointments with filters (`date`, `from`, `to`, `doctorId`, `patientId`, `status`), sorted by start time ascending. Patients see own, doctors see own, staff and admin see all. Additive projection includes `patient` (`_id`, `name`, `phone`, `patientCode`) and `doctor` (`_id`, `name`, `specialty`, `clinicRoom`). Staff listing includes reception fields only. Admin responses omit reason.
 - **Auth**: `Authorization: Bearer <accessToken>`
 - **Query Parameters**:
   - `date`: Filter by `YYYY-MM-DD` queueDate
-  - `from`: ISO start date
-  - `to`: ISO end date
+  - `from`: Start timestamp (ISO string or `YYYY-MM-DD`) evaluated in Asia/Kolkata timezone
+  - `to`: End timestamp (ISO string or `YYYY-MM-DD`) evaluated in Asia/Kolkata timezone
   - `doctorId`: Doctor ID filter
   - `patientId`: Patient ID filter
   - `status`: Appointment status filter
   - `page`: Page number (default: 1)
   - `limit`: Items per page (default: 20, max: 100)
 - **Responses**:
-  - `200 OK`: Array of appointments and pagination metadata.
+  - `200 OK`:
+    ```json
+    {
+      "success": true,
+      "data": {
+        "appointments": [
+          {
+            "_id": "673b22e18d6a36bc6ad50401",
+            "appointmentCode": "APT-7K9M2Q3X",
+            "tokenNumber": 1,
+            "status": "booked",
+            "start": "2026-11-23T03:30:00.000Z",
+            "end": "2026-11-23T03:45:00.000Z",
+            "queueDate": "2026-11-23",
+            "isWalkIn": false,
+            "patient": {
+              "_id": "673b22e18d6a36bc6ad50230",
+              "name": "Aarav Sharma",
+              "phone": "+919820112233",
+              "patientCode": "P-173200-0001"
+            },
+            "doctor": {
+              "_id": "673b22e18d6a36bc6ad50220",
+              "name": "Dr. Rajesh Kulkarni",
+              "specialty": "Cardiology",
+              "clinicRoom": "Room 101"
+            }
+          }
+        ],
+        "pagination": {
+          "total": 1,
+          "page": 1,
+          "limit": 20,
+          "totalPages": 1
+        }
+      }
+    }
+    ```
 
 ---
 

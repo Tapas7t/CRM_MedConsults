@@ -95,6 +95,8 @@ export interface Appointment {
   tokenNumber: number;
   patientId: AppointmentPatientInfo | string;
   doctorId: AppointmentDoctorInfo | string;
+  patient?: AppointmentPatientInfo;
+  doctor?: AppointmentDoctorInfo;
   start: string;
   end: string;
   queueDate?: string;

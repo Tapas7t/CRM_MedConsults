@@ -63,6 +63,68 @@ export function getKolkataHour(dateInput: string | Date | number): number {
   }
 }
 
+/**
+ * Returns the date string 'YYYY-MM-DD' offset by `days` from the base date in Asia/Kolkata timezone.
+ */
+export function getKolkataOffsetDateString(days: number, baseDateInput?: Date | string): string {
+  let baseDate: Date;
+  if (!baseDateInput) {
+    baseDate = new Date();
+  } else if (typeof baseDateInput === 'string') {
+    baseDate = new Date(`${baseDateInput}T12:00:00+05:30`);
+  } else {
+    baseDate = new Date(baseDateInput.getTime());
+  }
+  const targetDate = new Date(baseDate.getTime() + days * 24 * 60 * 60 * 1000);
+  return getTodayKolkataString(targetDate);
+}
+
+/**
+ * Returns tomorrow's 'YYYY-MM-DD' string in Asia/Kolkata timezone.
+ */
+export function getTomorrowKolkataString(baseDate?: Date | string): string {
+  return getKolkataOffsetDateString(1, baseDate);
+}
+
+/**
+ * Returns start and end UTC ISO strings for a YYYY-MM-DD date in Asia/Kolkata timezone (UTC+05:30).
+ */
+export function getKolkataDayBoundsUtc(dateStr: string): { startUtc: string; endUtc: string } {
+  const startUtc = new Date(`${dateStr}T00:00:00+05:30`).toISOString();
+  const endUtc = new Date(`${dateStr}T23:59:59.999+05:30`).toISOString();
+  return { startUtc, endUtc };
+}
+
+/**
+ * Returns the 7 consecutive day strings starting from startDateStr in Asia/Kolkata timezone.
+ */
+export function getKolkataWeekDays(startDateStr: string): string[] {
+  return [0, 1, 2, 3, 4, 5, 6].map((offset) => getKolkataOffsetDateString(offset, startDateStr));
+}
+
+/**
+ * Returns week bounds (from start of day 0 to end of day 6) for 7 days starting from startDateStr in Asia/Kolkata.
+ */
+export function getKolkataWeekBoundsUtc(startDateStr: string): { fromUtc: string; toUtc: string; days: string[] } {
+  const days = getKolkataWeekDays(startDateStr);
+  const fromUtc = getKolkataDayBoundsUtc(days[0]).startUtc;
+  const toUtc = getKolkataDayBoundsUtc(days[6]).endUtc;
+  return { fromUtc, toUtc, days };
+}
+
+/**
+ * Formats a day header for the week view: e.g. "Sun 22 Nov - 3 appointments"
+ */
+export function formatKolkataDayHeader(dateStr: string, count: number): string {
+  const formatted = formatKolkataDate(`${dateStr}T12:00:00+05:30`, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  }).replace(',', '');
+  const noun = count === 1 ? 'appointment' : 'appointments';
+  return `${formatted} - ${count} ${noun}`;
+}
+
 export function getRelativeTime(dateInput: string | Date | number): string {
   try {
     const d = typeof dateInput === 'string' || typeof dateInput === 'number' ? new Date(dateInput) : dateInput;
