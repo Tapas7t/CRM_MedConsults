@@ -136,6 +136,28 @@ const mockTask: TaskItem = {
   updatedAt: '2026-11-22T00:00:00.000Z',
 };
 
+const mockLongLead: Lead = {
+  _id: 'lead-long-1',
+  name: 'Dr. Ananya Priyadarshini Mukherjee-Chatterjee',
+  phone: '+91 98201 99999',
+  email: 'long.patient.inquiry.specialist.consultation@example-clinic.com', // 63 chars
+  interest: 'Comprehensive preventative cardiology evaluation and advanced lipid screening',
+  source: 'website',
+  stage: 'new',
+  createdAt: '2026-11-20T10:00:00.000Z',
+  updatedAt: '2026-11-20T10:00:00.000Z',
+};
+
+const mockFullBoard: LeadBoard = {
+  new: { total: 1, count: 1, leads: [mockLongLead], cards: [mockLongLead] },
+  contacted: { total: 0, count: 0, leads: [], cards: [] },
+  consultation_booked: { total: 0, count: 0, leads: [], cards: [] },
+  consulted: { total: 0, count: 0, leads: [], cards: [] },
+  follow_up: { total: 0, count: 0, leads: [], cards: [] },
+  closed: { total: 0, count: 0, leads: [], cards: [] },
+  lost: { total: 0, count: 0, leads: [], cards: [] },
+};
+
 function renderWithClient(ui: React.ReactElement, initialPath = '/staff') {
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -265,28 +287,6 @@ describe('Staff (Reception) Portal Integration Suite', () => {
 
   // 3. LEADS KANBAN BOARD & MOVING TO LOST
   it('renders all 7 columns, handles fixture with 60+ char email, drawer stacked layout, and lost-reason rule', async () => {
-    const mockLongLead: Lead = {
-      _id: 'lead-long-1',
-      name: 'Dr. Ananya Priyadarshini Mukherjee-Chatterjee',
-      phone: '+91 98201 99999',
-      email: 'long.patient.inquiry.specialist.consultation@example-clinic.com', // 63 chars
-      interest: 'Comprehensive preventative cardiology evaluation and advanced lipid screening',
-      source: 'website',
-      stage: 'new',
-      createdAt: '2026-11-20T10:00:00.000Z',
-      updatedAt: '2026-11-20T10:00:00.000Z',
-    };
-
-    const mockFullBoard: LeadBoard = {
-      new: { total: 1, count: 1, leads: [mockLongLead], cards: [mockLongLead] },
-      contacted: { total: 0, count: 0, leads: [], cards: [] },
-      consultation_booked: { total: 0, count: 0, leads: [], cards: [] },
-      consulted: { total: 0, count: 0, leads: [], cards: [] },
-      follow_up: { total: 0, count: 0, leads: [], cards: [] },
-      closed: { total: 0, count: 0, leads: [], cards: [] },
-      lost: { total: 0, count: 0, leads: [], cards: [] },
-    };
-
     vi.mocked(api.get).mockImplementation(async (url: string) => {
       if (url.includes('/leads/board')) {
         return { data: { success: true, data: { board: mockFullBoard } } } as any;
@@ -301,14 +301,16 @@ describe('Staff (Reception) Portal Integration Suite', () => {
 
     expect(await screen.findByText('Leads Pipeline')).toBeInTheDocument();
 
-    // Verify all 7 columns are rendered
-    expect(await screen.findByText('New')).toBeInTheDocument();
-    expect(screen.getByText('Contacted')).toBeInTheDocument();
-    expect(screen.getByText('Consultation Booked')).toBeInTheDocument();
-    expect(screen.getByText('Consulted')).toBeInTheDocument();
-    expect(screen.getByText('Follow-up')).toBeInTheDocument();
-    expect(screen.getByText('Closed')).toBeInTheDocument();
-    expect(screen.getByText('Lost')).toBeInTheDocument();
+    // Verify top stage tags and all 7 kanban columns are rendered
+    expect(await screen.findByTestId('stage-filter-tags')).toBeInTheDocument();
+    expect(screen.getByTestId('stage-tag-all')).toBeInTheDocument();
+    expect(screen.getByTestId('kanban-column-new')).toBeInTheDocument();
+    expect(screen.getByTestId('kanban-column-contacted')).toBeInTheDocument();
+    expect(screen.getByTestId('kanban-column-consultation_booked')).toBeInTheDocument();
+    expect(screen.getByTestId('kanban-column-consulted')).toBeInTheDocument();
+    expect(screen.getByTestId('kanban-column-follow_up')).toBeInTheDocument();
+    expect(screen.getByTestId('kanban-column-closed')).toBeInTheDocument();
+    expect(screen.getByTestId('kanban-column-lost')).toBeInTheDocument();
 
     // Verify long name and 60+ char email on card
     expect(await screen.findByText('Dr. Ananya Priyadarshini Mukherjee-Chatterjee')).toBeInTheDocument();
@@ -384,6 +386,65 @@ describe('Staff (Reception) Portal Integration Suite', () => {
     const closeBtn = screen.getByRole('button', { name: /close drawer/i });
     fireEvent.click(closeBtn);
     expect(screen.queryByRole('dialog', { name: /lead details for dr\. ananya/i })).not.toBeInTheDocument();
+  });
+
+  it('filters leads by stage tags and inquiry search box with URL state sync', async () => {
+    vi.mocked(api.get).mockImplementation(async (url: string) => {
+      if (url === '/leads/board') {
+        return {
+          data: {
+            success: true,
+            data: {
+              board: {
+                new: { count: 1, leads: [mockLongLead] },
+                contacted: { count: 0, leads: [] },
+                consultation_booked: { count: 0, leads: [] },
+                consulted: { count: 0, leads: [] },
+                follow_up: { count: 0, leads: [] },
+                closed: { count: 0, leads: [] },
+                lost: { count: 0, leads: [] },
+              },
+            },
+          },
+        } as any;
+      }
+      if (url.includes('/leads')) {
+        return {
+          data: {
+            success: true,
+            data: { leads: [mockLongLead], total: 1, page: 1, totalPages: 1 },
+          },
+        } as any;
+      }
+      return { data: { success: true, data: {} } } as any;
+    });
+
+    renderWithClient(<StaffLeadsPage />);
+
+    expect(await screen.findByText('Leads Pipeline')).toBeInTheDocument();
+
+    // Verify stage filter tags track is present with All tab and New tab
+    const tagsTrack = screen.getByTestId('stage-filter-tags');
+    expect(tagsTrack).toBeInTheDocument();
+    expect(screen.getByTestId('stage-tag-all')).toHaveTextContent('All');
+    expect(screen.getByTestId('stage-tag-new')).toHaveTextContent('New');
+
+    // Click 'New' stage tag -> Board filters to only New column
+    fireEvent.click(screen.getByTestId('stage-tag-new'));
+    expect(await screen.findByText(/filtering board to/i)).toBeInTheDocument();
+    expect(screen.getByTestId('kanban-column-new')).toBeInTheDocument();
+    expect(screen.queryByTestId('kanban-column-contacted')).not.toBeInTheDocument();
+
+    // Inquiry Search box is present and filters
+    const searchInput = screen.getByPlaceholderText(/search inquiries by patient name/i);
+    expect(searchInput).toBeInTheDocument();
+    await userEvent.type(searchInput, 'Ananya');
+    expect(searchInput).toHaveValue('Ananya');
+
+    // Click 'View All 7 Stages' restores all columns
+    const showAllBtn = screen.getByRole('button', { name: /show all 7 stages/i });
+    fireEvent.click(showAllBtn);
+    expect(screen.getByTestId('kanban-column-contacted')).toBeInTheDocument();
   });
 
   // 4. PATIENT 360 & CLINICAL PRIVACY

@@ -295,6 +295,14 @@ All commands must be executed from the repository root:
   - **Card Enhancements (`StatCard.tsx`)**: Added an optional `to` navigation prop wrapping the card in a React Router `<Link>` with hover transitions (`hover:border-teal-300 hover:shadow-md hover:-translate-y-0.5 group`), icon hover highlights, and accessible keyboard focus states (`focus-visible:ring-2 focus-visible:ring-[#3FA396]`).
   - **Verification**: Verified 100% test pass rate across all 105 frontend tests (including new link assertions in `staffPortal.test.tsx`), 0 TypeScript type errors, and 0 npm audit vulnerabilities.
 
+- 2026-11-22: Leads Pipeline Top Stage Filter Tags & Inquiry Search Box
+  Redesigned the staff leads pipeline (`/staff/leads`) to improve inquiry filtering, stage navigation, and lead discovery:
+  - **Top Stage Filter Tags Track**: Placed a horizontal scrollable filter track above the board and list views with an 'All' tag (showing total inquiry count) followed by all 7 stage tags ('New', 'Contacted', 'Consultation Booked', 'Consulted', 'Follow-up', 'Closed', 'Lost') with stage-specific colored indicator dots and live count badges.
+  - **URL-Synced Stage Navigation**: Selecting a stage tag updates the URL query parameter (`?stage=`) and focuses the view: in Kanban Board mode, it filters the board down to the selected stage column with a quick 'Show all 7 stages' reset banner; in List mode, it queries leads filtered by that stage. Selecting 'All' restores the full 7-column board.
+  - **Inquiry Search & Source Filter Box**: Added a search input box ('Search inquiries by patient name, phone, or condition...') and Source filter dropdown ('All Sources', 'Website Form', 'Phone Inquiries', 'Walk-in', 'Referrals') above both Board and List views. Real-time text search filters cards across columns in Board view and queries matching records in List view.
+  - **Interactive List Row Inspection**: Made table rows in List view clickable to directly open the Lead Detail right-side drawer.
+  - **Verification**: Verified 100% test pass rate across 106 frontend tests and 33 backend tests, 0 TypeScript errors, 0 npm audit vulnerabilities, and updated responsive screenshots at 1440px and 390px in `docs/screenshots/`.
+
 ## 4. Open Items, Decisions & Backlog
 
 - Optional Features Backlog: Detailed breakdown of deferred nice-to-have features and explicit out-of-scope boundaries are tracked in [docs/OPTIONAL_FEATURES.md](OPTIONAL_FEATURES.md).

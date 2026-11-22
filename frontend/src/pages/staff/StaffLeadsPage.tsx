@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, getApiError } from '../../lib/api';
 import { useDocumentMeta } from '../../lib/seo';
@@ -47,15 +47,88 @@ export function StaffLeadsPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  // View state: 'board' or 'list'
-  const [viewMode, setViewMode] = useState<'board' | 'list'>('board');
+  // View state synced with URL: 'board' or 'list'
+  const urlView = searchParams.get('view');
+  const viewMode: 'board' | 'list' = urlView === 'list' ? 'list' : 'board';
+
+  // Selected stage filter: 'all' or one of STAGES
+  const urlStage = searchParams.get('stage');
+  const selectedStage: string =
+    urlStage && (urlStage === 'all' || STAGES.some((s) => s.id === urlStage)) ? urlStage : 'all';
+
   const [newLeadModalOpen, setNewLeadModalOpen] = useState(false);
 
-  // List view filters & pagination
-  const [searchQuery, setSearchQuery] = useState('');
-  const [filterSource, setFilterSource] = useState<string>('');
+  // Search & Filter state
+  const urlSearch = searchParams.get('q') || '';
+  const [searchQuery, setSearchQuery] = useState(urlSearch);
+
+  const urlSource = searchParams.get('source') || '';
+  const [filterSource, setFilterSource] = useState(urlSource);
   const [currentPage, setCurrentPage] = useState(1);
+
+  // Keep state in sync with URL changes
+  useEffect(() => {
+    setSearchQuery(searchParams.get('q') || '');
+  }, [searchParams]);
+
+  useEffect(() => {
+    setFilterSource(searchParams.get('source') || '');
+  }, [searchParams]);
+
+  // View & Filter Handlers updating URL
+  const handleSelectViewMode = (mode: 'board' | 'list') => {
+    const next = new URLSearchParams(searchParams);
+    next.set('view', mode);
+    setSearchParams(next);
+  };
+
+  const handleSelectStage = (stageId: string) => {
+    setCurrentPage(1);
+    const next = new URLSearchParams(searchParams);
+    if (stageId === 'all') {
+      next.delete('stage');
+    } else {
+      next.set('stage', stageId);
+    }
+    setSearchParams(next);
+  };
+
+  const handleSearchChange = (q: string) => {
+    setSearchQuery(q);
+    setCurrentPage(1);
+    const next = new URLSearchParams(searchParams);
+    if (q.trim()) {
+      next.set('q', q.trim());
+    } else {
+      next.delete('q');
+    }
+    setSearchParams(next);
+  };
+
+  const handleSourceChange = (src: string) => {
+    setFilterSource(src);
+    setCurrentPage(1);
+    const next = new URLSearchParams(searchParams);
+    if (src) {
+      next.set('source', src);
+    } else {
+      next.delete('source');
+    }
+    setSearchParams(next);
+  };
+
+  const handleResetFilters = () => {
+    setSearchQuery('');
+    setFilterSource('');
+    setCurrentPage(1);
+    const next = new URLSearchParams(searchParams);
+    next.delete('stage');
+    next.delete('q');
+    next.delete('source');
+    setSearchParams(next);
+  };
 
   // Drag and drop & Move menu state
   const [draggingLeadId, setDraggingLeadId] = useState<string | null>(null);
@@ -112,7 +185,7 @@ export function StaffLeadsPage() {
     };
   }, [selectedLead, activeMoveMenuLeadId]);
 
-  // 1. Fetch Board Data
+  // 1. Fetch Board Data (fetched always so stage tabs have live counts)
   const {
     data: boardData,
     isLoading: isBoardLoading,
@@ -124,17 +197,24 @@ export function StaffLeadsPage() {
       const res = await api.get<ApiSuccessResponse<{ board: LeadBoard }>>('/leads/board');
       return res.data.data.board;
     },
-    enabled: viewMode === 'board',
+    staleTime: 30000,
   });
+
+  // Total lead count across all stages
+  const totalLeadsCount = Object.values(boardData || {}).reduce(
+    (acc: number, col: any) => acc + (col.count ?? col.total ?? col.leads?.length ?? 0),
+    0
+  );
 
   // 2. Fetch List Data (when viewMode === 'list')
   const {
     data: listData,
     isLoading: isListLoading,
   } = useQuery({
-    queryKey: ['leads-list', currentPage, searchQuery, filterSource],
+    queryKey: ['leads-list', currentPage, searchQuery, filterSource, selectedStage],
     queryFn: async () => {
       const params: Record<string, any> = { page: currentPage, limit: 15 };
+      if (selectedStage !== 'all') params.stage = selectedStage;
       if (searchQuery.trim()) params.q = searchQuery.trim();
       if (filterSource) params.source = filterSource;
       const res = await api.get<ApiSuccessResponse<{ leads: Lead[]; total: number; page: number; totalPages: number }>>(
@@ -371,7 +451,7 @@ export function StaffLeadsPage() {
             <div className="flex items-center p-1 bg-teal-50/70 rounded-full border border-teal-100/80">
               <button
                 type="button"
-                onClick={() => setViewMode('board')}
+                onClick={() => handleSelectViewMode('board')}
                 aria-label="Kanban board view"
                 className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
                   viewMode === 'board'
@@ -384,7 +464,7 @@ export function StaffLeadsPage() {
               </button>
               <button
                 type="button"
-                onClick={() => setViewMode('list')}
+                onClick={() => handleSelectViewMode('list')}
                 aria-label="Table list view"
                 className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
                   viewMode === 'list'
@@ -408,19 +488,140 @@ export function StaffLeadsPage() {
         }
       />
 
+      {/* Stage Filter Tags Track (All in first place, followed by 7 stages with live counts) */}
+      <div
+        data-testid="stage-filter-tags"
+        className="p-1 bg-teal-50/70 border border-teal-100/80 rounded-full shadow-inner flex items-center gap-1 overflow-x-auto max-w-full [scrollbar-width:none]"
+      >
+        <button
+          type="button"
+          data-testid="stage-tag-all"
+          onClick={() => handleSelectStage('all')}
+          aria-pressed={selectedStage === 'all'}
+          className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+            selectedStage === 'all'
+              ? 'bg-[#0D3B3E] text-white font-bold shadow-xs'
+              : 'text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white'
+          }`}
+        >
+          <span>All</span>
+          <span
+            className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold ${
+              selectedStage === 'all'
+                ? 'bg-white/20 text-white'
+                : 'bg-teal-100/70 text-[#0D3B3E]'
+            }`}
+          >
+            {totalLeadsCount}
+          </span>
+        </button>
+
+        {STAGES.map((s) => {
+          const count =
+            boardData?.[s.id]?.count ??
+            boardData?.[s.id]?.total ??
+            boardData?.[s.id]?.leads?.length ??
+            0;
+          const isSelected = selectedStage === s.id;
+          return (
+            <button
+              key={s.id}
+              type="button"
+              data-testid={`stage-tag-${s.id}`}
+              onClick={() => handleSelectStage(s.id)}
+              aria-pressed={isSelected}
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+                isSelected
+                  ? 'bg-[#0D3B3E] text-white font-bold shadow-xs'
+                  : 'text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white'
+              }`}
+            >
+              <span
+                className="w-2 h-2 rounded-full shrink-0"
+                style={{ backgroundColor: s.dotColor }}
+              />
+              <span>{s.title}</span>
+              <span
+                className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold ${
+                  isSelected
+                    ? 'bg-white/20 text-white'
+                    : 'bg-teal-100/70 text-[#0D3B3E]'
+                }`}
+              >
+                {count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Inquiry Search Box & Filter Bar */}
+      <div className="p-4 rounded-2xl bg-white/90 backdrop-blur-sm border border-teal-100/80 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div className="flex-1">
+          <Input
+            placeholder="Search inquiries by patient name, phone, or condition..."
+            value={searchQuery}
+            onChange={(e) => handleSearchChange(e.target.value)}
+            leftIcon={<span className="material-symbols-outlined text-[18px] text-[#3FA396]">search</span>}
+          />
+        </div>
+        <div className="w-full sm:w-48">
+          <Select
+            value={filterSource}
+            onChange={(e) => handleSourceChange(e.target.value)}
+            aria-label="Filter by source"
+          >
+            <option value="">All Sources</option>
+            <option value="website">Website Form</option>
+            <option value="phone">Phone Inquiries</option>
+            <option value="walk_in">Reception Walk-in</option>
+            <option value="referral">Referrals</option>
+          </Select>
+        </div>
+        {(searchQuery || filterSource || selectedStage !== 'all') && (
+          <button
+            type="button"
+            onClick={handleResetFilters}
+            className="px-3 py-1.5 text-xs font-semibold text-[#3FA396] hover:text-[#0D3B3E] hover:underline transition-colors cursor-pointer shrink-0"
+          >
+            Reset Filters
+          </button>
+        )}
+      </div>
+
       {/* Kanban Board View */}
       {viewMode === 'board' && (
         <div className="w-full flex flex-col">
-          {/* Mobile / Tablet Horizontal Scroll Hint */}
-          <div className="flex items-center justify-between text-xs text-[#4A6062] px-3 py-2 mb-3 bg-teal-50/60 rounded-xl border border-teal-100/70 xl:hidden">
-            <span className="flex items-center gap-1.5 font-medium">
-              <span className="material-symbols-outlined text-[16px] text-[#0D3B3E]">swipe</span>
-              <span>Scroll horizontally to view all 7 stages</span>
-            </span>
-            <span className="font-semibold text-[#0D3B3E] font-mono text-[11px] px-2 py-0.5 rounded-full bg-white border border-teal-100">
-              7 Columns
-            </span>
-          </div>
+          {selectedStage !== 'all' && (
+            <div className="flex items-center justify-between text-xs text-[#0D3B3E] px-4 py-2.5 mb-3 bg-teal-50/70 rounded-xl border border-teal-100/80">
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-base text-[#3FA396]">filter_alt</span>
+                <span>
+                  Filtering board to <strong>{STAGES.find((s) => s.id === selectedStage)?.title}</strong> stage.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleSelectStage('all')}
+                className="font-bold text-[#3FA396] hover:text-[#0D3B3E] hover:underline cursor-pointer"
+              >
+                Show All 7 Stages
+              </button>
+            </div>
+          )}
+
+          {/* Mobile / Tablet Horizontal Scroll Hint (when showing all stages) */}
+          {selectedStage === 'all' && (
+            <div className="flex items-center justify-between text-xs text-[#4A6062] px-3 py-2 mb-3 bg-teal-50/60 rounded-xl border border-teal-100/70 xl:hidden">
+              <span className="flex items-center gap-1.5 font-medium">
+                <span className="material-symbols-outlined text-[16px] text-[#0D3B3E]">swipe</span>
+                <span>Scroll horizontally to view all 7 stages</span>
+              </span>
+              <span className="font-semibold text-[#0D3B3E] font-mono text-[11px] px-2 py-0.5 rounded-full bg-white border border-teal-100">
+                7 Columns
+              </span>
+            </div>
+          )}
 
           {isBoardLoading ? (
             <div className="flex gap-4 overflow-x-auto pb-4 items-start">
@@ -446,9 +647,21 @@ export function StaffLeadsPage() {
           ) : (
             <div className="w-full overflow-x-auto snap-x snap-mandatory scroll-smooth pb-6 rounded-2xl">
               <div className="flex gap-4 items-start min-h-[620px] min-w-max pb-2">
-                {STAGES.map((col) => {
+                {(selectedStage === 'all' ? STAGES : STAGES.filter((s) => s.id === selectedStage)).map((col) => {
                   const stageData = boardData?.[col.id] || { total: 0, count: 0, leads: [], cards: [] };
-                  const leadsList = stageData.leads || stageData.cards || [];
+                  const rawList = stageData.leads || stageData.cards || [];
+                  const leadsList = rawList.filter((lead: Lead) => {
+                    if (filterSource && lead.source !== filterSource) return false;
+                    if (searchQuery.trim()) {
+                      const q = searchQuery.toLowerCase();
+                      const matchesName = lead.name?.toLowerCase().includes(q);
+                      const matchesPhone = lead.phone?.includes(q);
+                      const matchesEmail = lead.email?.toLowerCase().includes(q);
+                      const matchesInterest = lead.interest?.toLowerCase().includes(q);
+                      return matchesName || matchesPhone || matchesEmail || matchesInterest;
+                    }
+                    return true;
+                  });
                   const isDragTarget = dragOverStage === col.id;
 
                   return (
@@ -639,36 +852,6 @@ export function StaffLeadsPage() {
       {/* Table List View */}
       {viewMode === 'list' && (
         <div className="flex flex-col gap-4">
-          {/* Search & Source Filters */}
-          <div className="p-4 rounded-2xl bg-white/90 backdrop-blur-sm border border-teal-100/80 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <div className="flex-1">
-              <Input
-                placeholder="Search leads by name, phone, or interest..."
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setCurrentPage(1);
-                }}
-                leftIcon={<span className="material-symbols-outlined text-[18px] text-[#3FA396]">search</span>}
-              />
-            </div>
-            <div className="w-full sm:w-48">
-              <Select
-                value={filterSource}
-                onChange={(e) => {
-                  setFilterSource(e.target.value);
-                  setCurrentPage(1);
-                }}
-              >
-                <option value="">All Sources</option>
-                <option value="website">Website Form</option>
-                <option value="phone">Phone Inquiries</option>
-                <option value="walk_in">Reception Walk-in</option>
-                <option value="referral">Referrals</option>
-              </Select>
-            </div>
-          </div>
-
           <Card padding="none" className="overflow-hidden bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm">
             {isListLoading ? (
               <div className="p-6 flex flex-col gap-4">
@@ -697,7 +880,11 @@ export function StaffLeadsPage() {
                   </thead>
                   <tbody className="divide-y divide-teal-50">
                     {listData.leads.map((lead) => (
-                      <tr key={lead._id} className="hover:bg-teal-50/30 transition-colors">
+                      <tr
+                        key={lead._id}
+                        onClick={() => openLeadDrawer(lead)}
+                        className="hover:bg-teal-50/40 transition-colors cursor-pointer"
+                      >
                         <td className="py-3 px-4">
                           <span
                             className="font-bold text-[#0F292B] truncate max-w-[180px] inline-block"
