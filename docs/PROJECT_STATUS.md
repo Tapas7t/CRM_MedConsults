@@ -197,8 +197,9 @@ All commands must be executed from the repository root:
   - **Notifications System**: Reusable `NotificationBell` in `PortalLayout` top bar with unread count badge, dropdown with mark single/all as read, 60s background polling automatically paused when document is hidden (`visibilitychange`), and a dedicated `/notifications` management center.
   - **Verification**: Verified 100% test pass rate across all 69 frontend tests and 239 backend tests, 0 TypeScript type errors across frontend and backend, clean Vite production build, 0 vulnerabilities in both audits, and browser-verified with responsive screenshots at 1440px, 768px, and 390px.
 
-## 4. Open Items & Decisions
+## 4. Open Items, Decisions & Backlog
 
+- Optional Features Backlog: Detailed breakdown of deferred nice-to-have features and explicit out-of-scope boundaries are tracked in [docs/OPTIONAL_FEATURES.md](OPTIONAL_FEATURES.md).
 - Production Email Provider: Final selection between Resend, Brevo, and standard Gmail SMTP when moving toward deployment.
 - Home Page Variant: Selection of final landing page variant from design/ui-reference/ prior to frontend build.
 - Patient Dashboard Variant: Selection of primary patient portal layout from design/ui-reference/.

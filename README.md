@@ -284,7 +284,11 @@ Backend integration tests are executed using Vitest and Supertest. All tests run
 ## Documentation
 
 For full product requirements, data models, business rules, and API specifications, refer to:
-[docs/PROJECT_SPEC.md](docs/PROJECT_SPEC.md)
+- [docs/PROJECT_SPEC.md](docs/PROJECT_SPEC.md) - Product specifications, business rules, and requirements
+- [docs/API.md](docs/API.md) - REST API endpoint contracts and specifications
+- [docs/FRONTEND.md](docs/FRONTEND.md) - Frontend architecture, tokens, and component guidelines
+- [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) - Phase progression, technical decisions, and operational status
+- [docs/OPTIONAL_FEATURES.md](docs/OPTIONAL_FEATURES.md) - Deferred nice-to-have features and out-of-scope backlog
 
 ## Roadmap
 
@@ -294,8 +298,8 @@ For full product requirements, data models, business rules, and API specificatio
 - [x] Phase 3: Authentication, role verification, email validation, account lockout
 - [x] Phase 4: Core modules (doctors, patients, leads, appointments, OPD queue)
 - [x] Phase 5: Secondary modules (notes, tasks, activities, notifications, reports, settings, audit log)
-- [ ] Phase 6: Frontend design tokens, layout shell, routing, authentication state
-- [ ] Phase 7: Role-specific screen implementations wired to API
+- [x] Phase 6: Frontend design tokens, layout shell, routing, authentication state, 3D hero scene
+- [x] Phase 7: Role-specific screen implementations (Patient journey complete; Doctor, Staff, Admin next)
 - [ ] Phase 8: Live OPD queue via WebSockets and automated reminder service
 - [ ] Phase 9: Accessibility review, layout optimization, polish
 - [ ] Phase 10: Production deployment and end-to-end verification
