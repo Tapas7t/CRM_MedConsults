@@ -108,7 +108,7 @@ export function NotificationsPage() {
       />
 
       {/* Content */}
-      <Card variant="default" padding="none" className="overflow-hidden">
+      <Card variant="default" padding="none" className="overflow-hidden bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm">
         {isLoading ? (
           <div className="p-6 flex flex-col gap-4">
             {[1, 2, 3, 4].map((i) => (
@@ -148,7 +148,7 @@ export function NotificationsPage() {
               <div
                 key={item._id}
                 className={`p-4 sm:p-5 flex items-start gap-3.5 transition-colors ${
-                  !item.read ? 'bg-teal-50/40 hover:bg-teal-50/60' : 'hover:bg-slate-50/80'
+                  !item.read ? 'bg-[#E6F7F2]/40 hover:bg-[#E6F7F2]/60' : 'hover:bg-slate-50/80'
                 }`}
               >
                 <div

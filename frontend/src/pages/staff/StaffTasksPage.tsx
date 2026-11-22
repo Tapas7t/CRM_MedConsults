@@ -188,7 +188,7 @@ export function StaffTasksPage() {
           onChange={(tab) => setActiveTab(tab as any)}
         />
 
-        <div className="w-full sm:w-44">
+        <div className="w-full sm:w-48">
           <Select
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value)}
@@ -203,7 +203,7 @@ export function StaffTasksPage() {
       </div>
 
       {/* Tasks List Card */}
-      <Card padding="none" className="overflow-hidden">
+      <Card padding="none" className="overflow-hidden bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm">
         {isLoading ? (
           <div className="p-6 flex flex-col gap-3">
             {[1, 2, 3, 4].map((i) => (

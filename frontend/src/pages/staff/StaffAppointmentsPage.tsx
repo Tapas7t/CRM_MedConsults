@@ -294,7 +294,7 @@ export function StaffAppointmentsPage() {
       )}
 
       {/* Check In By Code Station */}
-      <Card padding="md" className="border-teal-200 bg-gradient-to-r from-teal-50/40 via-white to-teal-50/20">
+      <Card padding="md" className="bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm">
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <span className="font-headline text-xs font-bold text-[#0D3B3E] uppercase tracking-wider flex items-center gap-1.5">
@@ -302,7 +302,7 @@ export function StaffAppointmentsPage() {
               <span>Fast-Track Check-In Station</span>
             </span>
             <span className="text-[11px] text-[#4A6062]">
-              Autofocus & Scanner Ready
+              Autofocus &amp; Scanner Ready
             </span>
           </div>
 
@@ -313,7 +313,7 @@ export function StaffAppointmentsPage() {
                 placeholder="Scan or enter 8-character appointment code (e.g. APT-8X92KM)..."
                 value={codeScanInput}
                 onChange={(e) => setCodeScanInput(e.target.value.toUpperCase())}
-                leftIcon={<span className="material-symbols-outlined text-[18px]">barcode</span>}
+                leftIcon={<span className="material-symbols-outlined text-[18px] text-[#3FA396]">barcode</span>}
                 className="font-mono text-xs uppercase"
               />
             </div>
@@ -322,7 +322,7 @@ export function StaffAppointmentsPage() {
               variant="outline"
               isLoading={codeScanLoading}
               disabled={!codeScanInput.trim()}
-              leftIcon={<span className="material-symbols-outlined text-[16px]">search</span>}
+              leftIcon={<span className="material-symbols-outlined text-[16px] text-[#3FA396]">search</span>}
             >
               Verify Code
             </Button>
@@ -344,7 +344,7 @@ export function StaffAppointmentsPage() {
 
           {/* Verification Confirmation Box */}
           {codeScanResult && (
-            <div className="p-4 rounded-xl bg-teal-50 border border-teal-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="p-4 rounded-xl bg-teal-50/80 border border-teal-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div>
                 <p className="text-xs text-[#4A6062]">Appointment Verified:</p>
                 <p className="font-bold text-sm text-[#0F292B] mt-0.5">
@@ -375,27 +375,43 @@ export function StaffAppointmentsPage() {
       </Card>
 
       {/* Date Navigation & Filters Toolbar */}
-      <div className="p-4 rounded-2xl bg-white border border-teal-100 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+      <div className="p-4 rounded-2xl bg-white/90 backdrop-blur-sm border border-teal-100/80 shadow-xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
         {/* Day Navigation */}
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={handlePrevDay} aria-label="Previous day">
-            <span className="material-symbols-outlined text-base">chevron_left</span>
-          </Button>
-          <Button
-            variant={selectedDate === todayKolkata ? 'primary' : 'outline'}
-            size="sm"
-            onClick={handleToday}
-          >
-            Today
-          </Button>
-          <Button variant="ghost" size="sm" onClick={handleNextDay} aria-label="Next day">
-            <span className="material-symbols-outlined text-base">chevron_right</span>
-          </Button>
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center p-1 bg-teal-50/70 border border-teal-100/80 rounded-full">
+            <button
+              type="button"
+              onClick={handlePrevDay}
+              aria-label="Previous day"
+              className="p-1 rounded-full text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white transition-colors cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-base text-[#3FA396]">chevron_left</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleToday}
+              className={`px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                selectedDate === todayKolkata
+                  ? 'bg-[#0D3B3E] text-white shadow-xs font-bold'
+                  : 'text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white'
+              }`}
+            >
+              Today
+            </button>
+            <button
+              type="button"
+              onClick={handleNextDay}
+              aria-label="Next day"
+              className="p-1 rounded-full text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white transition-colors cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-base text-[#3FA396]">chevron_right</span>
+            </button>
+          </div>
           <input
             type="date"
             value={selectedDate}
             onChange={(e) => setSelectedDate(e.target.value)}
-            className="text-xs font-bold text-[#0F292B] bg-teal-50/50 border border-teal-100 rounded-xl px-3 py-1.5 focus:outline-none cursor-pointer"
+            className="text-xs font-bold text-[#0F292B] bg-teal-50/60 border border-teal-100 rounded-full px-3.5 py-1.5 focus:outline-none cursor-pointer"
           />
         </div>
 
@@ -437,14 +453,14 @@ export function StaffAppointmentsPage() {
               placeholder="Search patient, code, token..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              leftIcon={<span className="material-symbols-outlined text-[16px]">search</span>}
+              leftIcon={<span className="material-symbols-outlined text-[16px] text-[#3FA396]">search</span>}
             />
           </div>
         </div>
       </div>
 
       {/* Appointments Roster Table / Mobile Cards */}
-      <Card padding="none" className="overflow-hidden">
+      <Card padding="none" className="overflow-hidden bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm">
         {isLoading ? (
           <div className="p-6 flex flex-col gap-3">
             {[1, 2, 3, 4].map((i) => (

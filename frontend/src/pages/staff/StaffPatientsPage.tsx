@@ -105,7 +105,7 @@ export function StaffPatientsPage() {
       />
 
       {/* Search & Status Filters */}
-      <div className="p-4 rounded-2xl bg-white border border-teal-100 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+      <div className="p-4 rounded-2xl bg-white/90 backdrop-blur-sm border border-teal-100/80 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
         <div className="flex-1">
           <Input
             placeholder="Search by name, phone, email, or patient code..."
@@ -114,7 +114,7 @@ export function StaffPatientsPage() {
               setSearch(e.target.value);
               setCurrentPage(1);
             }}
-            leftIcon={<span className="material-symbols-outlined text-[18px]">search</span>}
+            leftIcon={<span className="material-symbols-outlined text-[18px] text-[#3FA396]">search</span>}
           />
         </div>
         <div className="w-full sm:w-44">
@@ -133,7 +133,7 @@ export function StaffPatientsPage() {
       </div>
 
       {/* Patients Table / Mobile Cards */}
-      <Card padding="none" className="overflow-hidden">
+      <Card padding="none" className="overflow-hidden bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm">
         {isLoading ? (
           <div className="p-6 flex flex-col gap-3">
             {[1, 2, 3, 4, 5].map((i) => (

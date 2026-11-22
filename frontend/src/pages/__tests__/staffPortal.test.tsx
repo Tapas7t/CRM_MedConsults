@@ -13,6 +13,7 @@ import { Patient360Page } from '../staff/Patient360Page';
 import { StaffAppointmentsPage } from '../staff/StaffAppointmentsPage';
 import { StaffTasksPage } from '../staff/StaffTasksPage';
 import { StaffReportsPage } from '../staff/StaffReportsPage';
+import { PortalLayout } from '../../layouts/PortalLayout';
 import type {
   User,
   DoctorPublic,
@@ -590,5 +591,72 @@ describe('Staff (Reception) Portal Integration Suite', () => {
     expect(await screen.findByText('Tasks & Follow-ups')).toBeInTheDocument();
     expect(await screen.findByText('Call patient for report review')).toBeInTheDocument();
     expect(screen.getByText('high')).toBeInTheDocument();
+  });
+
+  // 10. CLINIC NOW - DOCTORS ONLINE POPOVER
+  it('toggles Clinicians on Duty popover when clicking Doctors online in Clinic now card', async () => {
+    vi.mocked(api.get).mockImplementation(async (url: string) => {
+      if (url.includes('/appointments/summary')) {
+        return {
+          data: {
+            success: true,
+            data: {
+              date: '2026-11-22',
+              counts: { booked: 2, checked_in: 0, completed: 0, cancelled: 0, no_show: 0, total: 2 },
+              doctors: {
+                online: 1,
+                total: 2,
+                list: [
+                  { _id: 'doc-1', name: 'Dr. Vikram Seth', specialty: 'Cardiology', clinicRoom: 'Room 204', isOnline: true },
+                  { _id: 'doc-2', name: 'Dr. Ananya Rao', specialty: 'Dermatology', clinicRoom: 'Room 105', isOnline: false },
+                ],
+              },
+            },
+          },
+        } as any;
+      }
+      if (url.includes('/doctors')) {
+        return { data: { success: true, data: { doctors: mockDoctors } } } as any;
+      }
+      return { data: { success: true, data: {} } } as any;
+    });
+
+    renderWithClient(
+      <Routes>
+        <Route element={<PortalLayout />}>
+          <Route path="/staff" element={<div>Staff Overview Content</div>} />
+        </Route>
+      </Routes>,
+      '/staff'
+    );
+
+    // Verify "Doctors online" button exists with count
+    const trigger = await screen.findByTestId('doctors-online-trigger');
+    expect(trigger).toBeInTheDocument();
+    expect(trigger).toHaveTextContent('Doctors online');
+    await waitFor(() => {
+      expect(screen.getByTestId('doctors-online-trigger')).toHaveTextContent('1/2');
+    });
+
+    // Popover is not open initially
+    expect(screen.queryByTestId('clinicians-popover')).not.toBeInTheDocument();
+
+    // Click trigger to open popover
+    fireEvent.click(trigger);
+
+    // Popover is now rendered via portal with clinicians list
+    const popover = await screen.findByTestId('clinicians-popover');
+    expect(popover).toBeInTheDocument();
+    expect(screen.getByText('Clinicians on Duty')).toBeInTheDocument();
+    expect(screen.getByText('1 online of 2')).toBeInTheDocument();
+    expect(screen.getByText('Dr. Vikram Seth')).toBeInTheDocument();
+    expect(screen.getByText('Dr. Ananya Rao')).toBeInTheDocument();
+
+    // Click close button inside popover
+    const closeBtn = screen.getByLabelText('Close clinicians list');
+    fireEvent.click(closeBtn);
+
+    // Popover closes
+    expect(screen.queryByTestId('clinicians-popover')).not.toBeInTheDocument();
   });
 });

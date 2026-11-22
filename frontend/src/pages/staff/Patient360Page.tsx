@@ -342,7 +342,7 @@ export function Patient360Page() {
       </div>
 
       {/* Header Card (Patient 360 summary) */}
-      <Card padding="lg" className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 border-teal-100 bg-gradient-to-r from-white via-teal-50/20 to-teal-50/40">
+      <Card padding="lg" className="bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="flex items-start sm:items-center gap-4">
           <Avatar name={patient.name} size="xl" />
           <div className="flex flex-col gap-1">
@@ -366,14 +366,14 @@ export function Patient360Page() {
               )}
               <span>•</span>
               <span className="flex items-center gap-1">
-                <span className="material-symbols-outlined text-[14px]">call</span>
+                <span className="material-symbols-outlined text-[14px] text-[#3FA396]">call</span>
                 {patient.phone}
               </span>
               {patient.email && (
                 <>
                   <span>•</span>
                   <span className="flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[14px]">mail</span>
+                    <span className="material-symbols-outlined text-[14px] text-[#3FA396]">mail</span>
                     {patient.email}
                   </span>
                 </>
@@ -382,7 +382,7 @@ export function Patient360Page() {
                 <>
                   <span>•</span>
                   <span className="flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[14px]">location_on</span>
+                    <span className="material-symbols-outlined text-[14px] text-[#3FA396]">location_on</span>
                     {patient.address}
                   </span>
                 </>
@@ -407,21 +407,21 @@ export function Patient360Page() {
           <Button
             variant="outline"
             onClick={() => setAddNoteOpen(true)}
-            leftIcon={<span className="material-symbols-outlined text-[18px]">note_add</span>}
+            leftIcon={<span className="material-symbols-outlined text-[18px] text-[#3FA396]">note_add</span>}
           >
             Add Note
           </Button>
           <Button
             variant="outline"
             onClick={() => setAddTaskOpen(true)}
-            leftIcon={<span className="material-symbols-outlined text-[18px]">add_task</span>}
+            leftIcon={<span className="material-symbols-outlined text-[18px] text-[#3FA396]">add_task</span>}
           >
             Add Task
           </Button>
           <Button
             variant="ghost"
             onClick={() => setEditDetailsOpen(true)}
-            leftIcon={<span className="material-symbols-outlined text-[18px]">edit</span>}
+            leftIcon={<span className="material-symbols-outlined text-[18px] text-[#3FA396]">edit</span>}
           >
             Edit
           </Button>
@@ -448,7 +448,7 @@ export function Patient360Page() {
           <div className="lg:col-span-7 flex flex-col gap-6">
             {/* Next Upcoming Appointment Pass */}
             {upcomingAppointment ? (
-              <Card padding="md" className="border-teal-200 bg-teal-50/30 flex flex-col gap-4">
+              <Card padding="md" className="bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm flex flex-col gap-4">
                 <div className="flex items-center justify-between pb-2 border-b border-teal-100">
                   <div className="flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -483,14 +483,14 @@ export function Patient360Page() {
                     variant="outline"
                     size="sm"
                     onClick={() => setSelectedPassAppointment(upcomingAppointment)}
-                    leftIcon={<span className="material-symbols-outlined text-[16px]">qr_code_2</span>}
+                    leftIcon={<span className="material-symbols-outlined text-[16px] text-[#3FA396]">qr_code_2</span>}
                   >
                     View Digital Pass
                   </Button>
                 </div>
               </Card>
             ) : (
-              <div className="p-6 rounded-2xl bg-teal-50/20 border border-teal-100 flex items-center justify-between">
+              <div className="p-6 rounded-2xl bg-white/90 backdrop-blur-sm border border-teal-100/80 shadow-xs flex items-center justify-between">
                 <div>
                   <p className="font-bold text-xs text-[#0F292B]">No Upcoming Appointment</p>
                   <p className="text-[11px] text-[#4A6062] mt-0.5">Patient has no active appointments scheduled.</p>
@@ -499,7 +499,7 @@ export function Patient360Page() {
                   variant="outline"
                   size="sm"
                   onClick={() => setBookModalOpen(true)}
-                  leftIcon={<span className="material-symbols-outlined text-sm">add</span>}
+                  leftIcon={<span className="material-symbols-outlined text-sm text-[#3FA396]">add</span>}
                 >
                   Schedule Visit
                 </Button>
@@ -507,7 +507,7 @@ export function Patient360Page() {
             )}
 
             {/* Visit History Summary */}
-            <Card padding="md" className="flex flex-col gap-4">
+            <Card padding="md" className="flex flex-col gap-4 bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm">
               <h2 className="font-headline text-sm font-bold text-[#0F292B]">
                 Consultation Summary
               </h2>
@@ -536,7 +536,7 @@ export function Patient360Page() {
 
           {/* Right Column (5 cols): Activity Timeline Preview */}
           <div className="lg:col-span-5 flex flex-col gap-4">
-            <Card padding="md" className="flex flex-col gap-3">
+            <Card padding="md" className="flex flex-col gap-3 bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm">
               <div className="flex items-center justify-between pb-2 border-b border-teal-100">
                 <span className="font-headline text-sm font-bold text-[#0F292B]">
                   Recent Activity
@@ -578,7 +578,7 @@ export function Patient360Page() {
 
       {/* Tab 2: APPOINTMENTS */}
       {activeTab === 'appointments' && (
-        <Card padding="none" className="overflow-hidden">
+        <Card padding="none" className="overflow-hidden bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm">
           {isAppointmentsLoading ? (
             <div className="p-6 flex flex-col gap-3">
               {[1, 2, 3].map((i) => (
@@ -667,7 +667,7 @@ export function Patient360Page() {
             </Button>
           </div>
 
-          <Card padding="none" className="overflow-hidden">
+          <Card padding="none" className="overflow-hidden bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm">
             {isNotesLoading ? (
               <div className="p-6 flex flex-col gap-3">
                 <Skeleton variant="rectangular" height="60px" className="rounded-xl" />
@@ -715,7 +715,7 @@ export function Patient360Page() {
             </Button>
           </div>
 
-          <Card padding="none" className="overflow-hidden">
+          <Card padding="none" className="overflow-hidden bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm">
             {isTasksLoading ? (
               <div className="p-6 flex flex-col gap-3">
                 <Skeleton variant="text" width="80%" />
@@ -760,7 +760,7 @@ export function Patient360Page() {
 
       {/* Tab 5: ACTIVITY TIMELINE */}
       {activeTab === 'activity' && (
-        <Card padding="md" className="flex flex-col gap-4">
+        <Card padding="md" className="flex flex-col gap-4 bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm">
           <h2 className="font-headline text-base font-bold text-[#0F292B]">
             Patient Activity Timeline
           </h2>

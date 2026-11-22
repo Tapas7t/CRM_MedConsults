@@ -368,31 +368,31 @@ export function StaffLeadsPage() {
         actions={
           <div className="flex items-center gap-3">
             {/* View Mode Toggle */}
-            <div className="flex items-center p-1 bg-surface-container rounded-xl border border-teal-100/60">
+            <div className="flex items-center p-1 bg-teal-50/70 rounded-full border border-teal-100/80">
               <button
                 type="button"
                 onClick={() => setViewMode('board')}
                 aria-label="Kanban board view"
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
                   viewMode === 'board'
-                    ? 'bg-white text-[#0D3B3E] shadow-xs'
-                    : 'text-[#4A6062] hover:text-[#0F292B]'
+                    ? 'bg-white text-[#0D3B3E] font-bold shadow-xs'
+                    : 'text-[#4A6062] hover:text-[#0D3B3E]'
                 }`}
               >
-                <span className="material-symbols-outlined text-[16px]">view_kanban</span>
+                <span className="material-symbols-outlined text-[16px] text-[#3FA396]">view_kanban</span>
                 <span>Board</span>
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode('list')}
                 aria-label="Table list view"
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
                   viewMode === 'list'
-                    ? 'bg-white text-[#0D3B3E] shadow-xs'
-                    : 'text-[#4A6062] hover:text-[#0F292B]'
+                    ? 'bg-white text-[#0D3B3E] font-bold shadow-xs'
+                    : 'text-[#4A6062] hover:text-[#0D3B3E]'
                 }`}
               >
-                <span className="material-symbols-outlined text-[16px]">view_list</span>
+                <span className="material-symbols-outlined text-[16px] text-[#3FA396]">view_list</span>
                 <span>List</span>
               </button>
             </div>
@@ -478,10 +478,10 @@ export function StaffLeadsPage() {
                           setDraggingLeadId(null);
                         }
                       }}
-                      className={`w-[280px] shrink-0 snap-start flex flex-col gap-3 p-3 rounded-2xl border transition-all ${
+                      className={`w-[280px] shrink-0 snap-start flex flex-col gap-3 p-3.5 rounded-2xl border transition-all ${
                         isDragTarget
-                          ? 'ring-2 ring-[#3FA396] bg-teal-100/50 scale-[1.01]'
-                          : col.color
+                          ? 'ring-2 ring-[#3FA396] bg-teal-100/60 scale-[1.01] border-teal-300'
+                          : 'bg-white/70 backdrop-blur-sm border-teal-100/80 shadow-2xs'
                       }`}
                     >
                       {/* Sticky Column Header */}
@@ -640,7 +640,7 @@ export function StaffLeadsPage() {
       {viewMode === 'list' && (
         <div className="flex flex-col gap-4">
           {/* Search & Source Filters */}
-          <div className="p-4 rounded-2xl bg-white border border-teal-100 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div className="p-4 rounded-2xl bg-white/90 backdrop-blur-sm border border-teal-100/80 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             <div className="flex-1">
               <Input
                 placeholder="Search leads by name, phone, or interest..."
@@ -649,7 +649,7 @@ export function StaffLeadsPage() {
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                leftIcon={<span className="material-symbols-outlined text-[18px]">search</span>}
+                leftIcon={<span className="material-symbols-outlined text-[18px] text-[#3FA396]">search</span>}
               />
             </div>
             <div className="w-full sm:w-48">
@@ -669,7 +669,7 @@ export function StaffLeadsPage() {
             </div>
           </div>
 
-          <Card padding="none" className="overflow-hidden">
+          <Card padding="none" className="overflow-hidden bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm">
             {isListLoading ? (
               <div className="p-6 flex flex-col gap-4">
                 {[1, 2, 3, 4].map((i) => (

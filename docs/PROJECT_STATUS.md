@@ -249,6 +249,29 @@ All commands must be executed from the repository root:
   - **Cards & List Truncation**: Truncated long lead names and emails on cards and table list with full value in native `title` tooltips.
   - **Verification**: Verified 100% test pass rate across all 96 frontend tests and 242 backend tests, 0 typecheck errors, clean Vite build, 0 vulnerabilities in audits, and captured 6 responsive screenshots across 1440px and 390px in `docs/screenshots/`.
 
+- 2026-11-22: Doctors Online Popover Fix in Portal Sidebar
+  Diagnosed and resolved the unresponsive "Doctors online" button in the sidebar "Clinic now" card:
+  - **Root Cause**: The sidebar scroll container (`flex-1 overflow-y-auto overflow-x-hidden`) established a CSS clipping boundary. The popover was positioned with `position: absolute; left: 100%`, which rendered it completely outside the container width, resulting in 100% horizontal overflow clipping (0 visible pixels).
+  - **React Portal Mounting**: Refactored the Clinicians on Duty popover to render via `createPortal` directly into `document.body`, completely bypassing sidebar overflow clipping (`overflow-x: hidden`) and z-index constraints.
+  - **Dynamic Viewport Positioning**: Computed floating coordinates using `popoverTriggerRef.current.getBoundingClientRect()`, positioning the popover at `rect.right + 12px` and dynamically adjusting for viewport bounds on resize, scroll, and sidebar collapse states (72px rail and 264px expanded).
+  - **Mobile Drawer Accordion**: Added inline collapsible roster display in the mobile drawer when clicking "Doctors online".
+  - **Verification**: Verified 100% test pass rate across all 97 frontend tests (including new popover toggle and roster test in `staffPortal.test.tsx`), 0 TypeScript type errors, clean Vite build, and 0 audit vulnerabilities.
+
+- 2026-11-22: Light-Mint Glassmorphic Redesign Across Entire Staff Dashboard
+  Overhauled the UI/UX across the shared staff portal shell and all 7 sub-pages with zero changes to business logic or API contracts:
+  - **Frosted Light-Mint Glass Sidebar (`PortalLayout.tsx`)**: Replaced dark teal sidebar with frosted light-mint glass panel (`bg-[#E6F7F2]/70 backdrop-blur-md border-r border-teal-200/60 shadow-[4px_0_24px_rgba(13,59,62,0.04)]`) with ambient soft radial mint glows. Clean deep charcoal-teal (`#0F292B`) navigation text, muted teal-slate (`#4A6062`) section titles, and active pills highlighted in crisp white (`bg-white/90 text-[#0D3B3E] border border-teal-200/70 shadow-sm`) with a `#3FA396` accent indicator.
+  - **Uniform Outline Icon Color System**: Replaced multicolored emojis and icons with uniform outline icons in `#3FA396` (fresh mint-teal) or white on primary deep teal buttons, eliminating mixed and rainbow icons across navigation, cards, and toolbars.
+  - **Elevated White Cards & Spacing Tokens**: Styled all page containers, rosters, task cards, and analytics blocks with crisp white elevated cards (`bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm`) and standardized spacing (`p-6 xl:p-8`, `gap-6` / `space-y-6`).
+  - **Sub-Page Styling Polish**:
+    - **Overview (`/staff`)**: Single-row 4 stat cards with mint badges (`#3FA396`), 8-col Today's Appointments table with `bg-teal-50/50` thead, and 4-col compact My Tasks Today card with pill status tags.
+    - **Appointments (`/staff/appointments`)**: Fast-track check-in scanner in elevated white card, date navigation bar with rounded-full pill buttons, and subtle row hover transitions.
+    - **Tasks (`/staff/tasks`)**: Rounded pill tabs, priority select dropdown with subtle border, and elevated white task cards.
+    - **Leads Pipeline (`/staff/leads`)**: Pill-shaped view mode toggle (Board / List), 7 Kanban column wrappers styled in soft light-mint translucent panels (`bg-white/70 backdrop-blur-sm border border-teal-100/80 rounded-2xl p-3.5 shadow-2xs`), and right-side slide-in lead drawer.
+    - **Patients & Patient 360 (`/staff/patients` & `/staff/patients/:id`)**: Elevated search & filter bar, clean tabular directory with uniform mint arrow buttons, and Patient 360 header dossier card in light-mint glass.
+    - **Reports (`/staff/reports`)**: Quick period presets (7d, 30d, 90d) in rounded-full pill buttons, custom date inputs in rounded-full containers, and elevated chart surfaces with text table alternatives.
+    - **Notifications (`/notifications`)**: Pill filter tabs and elevated card with unread notification rows subtly tinted with light mint (`bg-[#E6F7F2]/40`).
+
+
 ## 4. Open Items, Decisions & Backlog
 
 - Optional Features Backlog: Detailed breakdown of deferred nice-to-have features and explicit out-of-scope boundaries are tracked in [docs/OPTIONAL_FEATURES.md](OPTIONAL_FEATURES.md).

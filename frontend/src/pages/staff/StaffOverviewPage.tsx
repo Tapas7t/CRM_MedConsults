@@ -155,7 +155,7 @@ export function StaffOverviewPage() {
             <Button
               variant="outline"
               onClick={() => setNewLeadOpen(true)}
-              leftIcon={<span className="material-symbols-outlined text-[18px]">person_add</span>}
+              leftIcon={<span className="material-symbols-outlined text-[18px] text-[#3FA396]">person_add</span>}
             >
               New Lead
             </Button>
@@ -231,7 +231,7 @@ export function StaffOverviewPage() {
             </Link>
           </div>
 
-          <Card padding="none" className="overflow-hidden">
+          <Card padding="none" className="overflow-hidden bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm">
             {isApptsLoading ? (
               <div className="p-6 flex flex-col gap-4">
                 {[1, 2, 3].map((i) => (
@@ -340,7 +340,7 @@ export function StaffOverviewPage() {
 
         {/* Right Column (4 cols): Compact "My Tasks Today" List */}
         <div className="lg:col-span-4 flex flex-col gap-6">
-          <Card padding="md" className="flex flex-col gap-3">
+          <Card padding="md" className="flex flex-col gap-3 bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm">
             <div className="flex items-center justify-between border-b border-teal-100/60 pb-2.5">
               <div className="flex items-center gap-2">
                 <span className="font-headline text-sm font-bold text-[#0F292B]">

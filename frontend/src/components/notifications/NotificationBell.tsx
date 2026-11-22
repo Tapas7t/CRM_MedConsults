@@ -279,20 +279,20 @@ export function NotificationBell({
         title={collapsed ? `Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}` : undefined}
         className={`w-full flex items-center ${
           collapsed ? 'justify-center p-2.5' : 'gap-3 px-3.5 py-2.5'
-        } rounded-xl font-medium text-sm transition-all outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-1 focus-visible:ring-offset-primary relative cursor-pointer ${
+        } rounded-xl font-medium text-sm transition-all outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396] focus-visible:ring-offset-1 focus-visible:ring-offset-[#E6F7F2] relative cursor-pointer ${
           isActive
-            ? 'bg-white/15 text-white font-semibold backdrop-blur-sm border border-white/10 shadow-xs'
-            : 'text-white/80 hover:text-white hover:bg-white/10'
+            ? 'bg-white/90 text-[#0D3B3E] font-semibold border border-teal-200/70 shadow-sm'
+            : 'text-[#0F292B] hover:text-[#0D3B3E] hover:bg-teal-100/40'
         }`}
       >
         {isActive && (
           <span
-            className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-secondary rounded-r-full"
+            className="absolute left-0 top-2 bottom-2 w-1 bg-[#3FA396] rounded-r-full"
             aria-hidden="true"
           />
         )}
         <div className="relative flex items-center justify-center shrink-0">
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+          <span className="material-symbols-outlined text-[20px] text-[#3FA396]" aria-hidden="true">notifications</span>
           {collapsed && unreadCount > 0 && (
             <span
               data-testid="notifications-unread-badge"

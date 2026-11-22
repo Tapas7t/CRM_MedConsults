@@ -167,45 +167,47 @@ export function StaffReportsPage() {
       />
 
       {/* Date Range Selection Bar */}
-      <Card padding="md" className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+      <Card padding="md" className="bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
         {/* Quick Range Buttons */}
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-xs font-bold text-[#4A6062] uppercase tracking-wider mr-1">
             Period:
           </span>
-          <button
-            type="button"
-            onClick={() => handleQuickPreset(7)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-              activePreset === 7
-                ? 'bg-secondary text-on-secondary shadow-xs'
-                : 'bg-teal-50 hover:bg-teal-100/70 text-[#0D3B3E]'
-            }`}
-          >
-            Last 7 Days
-          </button>
-          <button
-            type="button"
-            onClick={() => handleQuickPreset(30)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-              activePreset === 30
-                ? 'bg-secondary text-on-secondary shadow-xs'
-                : 'bg-teal-50 hover:bg-teal-100/70 text-[#0D3B3E]'
-            }`}
-          >
-            Last 30 Days
-          </button>
-          <button
-            type="button"
-            onClick={() => handleQuickPreset(90)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-              activePreset === 90
-                ? 'bg-secondary text-on-secondary shadow-xs'
-                : 'bg-teal-50 hover:bg-teal-100/70 text-[#0D3B3E]'
-            }`}
-          >
-            Last 90 Days
-          </button>
+          <div className="flex items-center p-1 bg-teal-50/70 border border-teal-100/80 rounded-full gap-1">
+            <button
+              type="button"
+              onClick={() => handleQuickPreset(7)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                activePreset === 7
+                  ? 'bg-[#0D3B3E] text-white font-bold shadow-xs'
+                  : 'text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white/80'
+              }`}
+            >
+              Last 7 Days
+            </button>
+            <button
+              type="button"
+              onClick={() => handleQuickPreset(30)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                activePreset === 30
+                  ? 'bg-[#0D3B3E] text-white font-bold shadow-xs'
+                  : 'text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white/80'
+              }`}
+            >
+              Last 30 Days
+            </button>
+            <button
+              type="button"
+              onClick={() => handleQuickPreset(90)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                activePreset === 90
+                  ? 'bg-[#0D3B3E] text-white font-bold shadow-xs'
+                  : 'text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white/80'
+              }`}
+            >
+              Last 90 Days
+            </button>
+          </div>
         </div>
 
         {/* Custom Date Pickers */}
@@ -215,7 +217,7 @@ export function StaffReportsPage() {
             aria-label="Start date"
             value={fromDate}
             onChange={(e) => handleRangeChange(e.target.value, toDate)}
-            className="text-xs font-bold text-[#0F292B] bg-teal-50/50 border border-teal-100 rounded-xl px-3 py-1.5 focus:outline-none cursor-pointer"
+            className="text-xs font-bold text-[#0F292B] bg-teal-50/60 border border-teal-100 rounded-full px-3.5 py-1.5 focus:outline-none cursor-pointer"
           />
           <span className="text-xs text-[#4A6062]">to</span>
           <input
@@ -223,7 +225,7 @@ export function StaffReportsPage() {
             aria-label="End date"
             value={toDate}
             onChange={(e) => handleRangeChange(fromDate, e.target.value)}
-            className="text-xs font-bold text-[#0F292B] bg-teal-50/50 border border-teal-100 rounded-xl px-3 py-1.5 focus:outline-none cursor-pointer"
+            className="text-xs font-bold text-[#0F292B] bg-teal-50/60 border border-teal-100 rounded-full px-3.5 py-1.5 focus:outline-none cursor-pointer"
           />
         </div>
       </Card>
@@ -368,7 +370,7 @@ export function StaffReportsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column (6 cols): Leads by Source */}
         <div className="lg:col-span-6 flex flex-col gap-4">
-          <Card padding="md" className="flex flex-col gap-4">
+          <Card padding="md" className="flex flex-col gap-4 bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm">
             <div className="flex items-center justify-between pb-2 border-b border-teal-100">
               <h2 className="font-headline text-sm font-bold text-[#0F292B]">
                 Leads by Source Channel
@@ -452,7 +454,7 @@ export function StaffReportsPage() {
 
         {/* Right Column (6 cols): Pipeline Funnel */}
         <div className="lg:col-span-6 flex flex-col gap-4">
-          <Card padding="md" className="flex flex-col gap-4">
+          <Card padding="md" className="flex flex-col gap-4 bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm">
             <div className="flex items-center justify-between pb-2 border-b border-teal-100">
               <h2 className="font-headline text-sm font-bold text-[#0F292B]">
                 Conversion Pipeline Funnel
