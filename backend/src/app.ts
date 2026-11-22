@@ -93,6 +93,8 @@ const apiLimiter = rateLimit({
       ? parseInt(process.env.RATE_LIMIT_MAX_API, 10)
       : process.env.NODE_ENV === 'test'
       ? 10000
+      : process.env.NODE_ENV === 'development'
+      ? 5000
       : 100,
   standardHeaders: true,
   legacyHeaders: false,
