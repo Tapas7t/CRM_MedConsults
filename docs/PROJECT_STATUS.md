@@ -318,6 +318,23 @@ All commands must be executed from the repository root:
     - When 'All' is selected, the full multi-column Kanban board is displayed horizontally.
   - **Verification**: Verified 100% test pass rate across all 106 frontend tests and 243 backend tests, 0 TypeScript errors, 0 npm audit vulnerabilities, and updated responsive screenshots in `docs/screenshots/`.
 
+- 2026-11-22: Pipeline Custom Stage Deletion, Patient Directory Search Query Alignment & Notification 404 Fix
+  Addressed three critical operational issues identified during reception desk workflows:
+  - **Custom Stage Deletion UI & Safety Guard**:
+    - Added an accessible delete button (`close` icon) on custom (`!s.isSystem`) stage tags in `/staff/leads`.
+    - Added a Delete Stage confirmation modal with safety checks: if the stage contains active leads, the delete action is disabled and displays an informative warning advising staff to reassign leads before deletion.
+    - Successfully calls `DELETE /api/v1/leads/stages/:id`, invalidating pipeline stages and boards upon deletion. System default stages remain non-deletable.
+  - **Patient Directory Search Query Alignment**:
+    - Resolved query parameter mismatch where frontend sent `search` while backend expected `q`.
+    - Updated `StaffPatientsPage.tsx` to send `q` (and `search`), and updated backend `getPatientsQuerySchema` with a `.transform()` fallback mapping `search` into `q` for guaranteed backward and forward compatibility. Searching by name, phone, email, and patient code now works seamlessly.
+  - **Notification Link 404 Resolution & Direct Lead Drawer Opening**:
+    - Resolved 404 Page Not Found error caused by notification links lacking role prefixes (e.g. `/leads/:id` or `/tasks?tab=today`).
+    - Added smart redirect routes in `frontend/src/routes/index.tsx` for `/leads/:leadId`, `/leads`, `/tasks`, and `/appointments` that route users to the appropriate role portal (e.g. `/staff/leads?leadId=...`).
+    - Added `resolveNotificationLink()` helper in `NotificationBell.tsx` and `NotificationsPage.tsx` so existing stored database notifications resolve to proper portal URLs.
+    - Updated backend notification dispatchers in `lead.service.ts` and `task.service.ts` to emit `/staff/leads?leadId=...` and `/staff/tasks?tab=today`.
+    - Wired `StaffLeadsPage.tsx` to read `?leadId=...` and automatically open the Lead Details drawer when arriving from a notification link.
+  - **Verification**: Verified 100% test pass rate across 244 backend tests (31 test files) and 108 frontend tests (20 test files, including new tests in `staffPortal.test.tsx`), 0 TypeScript errors, and 0 npm audit vulnerabilities.
+
 ## 4. Open Items, Decisions & Backlog
 
 - Optional Features Backlog: Detailed breakdown of deferred nice-to-have features and explicit out-of-scope boundaries are tracked in [docs/OPTIONAL_FEATURES.md](OPTIONAL_FEATURES.md).

@@ -108,7 +108,7 @@ export class TaskService {
         'task_assigned',
         'New Task Assigned',
         `Task "${task.title}" has been assigned to you.`,
-        `/tasks?tab=today`
+        `/staff/tasks?tab=today`
       );
     }
 

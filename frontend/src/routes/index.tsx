@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useParams, useLocation } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext';
 import { PublicLayout } from '../layouts/PublicLayout';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { PortalLayout } from '../layouts/PortalLayout';
@@ -153,6 +154,31 @@ function PageSuspenseFallback() {
   );
 }
 
+function LeadsRedirect() {
+  const { leadId } = useParams();
+  const location = useLocation();
+  const target = leadId ? `/staff/leads?leadId=${leadId}` : `/staff/leads${location.search}`;
+  return <Navigate to={target} replace />;
+}
+
+function TasksRedirect() {
+  const location = useLocation();
+  const { user } = useAuth();
+  const target = user?.role === 'doctor' ? '/doctor' : `/staff/tasks${location.search}`;
+  return <Navigate to={target} replace />;
+}
+
+function AppointmentsRedirect() {
+  const { user } = useAuth();
+  if (user?.role === 'doctor') {
+    return <Navigate to="/doctor/calendar" replace />;
+  }
+  if (user?.role === 'staff' || user?.role === 'admin') {
+    return <Navigate to="/staff/appointments" replace />;
+  }
+  return <Navigate to="/patient/appointments" replace />;
+}
+
 export function AppRoutes() {
   return (
     <Suspense fallback={<PageSuspenseFallback />}>
@@ -183,6 +209,13 @@ export function AppRoutes() {
 
         {/* Authenticated Portal Routes */}
         <Route element={<RequireAuth />}>
+          {/* Smart Notification & Legacy Path Redirects */}
+          <Route path="/leads/:leadId" element={<LeadsRedirect />} />
+          <Route path="/leads" element={<Navigate to="/staff/leads" replace />} />
+          <Route path="/tasks" element={<TasksRedirect />} />
+          <Route path="/appointments/:appointmentId" element={<AppointmentsRedirect />} />
+          <Route path="/appointments" element={<AppointmentsRedirect />} />
+
           {/* Notifications Center for all authenticated roles */}
           <Route element={<PortalLayout />}>
             <Route path="/notifications" element={<NotificationsPage />} />

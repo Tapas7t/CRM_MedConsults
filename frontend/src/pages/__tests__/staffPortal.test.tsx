@@ -726,4 +726,109 @@ describe('Staff (Reception) Portal Integration Suite', () => {
     // Popover closes
     expect(screen.queryByTestId('clinicians-popover')).not.toBeInTheDocument();
   });
+
+  // 13. CUSTOM STAGE DELETION
+  it('supports custom stage deletion with confirmation modal and active lead check', async () => {
+    vi.mocked(api.get).mockImplementation(async (url: string) => {
+      if (url.includes('/leads/stages')) {
+        return {
+          data: {
+            success: true,
+            data: {
+              stages: [
+                { _id: 'sys-new', key: 'new', title: 'New', dotColor: '#3B82F6', order: 1, isSystem: true },
+                { _id: 'cust-1', key: 'vip_review', title: 'VIP Review', dotColor: '#3FA396', order: 2, isSystem: false },
+              ],
+            },
+          },
+        } as any;
+      }
+      if (url.includes('/leads/board')) {
+        return {
+          data: {
+            success: true,
+            data: {
+              board: {
+                new: { total: 0, count: 0, leads: [], cards: [] },
+                vip_review: { total: 0, count: 0, leads: [], cards: [] },
+              },
+            },
+          },
+        } as any;
+      }
+      return { data: { success: true, data: {} } } as any;
+    });
+
+    renderWithClient(<StaffLeadsPage />);
+
+    // Custom stage exists with delete trigger
+    const deleteBtn = await screen.findByTestId('delete-stage-vip_review');
+    expect(deleteBtn).toBeInTheDocument();
+
+    // System stage 'new' should NOT have delete button
+    expect(screen.queryByTestId('delete-stage-new')).not.toBeInTheDocument();
+
+    // Click delete trigger to open modal
+    fireEvent.click(deleteBtn);
+
+    expect(await screen.findByText(/Delete Pipeline Stage/i)).toBeInTheDocument();
+    expect(screen.getByText(/Are you sure you want to delete the custom stage/i)).toBeInTheDocument();
+
+    vi.mocked(api.delete).mockResolvedValueOnce({
+      data: { success: true, data: { message: 'Stage deleted' } },
+    } as any);
+
+    const confirmBtn = screen.getByTestId('confirm-delete-stage-button');
+    fireEvent.click(confirmBtn);
+
+    await waitFor(() => {
+      expect(api.delete).toHaveBeenCalledWith('/leads/stages/cust-1');
+    });
+  });
+
+  // 14. PATIENT DIRECTORY SEARCH WITH QUERY PARAM Q
+  it('searches patient directory using query parameter q', async () => {
+    vi.mocked(api.get).mockImplementation(async (url: string) => {
+      if (url.includes('/patients')) {
+        return {
+          data: {
+            success: true,
+            data: {
+              patients: [
+                {
+                  _id: 'p-1',
+                  patientCode: 'P-DEMO-001',
+                  name: 'Ananya Deshmukh',
+                  phone: '+919820199887',
+                  status: 'active',
+                  gender: 'female',
+                  registeredAt: '2026-01-01',
+                },
+              ],
+              total: 1,
+              page: 1,
+              totalPages: 1,
+            },
+          },
+        } as any;
+      }
+      return { data: { success: true, data: {} } } as any;
+    });
+
+    renderWithClient(<StaffPatientsPage />);
+
+    expect(await screen.findByText('Patient Directory')).toBeInTheDocument();
+
+    const searchInput = screen.getByPlaceholderText(/search by name, phone, email, or patient code/i);
+    await userEvent.type(searchInput, 'Ananya');
+
+    await waitFor(() => {
+      expect(api.get).toHaveBeenCalledWith(
+        '/patients',
+        expect.objectContaining({
+          params: expect.objectContaining({ q: 'Ananya' }),
+        })
+      );
+    });
+  });
 });

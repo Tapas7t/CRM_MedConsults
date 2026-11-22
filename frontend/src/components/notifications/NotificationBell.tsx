@@ -13,6 +13,17 @@ export interface NotificationBellProps {
   isActive?: boolean;
 }
 
+function resolveNotificationLink(link?: string): string {
+  if (!link) return '';
+  if (link.startsWith('/leads/')) {
+    const leadId = link.replace('/leads/', '');
+    return `/staff/leads?leadId=${leadId}`;
+  }
+  if (link === '/leads') return '/staff/leads';
+  if (link.startsWith('/tasks')) return `/staff/tasks${link.includes('?') ? link.substring(link.indexOf('?')) : ''}`;
+  return link;
+}
+
 export function NotificationBell({
   variant = 'topbar',
   collapsed = false,
@@ -186,7 +197,7 @@ export function NotificationBell({
                 <div className="flex items-center gap-3 mt-1.5">
                   {item.link && (
                     <Link
-                      to={item.link}
+                      to={resolveNotificationLink(item.link)}
                       onClick={() => {
                         if (!item.read) markReadMutation.mutate(item._id);
                         setIsOpen(false);

@@ -2,14 +2,20 @@ import { z } from 'zod';
 import { GENDERS, PATIENT_STATUSES } from '../../types/index.js';
 import { idParamSchema, objectIdSchema } from '../../middleware/validate.js';
 
-export const getPatientsQuerySchema = z.object({
-  q: z.string().trim().optional(),
-  status: z.enum(PATIENT_STATUSES).optional(),
-  source: z.string().trim().optional(),
-  assignedStaffId: objectIdSchema.optional(),
-  page: z.coerce.number().int().min(1, 'Page must be a positive integer').default(1),
-  limit: z.coerce.number().int().min(1, 'Limit must be at least 1').max(100, 'Limit cannot exceed 100').default(20),
-});
+export const getPatientsQuerySchema = z
+  .object({
+    q: z.string().trim().optional(),
+    search: z.string().trim().optional(),
+    status: z.enum(PATIENT_STATUSES).optional(),
+    source: z.string().trim().optional(),
+    assignedStaffId: objectIdSchema.optional(),
+    page: z.coerce.number().int().min(1, 'Page must be a positive integer').default(1),
+    limit: z.coerce.number().int().min(1, 'Limit must be at least 1').max(100, 'Limit cannot exceed 100').default(20),
+  })
+  .transform((data) => ({
+    ...data,
+    q: data.q || data.search,
+  }));
 
 export type GetPatientsQuery = z.infer<typeof getPatientsQuerySchema>;
 

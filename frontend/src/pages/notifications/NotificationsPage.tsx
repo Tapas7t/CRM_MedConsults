@@ -12,6 +12,17 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import type { NotificationItem, ApiSuccessResponse } from '../../types';
 
+function resolveNotificationLink(link?: string): string {
+  if (!link) return '';
+  if (link.startsWith('/leads/')) {
+    const leadId = link.replace('/leads/', '');
+    return `/staff/leads?leadId=${leadId}`;
+  }
+  if (link === '/leads') return '/staff/leads';
+  if (link.startsWith('/tasks')) return `/staff/tasks${link.includes('?') ? link.substring(link.indexOf('?')) : ''}`;
+  return link;
+}
+
 export function NotificationsPage() {
   useDocumentMeta('Notifications', 'Review clinical appointments, queue alerts, and consultation updates.');
 
@@ -197,7 +208,7 @@ export function NotificationsPage() {
                   <div className="flex items-center gap-4 mt-3">
                     {item.link && (
                       <Link
-                        to={item.link}
+                        to={resolveNotificationLink(item.link)}
                         onClick={() => {
                           if (!item.read) markReadMutation.mutate(item._id);
                         }}

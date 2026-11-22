@@ -48,7 +48,10 @@ export function StaffPatientsPage() {
     queryKey: ['patients', currentPage, search, statusFilter],
     queryFn: async () => {
       const params: Record<string, any> = { page: currentPage, limit: 15 };
-      if (search.trim()) params.search = search.trim();
+      if (search.trim()) {
+        params.q = search.trim();
+        params.search = search.trim();
+      }
       if (statusFilter) params.status = statusFilter;
       const res = await api.get<ApiSuccessResponse<{ patients: Patient[]; total: number; page: number; totalPages: number }>>(
         '/patients',

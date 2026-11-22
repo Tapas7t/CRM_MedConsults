@@ -278,7 +278,7 @@ export class LeadService {
         'lead_assigned',
         'Lead Assigned',
         `Lead "${lead.name}" has been assigned to you.`,
-        `/leads/${lead._id}`
+        `/staff/leads?leadId=${lead._id}`
       );
     }
 
@@ -483,7 +483,7 @@ export class LeadService {
         'new_enquiry',
         'Website Enquiry Received',
         `New inquiry from existing lead ${input.name} (${normalizedPhone}).`,
-        `/leads/${existingOpenLead._id}`
+        `/staff/leads?leadId=${existingOpenLead._id}`
       );
 
       return genericResponse;
@@ -521,7 +521,7 @@ export class LeadService {
       'new_enquiry',
       'New Website Enquiry',
       `New enquiry from ${lead.name} (${lead.phone}).`,
-      `/leads/${lead._id}`
+      `/staff/leads?leadId=${lead._id}`
     );
 
     return genericResponse;

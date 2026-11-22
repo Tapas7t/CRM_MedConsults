@@ -27,14 +27,21 @@ import type {
   ApiSuccessResponse,
 } from '../../types';
 
-export const STAGES: Array<{ id: LeadStage; title: string; color: string; dotColor: string }> = [
-  { id: 'new', title: 'New', color: 'border-blue-200 bg-blue-50/20 text-blue-900', dotColor: '#3B82F6' },
-  { id: 'contacted', title: 'Contacted', color: 'border-teal-200 bg-teal-50/20 text-teal-900', dotColor: '#0D9488' },
-  { id: 'consultation_booked', title: 'Consultation Booked', color: 'border-emerald-200 bg-emerald-50/20 text-emerald-900', dotColor: '#10B981' },
-  { id: 'consulted', title: 'Consulted', color: 'border-purple-200 bg-purple-50/20 text-purple-900', dotColor: '#8B5CF6' },
-  { id: 'follow_up', title: 'Follow-up', color: 'border-amber-200 bg-amber-50/20 text-amber-900', dotColor: '#F59E0B' },
-  { id: 'closed', title: 'Closed', color: 'border-emerald-300 bg-emerald-100/30 text-emerald-950', dotColor: '#059669' },
-  { id: 'lost', title: 'Lost', color: 'border-red-200 bg-red-50/20 text-red-900', dotColor: '#EF4444' },
+export const STAGES: Array<{
+  id: LeadStage;
+  title: string;
+  color: string;
+  dotColor: string;
+  isSystem?: boolean;
+  _id?: string;
+}> = [
+  { id: 'new', title: 'New', color: 'border-blue-200 bg-blue-50/20 text-blue-900', dotColor: '#3B82F6', isSystem: true },
+  { id: 'contacted', title: 'Contacted', color: 'border-teal-200 bg-teal-50/20 text-teal-900', dotColor: '#0D9488', isSystem: true },
+  { id: 'consultation_booked', title: 'Consultation Booked', color: 'border-emerald-200 bg-emerald-50/20 text-emerald-900', dotColor: '#10B981', isSystem: true },
+  { id: 'consulted', title: 'Consulted', color: 'border-purple-200 bg-purple-50/20 text-purple-900', dotColor: '#8B5CF6', isSystem: true },
+  { id: 'follow_up', title: 'Follow-up', color: 'border-amber-200 bg-amber-50/20 text-amber-900', dotColor: '#F59E0B', isSystem: true },
+  { id: 'closed', title: 'Closed', color: 'border-emerald-300 bg-emerald-100/30 text-emerald-950', dotColor: '#059669', isSystem: true },
+  { id: 'lost', title: 'Lost', color: 'border-red-200 bg-red-50/20 text-red-900', dotColor: '#EF4444', isSystem: true },
 ];
 
 export function StaffLeadsPage() {
@@ -109,6 +116,31 @@ export function StaffLeadsPage() {
     onError: (err: any) => {
       const apiErr = getApiError(err);
       setCreateStageError(apiErr.message || 'Failed to create stage.');
+    },
+  });
+
+  const [stageToDelete, setStageToDelete] = useState<{ id: string; key: string; title: string; count: number } | null>(null);
+  const [deleteStageError, setDeleteStageError] = useState<string | null>(null);
+
+  const deleteStageMutation = useMutation({
+    mutationFn: async (stageId: string) => {
+      const res = await api.delete<ApiSuccessResponse<{ message: string }>>(`/leads/stages/${stageId}`);
+      return res.data;
+    },
+    onSuccess: () => {
+      toast.success('Stage Deleted', `Stage "${stageToDelete?.title}" was removed.`);
+      queryClient.invalidateQueries({ queryKey: ['leads-stages'] });
+      queryClient.invalidateQueries({ queryKey: ['leads-board'] });
+      queryClient.invalidateQueries({ queryKey: ['leads-list'] });
+      if (stageToDelete && selectedStage === stageToDelete.key) {
+        handleSelectStage('all');
+      }
+      setStageToDelete(null);
+      setDeleteStageError(null);
+    },
+    onError: (err: any) => {
+      const apiErr = getApiError(err);
+      setDeleteStageError(apiErr.message || 'Failed to delete stage.');
     },
   });
 
@@ -409,6 +441,27 @@ export function StaffLeadsPage() {
       setIsTimelineLoading(false);
     }
   };
+
+  // Auto-open lead drawer if leadId is passed in searchParams (e.g. from notification clicks)
+  const urlLeadId = searchParams.get('leadId');
+  const openedLeadIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!urlLeadId || openedLeadIdRef.current === urlLeadId) return;
+    openedLeadIdRef.current = urlLeadId;
+
+    api
+      .get<ApiSuccessResponse<{ lead: Lead }>>(`/leads/${urlLeadId}`)
+      .then((res) => {
+        const lead = res.data?.data?.lead;
+        if (lead) {
+          openLeadDrawer(lead);
+        }
+      })
+      .catch(() => {
+        // Silently ignore if lead not found or inaccessible
+      });
+  }, [urlLeadId]);
 
   // 6. Copy text to clipboard with feedback
   const handleCopy = (text: string, field: 'phone' | 'email') => {
@@ -724,6 +777,43 @@ export function StaffLeadsPage() {
               >
                 {count}
               </span>
+              {!s.isSystem && (
+                <span
+                  role="button"
+                  tabIndex={0}
+                  data-testid={`delete-stage-${s.id}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setDeleteStageError(null);
+                    setStageToDelete({
+                      id: s._id || s.id,
+                      key: s.id,
+                      title: s.title,
+                      count,
+                    });
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      setDeleteStageError(null);
+                      setStageToDelete({
+                        id: s._id || s.id,
+                        key: s.id,
+                        title: s.title,
+                        count,
+                      });
+                    }
+                  }}
+                  className={`ml-0.5 -mr-1 p-0.5 rounded-full transition-colors flex items-center justify-center cursor-pointer ${
+                    isSelected ? 'text-white/80 hover:text-white hover:bg-white/20' : 'text-[#4A6062] hover:text-red-600 hover:bg-red-50'
+                  }`}
+                  title={`Delete stage ${s.title}`}
+                  aria-label={`Delete stage ${s.title}`}
+                >
+                  <span className="material-symbols-outlined text-[13px] leading-none">close</span>
+                </span>
+              )}
             </button>
           );
         })}
@@ -1522,6 +1612,71 @@ export function StaffLeadsPage() {
         isOpen={newLeadModalOpen}
         onClose={() => setNewLeadModalOpen(false)}
       />
+
+      {/* Delete Custom Stage Modal */}
+      {stageToDelete && (
+        <Modal
+          isOpen={!!stageToDelete}
+          onClose={() => {
+            setStageToDelete(null);
+            setDeleteStageError(null);
+          }}
+          title="Delete Pipeline Stage"
+        >
+          <div className="flex flex-col gap-4">
+            <p className="text-sm text-[#0F292B] leading-relaxed">
+              Are you sure you want to delete the custom stage <strong>"{stageToDelete.title}"</strong>?
+            </p>
+
+            {stageToDelete.count > 0 ? (
+              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5">
+                <span className="material-symbols-outlined text-amber-600 text-lg shrink-0">warning</span>
+                <div>
+                  <p className="font-bold">Active leads in this stage</p>
+                  <p className="mt-0.5">
+                    This stage currently contains <strong>{stageToDelete.count} active lead(s)</strong>.
+                    Please move or reassign these leads to another stage before deleting this stage.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-[#4A6062]">
+                This stage has no active leads and will be permanently removed from your pipeline.
+              </p>
+            )}
+
+            {deleteStageError && (
+              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+                <span className="material-symbols-outlined text-sm shrink-0">error</span>
+                <span>{deleteStageError}</span>
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-teal-100">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setStageToDelete(null);
+                  setDeleteStageError(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                disabled={stageToDelete.count > 0 || deleteStageMutation.isPending}
+                isLoading={deleteStageMutation.isPending}
+                onClick={() => deleteStageMutation.mutate(stageToDelete.id)}
+                data-testid="confirm-delete-stage-button"
+              >
+                Delete Stage
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }
