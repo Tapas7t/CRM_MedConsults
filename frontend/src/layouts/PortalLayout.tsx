@@ -1,268 +1,679 @@
-import { useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate, Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../auth/AuthContext';
 import { Avatar } from '../components/ui/Avatar';
-import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { NotificationBell } from '../components/notifications/NotificationBell';
 import { RouteErrorBoundary } from '../components/RouteErrorBoundary';
-import type { UserRole } from '../types';
+import { api } from '../lib/api';
+import type { UserRole, ApiSuccessResponse, DoctorPublic } from '../types';
 
-interface NavItem {
+export interface NavItemConfig {
   label: string;
   path: string;
   icon: string;
+  isNotification?: boolean;
 }
 
-const ROLE_NAV_CONFIG: Record<UserRole, { title: string; items: NavItem[] }> = {
+export interface NavSectionConfig {
+  label?: string;
+  items: NavItemConfig[];
+}
+
+export interface RolePortalConfig {
+  title: string;
+  hasClinicNow?: boolean;
+  sections: NavSectionConfig[];
+  pinnedItems?: NavItemConfig[];
+}
+
+export const ROLE_NAV_CONFIG: Record<UserRole, RolePortalConfig> = {
+  staff: {
+    title: 'Reception CRM',
+    hasClinicNow: true,
+    sections: [
+      {
+        label: 'WORKSPACE',
+        items: [
+          { label: 'Overview', path: '/staff', icon: 'space_dashboard' },
+          { label: 'Appointments', path: '/staff/appointments', icon: 'calendar_month' },
+          { label: 'Tasks', path: '/staff/tasks', icon: 'task_alt' },
+        ],
+      },
+      {
+        label: 'PEOPLE',
+        items: [
+          { label: 'Leads', path: '/staff/leads', icon: 'filter_alt' },
+          { label: 'Patients', path: '/staff/patients', icon: 'group' },
+        ],
+      },
+      {
+        label: 'INBOX',
+        items: [
+          { label: 'Notifications', path: '/notifications', icon: 'notifications', isNotification: true },
+        ],
+      },
+    ],
+    pinnedItems: [
+      { label: 'Reports', path: '/staff/reports', icon: 'bar_chart' },
+    ],
+  },
   patient: {
     title: 'Patient Portal',
-    items: [
-      { label: 'Overview', path: '/patient', icon: 'space_dashboard' },
-      { label: 'Appointments', path: '/patient/appointments', icon: 'calendar_month' },
-      { label: 'OPD Passes', path: '/patient/opd-passes', icon: 'badge' },
-      { label: 'Notes', path: '/patient/notes', icon: 'description' },
+    hasClinicNow: false,
+    sections: [
+      {
+        label: 'WORKSPACE',
+        items: [
+          { label: 'Overview', path: '/patient', icon: 'space_dashboard' },
+          { label: 'Appointments', path: '/patient/appointments', icon: 'calendar_month' },
+          { label: 'OPD Passes', path: '/patient/opd-passes', icon: 'badge' },
+          { label: 'Notes', path: '/patient/notes', icon: 'description' },
+        ],
+      },
+      {
+        label: 'INBOX',
+        items: [
+          { label: 'Notifications', path: '/notifications', icon: 'notifications', isNotification: true },
+        ],
+      },
+    ],
+    pinnedItems: [
       { label: 'Profile', path: '/patient/profile', icon: 'person' },
     ],
   },
   doctor: {
     title: 'Doctor Suite',
-    items: [
-      { label: 'Overview', path: '/doctor', icon: 'space_dashboard' },
-      { label: 'Calendar', path: '/doctor/calendar', icon: 'calendar_month' },
-      { label: 'Patients', path: '/doctor/patients', icon: 'group' },
-      { label: 'Availability', path: '/doctor/availability', icon: 'schedule' },
-      { label: 'Notes', path: '/doctor/notes', icon: 'description' },
-      { label: 'Profile', path: '/doctor/profile', icon: 'person' },
+    hasClinicNow: false,
+    sections: [
+      {
+        label: 'CLINICAL',
+        items: [
+          { label: 'Overview', path: '/doctor', icon: 'space_dashboard' },
+          { label: 'Calendar', path: '/doctor/calendar', icon: 'calendar_month' },
+          { label: 'Patients', path: '/doctor/patients', icon: 'group' },
+          { label: 'Availability', path: '/doctor/availability', icon: 'schedule' },
+          { label: 'Notes', path: '/doctor/notes', icon: 'description' },
+        ],
+      },
+      {
+        label: 'INBOX',
+        items: [
+          { label: 'Notifications', path: '/notifications', icon: 'notifications', isNotification: true },
+        ],
+      },
     ],
-  },
-  staff: {
-    title: 'Reception CRM',
-    items: [
-      { label: 'Overview', path: '/staff', icon: 'space_dashboard' },
-      { label: 'Leads', path: '/staff/leads', icon: 'filter_alt' },
-      { label: 'Patients', path: '/staff/patients', icon: 'group' },
-      { label: 'Appointments', path: '/staff/appointments', icon: 'calendar_month' },
-      { label: 'Tasks', path: '/staff/tasks', icon: 'task_alt' },
-      { label: 'Reports', path: '/staff/reports', icon: 'bar_chart' },
+    pinnedItems: [
+      { label: 'Profile', path: '/doctor/profile', icon: 'person' },
     ],
   },
   admin: {
     title: 'Admin Console',
-    items: [
-      { label: 'Overview', path: '/admin', icon: 'space_dashboard' },
-      { label: 'Doctor Approvals', path: '/admin/approvals', icon: 'verified_user' },
-      { label: 'Doctors', path: '/admin/doctors', icon: 'stethoscope' },
-      { label: 'Users', path: '/admin/users', icon: 'manage_accounts' },
-      { label: 'Appointments', path: '/admin/appointments', icon: 'calendar_month' },
+    hasClinicNow: false,
+    sections: [
+      {
+        label: 'MANAGEMENT',
+        items: [
+          { label: 'Overview', path: '/admin', icon: 'space_dashboard' },
+          { label: 'Doctor Approvals', path: '/admin/approvals', icon: 'verified_user' },
+          { label: 'Doctors', path: '/admin/doctors', icon: 'stethoscope' },
+          { label: 'Users', path: '/admin/users', icon: 'manage_accounts' },
+          { label: 'Appointments', path: '/admin/appointments', icon: 'calendar_month' },
+        ],
+      },
+      {
+        label: 'INBOX',
+        items: [
+          { label: 'Notifications', path: '/notifications', icon: 'notifications', isNotification: true },
+        ],
+      },
+    ],
+    pinnedItems: [
       { label: 'Reports', path: '/admin/reports', icon: 'analytics' },
       { label: 'Settings', path: '/admin/settings', icon: 'settings' },
     ],
   },
 };
 
+function getPageTitle(pathname: string, defaultTitle: string): string {
+  if (pathname === '/staff') return 'Reception Overview';
+  if (pathname.startsWith('/staff/appointments')) return 'Appointments Schedule';
+  if (pathname.startsWith('/staff/tasks')) return 'Staff Tasks & Follow-ups';
+  if (pathname.startsWith('/staff/leads')) return 'Leads Pipeline';
+  if (pathname.startsWith('/staff/patients')) return 'Patients Directory';
+  if (pathname.startsWith('/staff/reports')) return 'Reception & Intake Reports';
+  if (pathname.startsWith('/notifications')) return 'Notifications Center';
+  if (pathname === '/patient') return 'Patient Overview';
+  if (pathname.startsWith('/patient/appointments')) return 'My Appointments';
+  if (pathname.startsWith('/patient/opd-passes') || pathname.startsWith('/patient/passes')) return 'Digital OPD Passes';
+  if (pathname.startsWith('/patient/notes')) return 'Consultation Notes';
+  if (pathname.startsWith('/patient/profile')) return 'Patient Profile';
+  if (pathname === '/doctor') return 'Doctor Suite Overview';
+  if (pathname.startsWith('/doctor/calendar')) return 'Clinical Calendar';
+  if (pathname.startsWith('/doctor/patients')) return 'Assigned Patients';
+  if (pathname.startsWith('/doctor/availability')) return 'Schedule & Availability';
+  if (pathname.startsWith('/doctor/notes')) return 'Clinical Notes';
+  if (pathname.startsWith('/doctor/profile')) return 'Doctor Profile';
+  if (pathname === '/admin') return 'Admin Overview';
+  if (pathname.startsWith('/admin/approvals')) return 'Doctor Approvals';
+  if (pathname.startsWith('/admin/doctors')) return 'Doctor Directory';
+  if (pathname.startsWith('/admin/users')) return 'User Management';
+  if (pathname.startsWith('/admin/appointments')) return 'Clinic Appointments';
+  if (pathname.startsWith('/admin/reports')) return 'Administrative Reports';
+  if (pathname.startsWith('/admin/settings')) return 'Clinic Settings';
+
+  return defaultTitle;
+}
+
 export function PortalLayout() {
   const { user, logout } = useAuth();
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('portal_sidebar_collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
   const navigate = useNavigate();
   const location = useLocation();
+
+  const toggleCollapse = () => {
+    setIsCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('portal_sidebar_collapsed', String(next));
+      } catch {
+        // Ignore localStorage errors
+      }
+      return next;
+    });
+  };
+
+  // Close mobile drawer on route change
+  useEffect(() => {
+    setMobileDrawerOpen(false);
+  }, [location.pathname]);
+
+  // Live queries for "Clinic now" glass card (staff only)
+  const isStaff = user?.role === 'staff';
+
+  const { data: doctors = [] } = useQuery({
+    queryKey: ['doctors', 'clinic-now'],
+    queryFn: async () => {
+      const res = await api.get<ApiSuccessResponse<{ doctors: DoctorPublic[] }>>('/doctors');
+      return res.data.data.doctors || [];
+    },
+    refetchInterval: 30000,
+    enabled: isStaff,
+  });
+
+  const { data: apptSummary } = useQuery({
+    queryKey: ['appointments-summary', 'clinic-now'],
+    queryFn: async () => {
+      const res = await api.get<ApiSuccessResponse<{ counts?: { checked_in?: number } }>>('/appointments/summary');
+      return res.data.data;
+    },
+    refetchInterval: 30000,
+    enabled: isStaff,
+  });
+
+  const { data: tasksData } = useQuery({
+    queryKey: ['tasks-due-today', 'clinic-now'],
+    queryFn: async () => {
+      const res = await api.get<ApiSuccessResponse<{ total?: number }>>('/tasks?tab=today');
+      return res.data.data;
+    },
+    refetchInterval: 30000,
+    enabled: isStaff,
+  });
 
   if (!user) return null;
 
   const currentRole = user.role;
-  const navConfig = ROLE_NAV_CONFIG[currentRole];
+  const navConfig = ROLE_NAV_CONFIG[currentRole] || ROLE_NAV_CONFIG.staff;
+  const pageTitle = getPageTitle(location.pathname, navConfig.title);
+
+  const onlineDoctors = doctors.filter((d) => d.isOnline).length;
+  const totalDoctors = doctors.length;
+  const patientsWaiting = apptSummary?.counts?.checked_in ?? 0;
+  const tasksDueToday = tasksData?.total ?? 0;
 
   const handleLogout = async () => {
     await logout();
     navigate('/sign-in');
   };
 
-  const roleBadgeVariants = {
-    patient: 'teal',
-    doctor: 'info',
-    staff: 'warning',
-    admin: 'primary',
-  } as const;
-
-  const renderNavLinks = (onItemClick?: () => void) => (
-    <nav className="flex flex-col gap-1 px-3 py-4 flex-1">
-      {navConfig.items.map((item) => (
-        <NavLink
+  // Nav Item Renderer
+  const renderNavItem = (item: NavItemConfig, collapsed: boolean, onItemClick?: () => void) => {
+    if (item.isNotification) {
+      return (
+        <NotificationBell
           key={item.path}
-          to={item.path}
-          end={item.path === `/${currentRole}`}
-          onClick={onItemClick}
-          className={({ isActive }) =>
-            `flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all outline-none ${
-              isActive
-                ? 'bg-secondary text-on-secondary font-semibold shadow-sm'
-                : 'text-on-primary-container/80 hover:text-on-primary hover:bg-on-primary/10'
-            }`
-          }
-        >
-          <span className="material-symbols-outlined text-[20px] shrink-0">
-            {item.icon}
-          </span>
-          <span>{item.label}</span>
-        </NavLink>
+          variant="sidebar"
+          collapsed={collapsed}
+          onItemClick={onItemClick}
+          isActive={location.pathname === item.path}
+        />
+      );
+    }
+
+    return (
+      <NavLink
+        key={item.path}
+        to={item.path}
+        end={item.path === `/${currentRole}`}
+        onClick={onItemClick}
+        title={collapsed ? item.label : undefined}
+        aria-label={collapsed ? item.label : undefined}
+        className={({ isActive }) =>
+          `flex items-center ${
+            collapsed ? 'justify-center p-2.5' : 'gap-3 px-3.5 py-2.5'
+          } rounded-xl font-medium text-sm transition-all outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-1 focus-visible:ring-offset-primary relative ${
+            isActive
+              ? 'bg-white/15 text-white font-semibold backdrop-blur-sm border border-white/10 shadow-xs'
+              : 'text-white/80 hover:text-white hover:bg-white/10'
+          }`
+        }
+      >
+        {({ isActive }) => (
+          <>
+            {isActive && (
+              <span
+                className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-secondary rounded-r-full"
+                aria-hidden="true"
+              />
+            )}
+            <span className="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">
+              {item.icon}
+            </span>
+            {!collapsed && <span className="truncate">{item.label}</span>}
+          </>
+        )}
+      </NavLink>
+    );
+  };
+
+  // Navigation Sections Renderer
+  const renderNavSections = (collapsed: boolean, onItemClick?: () => void) => (
+    <div className="flex flex-col gap-5 px-3 py-3">
+      {navConfig.sections.map((section, idx) => (
+        <div key={section.label || idx} className="flex flex-col gap-1">
+          {section.label && !collapsed && (
+            <span className="px-3 py-1 text-[10px] font-bold text-teal-200/60 uppercase tracking-wider select-none">
+              {section.label}
+            </span>
+          )}
+          {section.items.map((item) => renderNavItem(item, collapsed, onItemClick))}
+        </div>
       ))}
-    </nav>
+    </div>
   );
 
   return (
-    <div className="min-h-screen flex bg-[#F4FBF9] font-sans text-[#0F292B]">
-      {/* Desktop Sidebar (Deep Forest Teal: #0D3B3E) */}
-      <aside className="hidden lg:flex flex-col w-64 bg-[#0D3B3E] text-white border-r border-[#154D51] shrink-0 sticky top-0 h-screen select-none">
+    <div className="min-h-screen flex bg-gradient-to-br from-surface-dim via-surface-container-low to-surface-container font-sans text-on-surface">
+      {/* ========================================================
+          DESKTOP GLASS SIDEBAR
+          Width: 264px expanded, 72px collapsed.
+          Semi-transparent deep teal with 16px backdrop blur,
+          1px soft border, inner highlight, and solid fallback.
+          ======================================================== */}
+      <aside
+        data-testid="portal-sidebar"
+        className={`hidden lg:flex flex-col shrink-0 sticky top-0 h-screen select-none z-40 transition-all duration-300 ease-in-out border-r border-white/10 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12),inset_-1px_0_0_0_rgba(255,255,255,0.06)] bg-primary/85 backdrop-blur-[16px] supports-[backdrop-filter]:bg-primary/80 supports-[not(backdrop-filter)]:bg-primary text-white ${
+          isCollapsed ? 'w-[72px]' : 'w-[264px]'
+        }`}
+      >
         {/* Brand Header */}
-        <div className="h-20 flex items-center gap-3 px-6 border-b border-white/10">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#3FA396] to-[#B5EAE0] flex items-center justify-center text-[#0D3B3E] font-headline font-bold text-base shadow-sm">
-            MC
-          </div>
-          <div className="flex flex-col">
-            <span className="font-headline font-bold text-white text-base leading-tight">
-              MedConsults
-            </span>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              <Badge variant={roleBadgeVariants[currentRole]} size="sm">
-                {navConfig.title}
-              </Badge>
+        <div
+          className={`h-20 flex items-center border-b border-white/10 shrink-0 ${
+            isCollapsed ? 'flex-col justify-center gap-1 px-2' : 'justify-between px-5'
+          }`}
+        >
+          <Link
+            to="/"
+            aria-label="MedConsults home"
+            title="MedConsults home"
+            className="flex items-center gap-3 p-1 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2 focus-visible:ring-offset-primary transition-all group min-w-0"
+          >
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-secondary to-primary-fixed flex items-center justify-center text-primary font-headline font-bold text-base shadow-sm shrink-0">
+              MC
             </div>
-          </div>
-        </div>
+            {!isCollapsed && (
+              <div className="flex flex-col min-w-0">
+                <span className="font-headline font-bold text-white text-base leading-tight group-hover:text-teal-100 transition-colors truncate">
+                  MedConsults
+                </span>
+                <span className="text-[10px] font-semibold text-teal-200/80 uppercase tracking-wider mt-0.5 truncate">
+                  {navConfig.title}
+                </span>
+              </div>
+            )}
+          </Link>
 
-        {/* Navigation list */}
-        {renderNavLinks()}
-
-        {/* User Card & Sign Out */}
-        <div className="p-4 border-t border-white/10 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Avatar name={user.name} size="md" />
-            <div className="flex flex-col min-w-0">
-              <span className="text-xs font-semibold text-white truncate">
-                {user.name}
-              </span>
-              <span className="text-[11px] text-teal-200/80 truncate capitalize">
-                {user.role}
-              </span>
-            </div>
-          </div>
+          {/* Collapse Toggle Button */}
           <button
             type="button"
-            onClick={handleLogout}
-            title="Sign Out"
-            className="p-1.5 rounded-lg text-teal-200 hover:text-white hover:bg-white/10 transition-colors"
+            onClick={toggleCollapse}
+            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="p-1.5 rounded-lg text-teal-200 hover:text-white hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary shrink-0 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[18px]">logout</span>
+            <span className="material-symbols-outlined text-[20px]">
+              {isCollapsed ? 'chevron_right' : 'chevron_left'}
+            </span>
           </button>
+        </div>
+
+        {/* Scrollable Navigation Area */}
+        <div className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col scrollbar-thin scrollbar-thumb-white/10">
+          {/* Main Sections */}
+          {renderNavSections(isCollapsed)}
+
+          {/* Flexible Spacer */}
+          <div className="flex-1 min-h-4" />
+
+          {/* "Clinic Now" Compact Glass Card */}
+          {navConfig.hasClinicNow && (
+            <div className="mt-auto mb-2">
+              {isCollapsed ? (
+                <div
+                  className="flex justify-center px-2 py-1"
+                  title={`Clinic now: ${onlineDoctors}/${totalDoctors} doctors online, ${patientsWaiting} waiting, ${tasksDueToday} tasks today`}
+                >
+                  <Link
+                    to="/staff"
+                    className="p-2.5 rounded-xl bg-white/5 border border-white/10 text-teal-200 hover:text-white hover:bg-white/10 transition-colors flex items-center justify-center relative focus-visible:ring-2 focus-visible:ring-secondary outline-none"
+                    aria-label={`Clinic now: ${onlineDoctors}/${totalDoctors} doctors online, ${patientsWaiting} waiting, ${tasksDueToday} tasks today`}
+                  >
+                    <span className="material-symbols-outlined text-[20px]">monitoring</span>
+                    {patientsWaiting > 0 && (
+                      <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-primary animate-pulse" />
+                    )}
+                  </Link>
+                </div>
+              ) : (
+                <div
+                  data-testid="clinic-now-card"
+                  className="mx-3 p-3.5 rounded-2xl bg-white/5 border border-white/10 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)] backdrop-blur-sm flex flex-col gap-2"
+                >
+                  <div className="flex items-center justify-between text-[10px] font-bold text-teal-200/70 uppercase tracking-wider px-1">
+                    <span>Clinic Now</span>
+                    <span className="flex items-center gap-1 text-[10px] font-mono text-emerald-300">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      Live
+                    </span>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <Link
+                      to="/staff"
+                      className="flex items-center justify-between px-2.5 py-1.5 rounded-xl text-teal-100 hover:text-white hover:bg-white/10 transition-colors group focus-visible:ring-2 focus-visible:ring-secondary outline-none"
+                    >
+                      <span className="flex items-center gap-2 text-xs">
+                        <span className="material-symbols-outlined text-[16px] text-teal-300 group-hover:scale-110 transition-transform" aria-hidden="true">
+                          stethoscope
+                        </span>
+                        Doctors online
+                      </span>
+                      <span className="font-mono font-bold text-xs text-white group-hover:text-teal-200">
+                        {onlineDoctors}/{totalDoctors}
+                      </span>
+                    </Link>
+                    <Link
+                      to="/staff/appointments"
+                      className="flex items-center justify-between px-2.5 py-1.5 rounded-xl text-teal-100 hover:text-white hover:bg-white/10 transition-colors group focus-visible:ring-2 focus-visible:ring-secondary outline-none"
+                    >
+                      <span className="flex items-center gap-2 text-xs">
+                        <span className="material-symbols-outlined text-[16px] text-teal-300 group-hover:scale-110 transition-transform" aria-hidden="true">
+                          hourglass_top
+                        </span>
+                        Patients waiting
+                      </span>
+                      <span className="font-mono font-bold text-xs text-white group-hover:text-teal-200">
+                        {patientsWaiting}
+                      </span>
+                    </Link>
+                    <Link
+                      to="/staff/tasks"
+                      className="flex items-center justify-between px-2.5 py-1.5 rounded-xl text-teal-100 hover:text-white hover:bg-white/10 transition-colors group focus-visible:ring-2 focus-visible:ring-secondary outline-none"
+                    >
+                      <span className="flex items-center gap-2 text-xs">
+                        <span className="material-symbols-outlined text-[16px] text-teal-300 group-hover:scale-110 transition-transform" aria-hidden="true">
+                          assignment
+                        </span>
+                        Tasks due today
+                      </span>
+                      <span className="font-mono font-bold text-xs text-white group-hover:text-teal-200">
+                        {tasksDueToday}
+                      </span>
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Pinned Bottom Area: Reports + User Card */}
+        <div className="shrink-0 border-t border-white/10 bg-black/10">
+          {/* Pinned Nav Items (e.g. Reports) */}
+          {navConfig.pinnedItems && navConfig.pinnedItems.length > 0 && (
+            <div className={`pt-2 ${isCollapsed ? 'px-2 flex flex-col items-center' : 'px-3'}`}>
+              {navConfig.pinnedItems.map((item) => renderNavItem(item, isCollapsed))}
+            </div>
+          )}
+
+          {/* User Card with Clear Sign Out */}
+          <div className={isCollapsed ? 'p-2 flex flex-col items-center gap-2' : 'p-3'}>
+            {isCollapsed ? (
+              <>
+                <div title={`${user.name} (${user.role})`}>
+                  <Avatar name={user.name} size="sm" />
+                </div>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  title="Sign out"
+                  aria-label="Sign out"
+                  className="p-2 rounded-xl text-teal-200 hover:text-white hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[18px]">logout</span>
+                </button>
+              </>
+            ) : (
+              <div className="p-2.5 rounded-2xl bg-white/5 border border-white/10 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.1)] flex items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Avatar name={user.name} size="md" />
+                  <div className="flex flex-col min-w-0">
+                    <span className="text-xs font-semibold text-white truncate">
+                      {user.name}
+                    </span>
+                    <span className="text-[11px] text-teal-200/80 truncate capitalize">
+                      {user.role}
+                    </span>
+                  </div>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleLogout}
+                  title="Sign out"
+                  aria-label="Sign out"
+                  className="!px-2.5 !py-1 text-xs text-teal-200 hover:text-white hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-secondary shrink-0"
+                >
+                  <span className="material-symbols-outlined text-[16px] mr-1" aria-hidden="true">logout</span>
+                  <span>Sign out</span>
+                </Button>
+              </div>
+            )}
+          </div>
         </div>
       </aside>
 
-      {/* Mobile Drawer (Slide-out) */}
+      {/* ========================================================
+          MOBILE DRAWER (Slide-out menu for small viewports)
+          ======================================================== */}
       {mobileDrawerOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           {/* Backdrop */}
           <div
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm"
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm transition-opacity"
             onClick={() => setMobileDrawerOpen(false)}
+            aria-hidden="true"
           />
 
-          {/* Drawer content */}
-          <div className="relative w-72 max-w-[80vw] bg-[#0D3B3E] text-white flex flex-col h-full z-10 shadow-2xl">
-            <div className="h-16 flex items-center justify-between px-5 border-b border-white/10">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-[#3FA396] text-white flex items-center justify-center font-bold text-sm">
+          {/* Drawer Content */}
+          <div
+            data-testid="mobile-drawer"
+            className="relative w-72 max-w-[85vw] bg-primary/95 backdrop-blur-[16px] text-white flex flex-col h-full z-10 shadow-2xl border-r border-white/10"
+          >
+            {/* Header */}
+            <div className="h-16 flex items-center justify-between px-5 border-b border-white/10 shrink-0">
+              <Link
+                to="/"
+                onClick={() => setMobileDrawerOpen(false)}
+                aria-label="MedConsults home"
+                className="flex items-center gap-2.5"
+              >
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-secondary to-primary-fixed flex items-center justify-center font-bold text-sm text-primary">
                   MC
                 </div>
                 <span className="font-headline font-bold text-white text-sm">
                   {navConfig.title}
                 </span>
-              </div>
+              </Link>
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(false)}
-                className="text-teal-200 hover:text-white p-1"
+                className="text-teal-200 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition-colors"
                 aria-label="Close menu"
               >
                 <span className="material-symbols-outlined text-[20px]">close</span>
               </button>
             </div>
 
-            {renderNavLinks(() => setMobileDrawerOpen(false))}
+            {/* Scrollable Sections */}
+            <div className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col scrollbar-thin scrollbar-thumb-white/10">
+              {renderNavSections(false, () => setMobileDrawerOpen(false))}
 
-            <div className="p-4 border-t border-white/10 flex items-center justify-between">
-              <div className="flex items-center gap-2 min-w-0">
-                <Avatar name={user.name} size="sm" />
-                <span className="text-xs font-semibold text-white truncate">
-                  {user.name}
-                </span>
+              <div className="flex-1 min-h-4" />
+
+              {/* Clinic now in mobile drawer */}
+              {navConfig.hasClinicNow && (
+                <div className="mx-3 my-2 p-3 rounded-2xl bg-white/5 border border-white/10 flex flex-col gap-2">
+                  <div className="flex items-center justify-between text-[10px] font-bold text-teal-200/70 uppercase tracking-wider px-1">
+                    <span>Clinic Now</span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  </div>
+                  <div className="flex flex-col gap-1 text-xs">
+                    <Link
+                      to="/staff"
+                      onClick={() => setMobileDrawerOpen(false)}
+                      className="flex items-center justify-between px-2 py-1 rounded-lg text-teal-100 hover:text-white hover:bg-white/10"
+                    >
+                      <span>Doctors online</span>
+                      <span className="font-mono font-bold text-white">{onlineDoctors}/{totalDoctors}</span>
+                    </Link>
+                    <Link
+                      to="/staff/appointments"
+                      onClick={() => setMobileDrawerOpen(false)}
+                      className="flex items-center justify-between px-2 py-1 rounded-lg text-teal-100 hover:text-white hover:bg-white/10"
+                    >
+                      <span>Patients waiting</span>
+                      <span className="font-mono font-bold text-white">{patientsWaiting}</span>
+                    </Link>
+                    <Link
+                      to="/staff/tasks"
+                      onClick={() => setMobileDrawerOpen(false)}
+                      className="flex items-center justify-between px-2 py-1 rounded-lg text-teal-100 hover:text-white hover:bg-white/10"
+                    >
+                      <span>Tasks due today</span>
+                      <span className="font-mono font-bold text-white">{tasksDueToday}</span>
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Bottom Pinned Reports & User Card in Mobile Drawer */}
+            <div className="shrink-0 border-t border-white/10 bg-black/10">
+              {navConfig.pinnedItems && navConfig.pinnedItems.length > 0 && (
+                <div className="px-3 pt-2">
+                  {navConfig.pinnedItems.map((item) =>
+                    renderNavItem(item, false, () => setMobileDrawerOpen(false))
+                  )}
+                </div>
+              )}
+
+              <div className="p-3">
+                <div className="p-2.5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Avatar name={user.name} size="sm" />
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-xs font-semibold text-white truncate">
+                        {user.name}
+                      </span>
+                      <span className="text-[10px] text-teal-200/80 capitalize truncate">
+                        {user.role}
+                      </span>
+                    </div>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleLogout}
+                    className="!px-2.5 !py-1 text-xs text-teal-200 hover:text-white hover:bg-white/10 shrink-0"
+                  >
+                    <span className="material-symbols-outlined text-[16px] mr-1">logout</span>
+                    <span>Sign out</span>
+                  </Button>
+                </div>
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleLogout}
-                className="!text-xs text-white hover:bg-white/10"
-              >
-                Sign out
-              </Button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Main Content Viewport */}
+      {/* ========================================================
+          MAIN CONTENT VIEWPORT & CALM TOP BAR
+          ======================================================== */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Bar */}
-        <header className="h-16 bg-white/90 backdrop-blur-md border-b border-teal-100/60 px-4 sm:px-6 lg:px-8 flex items-center justify-between sticky top-0 z-30 shadow-xs">
+        {/* Top Bar (Calm & Minimal - No duplicate bell, user chip, or sign out) */}
+        <header
+          data-testid="portal-topbar"
+          className="h-16 bg-white/80 backdrop-blur-md border-b border-teal-100/60 px-6 xl:px-8 flex items-center justify-between sticky top-0 z-30 shadow-xs"
+        >
           <div className="flex items-center gap-3">
-            {/* Mobile Hamburger toggle */}
+            {/* Mobile Hamburger Menu Toggle */}
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
-              className="lg:hidden p-2 rounded-lg text-[#0F292B] hover:bg-teal-50"
-              aria-label="Open sidebar menu"
+              className="lg:hidden p-2 rounded-xl text-on-surface hover:bg-surface-container-high transition-colors focus-visible:ring-2 focus-visible:ring-secondary outline-none cursor-pointer"
+              aria-label="Open navigation menu"
             >
               <span className="material-symbols-outlined text-[22px]">menu</span>
             </button>
 
-            {/* Breadcrumb / Location Indicator */}
+            {/* Page Title / Location Indicator */}
             <div className="flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="text-xs font-semibold text-[#4A6062]">
-                Bandra West OPD Live
-              </span>
+              <h1 className="font-headline text-base sm:text-lg font-bold text-on-surface tracking-tight">
+                {pageTitle}
+              </h1>
             </div>
           </div>
 
-          {/* Right actions: Notification Bell, User pill & Sign out */}
-          <div className="flex items-center gap-3">
-            <NotificationBell />
-
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#F4FBF9] border border-teal-100">
-              <Avatar name={user.name} size="sm" />
-              <div className="flex flex-col text-left">
-                <span className="text-xs font-bold text-[#0F292B] leading-tight">
-                  {user.name}
-                </span>
-                <span className="text-[10px] text-[#4A6062] capitalize">
-                  {user.role}
-                </span>
-              </div>
-            </div>
-
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleLogout}
-              className="!px-3 !py-1 text-xs"
-            >
-              <span className="material-symbols-outlined text-[16px]">logout</span>
-              <span className="hidden sm:inline">Sign out</span>
-            </Button>
+          {/* Right: Clinic Name with NO "Live" wording */}
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-on-surface-variant tracking-wide">
+              Bandra West Clinic
+            </span>
           </div>
         </header>
 
-        {/* Body Viewport */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+        {/* Content Viewport with strict spacing tokens: 24px (32px from 1280px up), 24px gap */}
+        <main className="flex-1 p-6 xl:p-8 max-w-7xl mx-auto w-full">
           <RouteErrorBoundary locationKey={location.pathname}>
             <Outlet />
           </RouteErrorBoundary>

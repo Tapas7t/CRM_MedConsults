@@ -107,6 +107,14 @@ Design tokens are mapped directly from `design/ui-reference/clinical_prestige/DE
 - `shadow-clinical-elevated`: `0 12px 36px -6px rgba(11, 31, 58, 0.08), 0 4px 12px -2px rgba(11, 31, 58, 0.04)`
 - `shadow-clinical-glow`: `0 4px 14px rgba(0, 80, 255, 0.25)`
 
+### Portal Shell Spacing Tokens & Glass Sidebar:
+- **Spacing Grid**: Strict 8px modular scale (`p-6 xl:p-8`, `gap-6`, `p-5`).
+- **Sidebar Dimensions**: Desktop expanded `264px` (`w-[264px]`), collapsed icon rail `72px` (`w-[72px]`).
+- **Glass Aesthetics**: Deep teal token `--color-primary: #0D3B3E` with `backdrop-blur-[16px]`, `border-r border-white/10`, and inner specular highlight `shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]`. Solid fallback (`supports-[not(backdrop-filter)]:bg-primary`) ensures resilience across legacy environments.
+- **Section Structure**: Small uppercase labels (`WORKSPACE`, `PEOPLE`, `INBOX`), flexible spacer, live "Clinic Now" glass metric card, and bottom pinned items (Reports + User Card with Sign out).
+- **Calm Top Bar**: Minimalist header showing page title/breadcrumb and clinic name "Bandra West Clinic" (no artificial "Live" indicators, no duplicate bells or sign-out buttons).
+- **Mobile Drawer**: Slide-out drawer on `< 1024px` preserving identical section hierarchy.
+
 ---
 
 ## 4. Authentication & Security Architecture

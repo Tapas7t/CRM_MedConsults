@@ -224,6 +224,15 @@ All commands must be executed from the repository root:
   - **Robust Reports Page Resilience**: Added loading skeletons for all 5 KPI cards and both charts, dedicated `EmptyState` when queries return zero counts for a period, retryable query error banner with "Try Again" trigger, quick presets (7, 30, and 90 days), strict 366-day maximum date span enforcement, inverted range validation, and accessible HTML table alternatives beneath both charts.
   - **Verification**: Verified 100% test pass rate across 241 backend tests and 87 frontend tests (including new suite in `StaffReportsPage.test.tsx`), 0 TypeScript type errors, 0 npm audit vulnerabilities, clean Vite build, and browser verification capturing crash, normal, empty, and error state snapshots in `docs/screenshots/`.
 
+- 2026-11-22: Glass Sidebar & Portal Shell Revamp
+  Redesigned the shared `PortalLayout` shell and staff navigation according to clinical prestige design tokens:
+  - **Accessible Brand & Logo**: Monogram and title link directly to `/` with accessible name `"MedConsults home"`, keyboard focusability, and visible focus rings (`focus-visible:ring-2 focus-visible:ring-secondary`).
+  - **Glass Sidebar Tactility & Collapsible Rail**: 264px desktop width collapsible to a 72px icon rail with icon tooltips, with UI collapse preference persisted in `localStorage`. Implemented calibrated glass treatment: semi-transparent deep teal token (`--color-primary: #0D3B3E`) with 16px backdrop blur, 1px soft border, inner specular highlight, and solid fallback for browsers without backdrop-filter.
+  - **Structured Staff Navigation Hierarchy**: Organized into labeled sections (`WORKSPACE`, `PEOPLE`, `INBOX`), flexible spacer, live "Clinic Now" glass card with API-driven metrics (doctors online, patients waiting, tasks due today linking to respective views), and bottom-pinned Reports above the user profile card with a clear Sign out button.
+  - **Calm Minimal Top Bar**: Stripped duplicate notification bells, user chips, and sign-out controls from the top bar. Features page title on the left and `"Bandra West Clinic"` on the right with no artificial "Live" text. Slide-out drawer on `< 1024px` viewports preserves the full section structure.
+  - **Spacing Tokens**: Content padding standardized to 24px (`p-6`, 32px on `>= 1280px` via `xl:p-8`), 24px section gap (`gap-6`), and 20px card padding on an 8px modular scale.
+  - **Verification**: Verified 100% test pass rate across 95 frontend tests (including new 8-test suite in `PortalLayout.test.tsx`) and 241 backend tests, 0 typecheck errors, 0 npm audit vulnerabilities, clean Vite build, and captured 8 responsive screenshots across 1440px, 1024px, 768px, and 390px in `docs/screenshots/`.
+
 ## 4. Open Items, Decisions & Backlog
 
 - Optional Features Backlog: Detailed breakdown of deferred nice-to-have features and explicit out-of-scope boundaries are tracked in [docs/OPTIONAL_FEATURES.md](OPTIONAL_FEATURES.md).
