@@ -14,10 +14,11 @@ This document tracks implementation progress, build phases, operational procedur
 | 5 | Notes, tasks, activities, notifications, reports, audit | Tests pass; Postman collection runs | Done (Backend feature-complete except live queue updates and reminders) |
 | 6 | Frontend foundation: design tokens, layouts, auth, routing | Login works for all roles; 3D hero scene and QueuePass component live | Done |
 | 7 | Screens per role: Patient Journey (Discovery, Profile, Booking, Queue Pass, Patient Portal, Notifications) | All patient journey tests pass; end-to-end booking works | Done |
-| 8 | Screens per role: Doctor, Staff, Admin portals | Portals wired to domain APIs | Next |
-| 9 | Live OPD queue (Socket.io), reminders (cron) | Queue updates without refresh | Not started |
-| 10 | Cleanup pass, accessibility, SEO, privacy and terms pages | Cleanup list cleared | Not started |
-| 11 | Deploy and final end-to-end test | Live demo works | Not started |
+| 8 | Screens per role: Staff (Reception) Portal (Overview, Leads Kanban, Patient Directory, Patient 360, Appointments & Fast-Track Check-in, Tasks, Reports, Walk-in & Intake Modals) | All staff portal tests pass; intake & desk operations functional | Done |
+| 9 | Screens per role: Doctor and Admin portals | Portals wired to domain APIs | Next |
+| 10 | Live OPD queue (Socket.io), reminders (cron) | Queue updates without refresh | Not started |
+| 11 | Cleanup pass, accessibility, SEO, privacy and terms pages | Cleanup list cleared | Not started |
+| 12 | Deploy and final end-to-end test | Live demo works | Not started |
 
 ## 2. How to Run
 
@@ -196,6 +197,17 @@ All commands must be executed from the repository root:
   - **Patient Profile (`/patient/profile`)**: Inline edit for name and phone (`PATCH /users/me`), email verification status with resend button, and demographic overview card.
   - **Notifications System**: Reusable `NotificationBell` in `PortalLayout` top bar with unread count badge, dropdown with mark single/all as read, 60s background polling automatically paused when document is hidden (`visibilitychange`), and a dedicated `/notifications` management center.
   - **Verification**: Verified 100% test pass rate across all 69 frontend tests and 239 backend tests, 0 TypeScript type errors across frontend and backend, clean Vite production build, 0 vulnerabilities in both audits, and browser-verified with responsive screenshots at 1440px, 768px, and 390px.
+
+- 2026-11-22: Complete Staff (Reception) Portal Implementation
+  Implemented the complete reception and front-desk portal under `/staff` adhering strictly to design tokens, project specification, and API contracts:
+  - **Reception Overview (`/staff`)**: 4 KPI stat cards (leads today, appointments today, walk-ins waiting, follow-ups due), live appointments roster with status chips and check-in trigger, "My tasks today" checklist with optimistic toggle, online clinicians monitor, recent leads strip with source tags, and visibility-aware 30-second background polling.
+  - **Leads Pipeline (`/staff/leads`)**: 7-stage Kanban board (`new`, `contacted`, `consultation_booked`, `consulted`, `follow_up`, `closed`, `lost`), HTML5 drag-and-drop and touch/keyboard "Move to" menu on each card, optimistic stage updates with automatic rollback, lost reason requirement modal, board/list toggle with search, source filters and pagination, new lead intake modal with consent-only WhatsApp updates checkbox, and lead detail drawer with 1-click patient conversion handling 409 conflicts.
+  - **Patient Directory & Patient 360 (`/staff/patients` & `/staff/patients/:id`)**: Searchable patient table with status filter and registration modal. Patient 360 dossier card with quick action buttons ("Book Appointment", "Add Note", "Add Task", "Edit Details") and 5 tabs (Overview, Appointments, Internal Notes, Tasks, Activity). Doctor clinical notes and diagnoses are strictly excluded and never rendered in staff views.
+  - **Appointments Schedule & Fast-Track Check-In (`/staff/appointments`)**: Schedule with date navigation, status and doctor filters, search, state machine row actions, and barcode scanner check-in station (`GET /appointments/by-code/:code` -> verification card -> `POST /appointments/check-in-by-code`).
+  - **Staff Tasks & Follow-ups (`/staff/tasks`)**: Filterable task tabs (Today, Upcoming, Overdue, Completed) with optimistic completion and priority badging.
+  - **Clinic Performance Reports (`/staff/reports`)**: Summary metrics with previous period percentage comparison, leads by source bar chart with accessible tabular alternative, pipeline funnel step chart, and date range picker with 366-day limit enforcement.
+  - **Quick Intake Modals**: Reusable `WalkInModal` with patient lookup/registration, doctor selection, and printable token slip, and `NewLeadModal` with consent-only WhatsApp updates checkbox.
+  - **Verification**: Verified 100% test pass rate across all 78 frontend tests (including 9 comprehensive integration tests in `staffPortal.test.tsx`) and 239 backend tests, 0 TypeScript typecheck errors across frontend and backend, clean Vite production build, and 0 vulnerabilities in both audits.
 
 ## 4. Open Items, Decisions & Backlog
 

@@ -1,0 +1,503 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { api } from '../../lib/api';
+import * as AuthContextModule from '../../auth/AuthContext';
+import { StaffOverviewPage } from '../staff/StaffOverviewPage';
+import { StaffLeadsPage } from '../staff/StaffLeadsPage';
+import { StaffPatientsPage } from '../staff/StaffPatientsPage';
+import { Patient360Page } from '../staff/Patient360Page';
+import { StaffAppointmentsPage } from '../staff/StaffAppointmentsPage';
+import { StaffTasksPage } from '../staff/StaffTasksPage';
+import { StaffReportsPage } from '../staff/StaffReportsPage';
+import type {
+  User,
+  DoctorPublic,
+  Patient,
+  Lead,
+  LeadBoard,
+  Appointment,
+  TaskItem,
+  ReportsSummaryData,
+} from '../../types';
+
+vi.mock('../../lib/api', () => ({
+  api: {
+    get: vi.fn(),
+    post: vi.fn(),
+    patch: vi.fn(),
+    delete: vi.fn(),
+  },
+  getApiError: vi.fn((err: any) => ({
+    code: err?.response?.data?.error?.code || 'ERROR',
+    message: err?.response?.data?.error?.message || err?.message || 'Error occurred',
+  })),
+}));
+
+const mockStaffUser: User = {
+  _id: 'staff-u1',
+  name: 'Sunita Rao',
+  email: 'staff@medconsults.example',
+  phone: '9820122334',
+  role: 'staff',
+  emailVerified: true,
+  status: 'active',
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+};
+
+const mockDoctors: DoctorPublic[] = [
+  {
+    _id: 'doc-1',
+    name: 'Dr. Vikram Seth',
+    specialty: 'Cardiology',
+    qualifications: ['MBBS', 'MD'],
+    registrationNo: 'REG-101',
+    experienceYears: 12,
+    languages: ['English', 'Hindi'],
+    consultationFee: 1200,
+    clinicRoom: 'Room 204',
+    bio: 'Cardiology specialist.',
+    isOnline: true,
+    slotMinutes: 15,
+  },
+  {
+    _id: 'doc-2',
+    name: 'Dr. Ananya Rao',
+    specialty: 'Dermatology',
+    qualifications: ['MBBS', 'DVD'],
+    registrationNo: 'REG-102',
+    experienceYears: 8,
+    languages: ['English', 'Marathi'],
+    consultationFee: 1000,
+    clinicRoom: 'Room 105',
+    bio: 'Dermatology specialist.',
+    isOnline: false,
+    slotMinutes: 15,
+  },
+];
+
+const mockPatient: Patient = {
+  _id: 'pat-1',
+  patientCode: 'PT-88912',
+  name: 'Ananya Deshmukh',
+  phone: '9820199887',
+  email: 'ananya.deshmukh@example.com',
+  dob: '1990-05-14T00:00:00.000Z',
+  gender: 'female',
+  address: 'Bandra West, Mumbai',
+  source: 'website',
+  status: 'active',
+  createdAt: '2026-02-01T10:00:00.000Z',
+  updatedAt: '2026-02-01T10:00:00.000Z',
+};
+
+const mockLead: Lead = {
+  _id: 'lead-1',
+  name: 'Rahul Verma',
+  phone: '9820111222',
+  email: 'rahul.verma@example.com',
+  interest: 'Preventive cardiology',
+  source: 'phone',
+  stage: 'new',
+  createdAt: '2026-11-20T10:00:00.000Z',
+  updatedAt: '2026-11-20T10:00:00.000Z',
+};
+
+const mockBoard: LeadBoard = {
+  new: { total: 1, count: 1, leads: [mockLead], cards: [mockLead] },
+  contacted: { total: 0, count: 0, leads: [], cards: [] },
+  consultation_booked: { total: 0, count: 0, leads: [], cards: [] },
+  consulted: { total: 0, count: 0, leads: [], cards: [] },
+  follow_up: { total: 0, count: 0, leads: [], cards: [] },
+  closed: { total: 0, count: 0, leads: [], cards: [] },
+  lost: { total: 0, count: 0, leads: [], cards: [] },
+};
+
+const mockAppointment: Appointment = {
+  _id: 'apt-1',
+  appointmentCode: 'APT-8X92KM',
+  tokenNumber: 3,
+  patientId: {
+    _id: 'pat-1',
+    name: 'Ananya Deshmukh',
+    phone: '9820199887',
+    patientCode: 'PT-88912',
+  } as any,
+  doctorId: {
+    _id: 'doc-1',
+    name: 'Dr. Vikram Seth',
+    specialty: 'Cardiology',
+    clinicRoom: 'Room 204',
+    userId: { name: 'Dr. Vikram Seth' },
+  } as any,
+  queueDate: '2026-11-22',
+  start: '2026-11-22T04:30:00.000Z',
+  end: '2026-11-22T04:45:00.000Z',
+  status: 'booked',
+  source: 'online',
+  isWalkIn: false,
+  createdAt: '2026-11-22T00:00:00.000Z',
+  updatedAt: '2026-11-22T00:00:00.000Z',
+};
+
+const mockTask: TaskItem = {
+  _id: 'task-1',
+  title: 'Call patient for report review',
+  description: 'Discuss lipid profile results',
+  dueDate: '2026-11-22T00:00:00.000Z',
+  priority: 'high',
+  status: 'pending',
+  assignedTo: { _id: 'staff-u1', name: 'Sunita Rao' },
+  patientId: { _id: 'pat-1', name: 'Ananya Deshmukh', patientCode: 'PT-88912' },
+  createdAt: '2026-11-22T00:00:00.000Z',
+  updatedAt: '2026-11-22T00:00:00.000Z',
+};
+
+function renderWithClient(ui: React.ReactElement, initialPath = '/staff') {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, gcTime: 0 },
+    },
+  });
+
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[initialPath]}>
+        {ui}
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+}
+
+describe('Staff (Reception) Portal Integration Suite', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      user: mockStaffUser,
+      doctorProfile: null,
+      isAuthenticated: true,
+      isLoading: false,
+      login: vi.fn(),
+      demoLogin: vi.fn(),
+      logout: vi.fn(),
+      refreshUser: vi.fn(),
+      setUser: vi.fn(),
+    });
+  });
+
+  // 1. OVERVIEW
+  it('renders StaffOverviewPage with 4 stat cards, appointments table, online doctors, and tasks', async () => {
+    vi.mocked(api.get).mockImplementation(async (url: string) => {
+      if (url.includes('/appointments/summary')) {
+        return { data: { success: true, data: { counts: { booked: 1, checked_in: 0, total: 1 } } } } as any;
+      }
+      if (url.includes('/appointments?date=')) {
+        return { data: { success: true, data: { appointments: [mockAppointment] } } } as any;
+      }
+      if (url.includes('/tasks?tab=today')) {
+        return { data: { success: true, data: { tasks: [mockTask] } } } as any;
+      }
+      if (url.includes('/doctors')) {
+        return { data: { success: true, data: { doctors: mockDoctors } } } as any;
+      }
+      if (url.includes('/leads?limit=')) {
+        return { data: { success: true, data: { leads: [mockLead] } } } as any;
+      }
+      return { data: { success: true, data: {} } } as any;
+    });
+
+    renderWithClient(<StaffOverviewPage />);
+
+    expect(await screen.findByText('Reception Desk Overview')).toBeInTheDocument();
+    expect(await screen.findByText('Ananya Deshmukh')).toBeInTheDocument();
+    expect(screen.getByText('Appointments Today')).toBeInTheDocument();
+    expect(screen.getByText('Walk-ins Waiting')).toBeInTheDocument();
+    expect(screen.getByText('Clinicians on Duty')).toBeInTheDocument();
+    expect(screen.getByText('Check In')).toBeInTheDocument();
+  });
+
+  // 2. CHECK-IN FROM OVERVIEW
+  it('allows reception staff to check in booked patient from overview', async () => {
+    vi.mocked(api.get).mockImplementation(async (url: string) => {
+      if (url.includes('/appointments')) {
+        return { data: { success: true, data: { appointments: [mockAppointment], counts: { total: 1 } } } } as any;
+      }
+      return { data: { success: true, data: { tasks: [], doctors: mockDoctors, leads: [] } } } as any;
+    });
+
+    vi.mocked(api.post).mockResolvedValueOnce({
+      data: { success: true, data: { appointment: { ...mockAppointment, status: 'checked_in' } } },
+    } as any);
+
+    renderWithClient(<StaffOverviewPage />);
+
+    const checkInBtn = await screen.findByRole('button', { name: /check in/i });
+    fireEvent.click(checkInBtn);
+
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith('/appointments/apt-1/check-in');
+    });
+  });
+
+  // 3. LEADS KANBAN BOARD & MOVING TO LOST
+  it('renders Leads Kanban board and enforces reason requirement when moving to lost', async () => {
+    vi.mocked(api.get).mockImplementation(async (url: string) => {
+      if (url.includes('/leads/board')) {
+        return { data: { success: true, data: { board: mockBoard } } } as any;
+      }
+      return { data: { success: true, data: {} } } as any;
+    });
+
+    renderWithClient(<StaffLeadsPage />);
+
+    expect(await screen.findByText('Leads Pipeline')).toBeInTheDocument();
+    expect(await screen.findByText('Rahul Verma')).toBeInTheDocument();
+
+    // Select 'Move: Lost' from card dropdown
+    const selectStage = screen.getByLabelText(/move rahul verma to stage/i);
+    fireEvent.change(selectStage, { target: { value: 'lost' } });
+
+    // Lost modal should open requiring reason
+    expect(await screen.findByText('Reason for Marking Lead as Lost')).toBeInTheDocument();
+
+    const confirmLostBtn = screen.getByRole('button', { name: /confirm lost/i });
+    fireEvent.click(confirmLostBtn);
+
+    // Validation error should show
+    expect(await screen.findByText(/please provide a reason/i)).toBeInTheDocument();
+
+    // Enter reason and submit
+    const reasonInput = screen.getByLabelText(/loss reason/i);
+    await userEvent.type(reasonInput, 'Patient moved out of Mumbai');
+
+    vi.mocked(api.post).mockResolvedValueOnce({
+      data: { success: true, data: { lead: { ...mockLead, stage: 'lost' } } },
+    } as any);
+
+    fireEvent.click(confirmLostBtn);
+
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith('/leads/lead-1/stage', {
+        stage: 'lost',
+        lostReason: 'Patient moved out of Mumbai',
+      });
+    });
+  });
+
+  // 4. PATIENT 360 & CLINICAL PRIVACY
+  it('renders Patient 360 dossier with strict absence of clinical notes and diagnoses', async () => {
+    vi.mocked(api.get).mockImplementation(async (url: string) => {
+      if (url.includes('/patients/pat-1/timeline')) {
+        return { data: { success: true, data: { timeline: [] } } } as any;
+      }
+      if (url.includes('/patients/pat-1')) {
+        return { data: { success: true, data: { patient: mockPatient } } } as any;
+      }
+      if (url.includes('/appointments?patientId=')) {
+        return { data: { success: true, data: { appointments: [mockAppointment] } } } as any;
+      }
+      if (url.includes('/notes?patientId=')) {
+        return { data: { success: true, data: { notes: [] } } } as any;
+      }
+      if (url.includes('/tasks?patientId=')) {
+        return { data: { success: true, data: { tasks: [] } } } as any;
+      }
+      return { data: { success: true, data: {} } } as any;
+    });
+
+    renderWithClient(
+      <Routes>
+        <Route path="/staff/patients/:id" element={<Patient360Page />} />
+      </Routes>,
+      '/staff/patients/pat-1'
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Ananya Deshmukh' })).toBeInTheDocument();
+    expect(screen.getByText('PT-88912')).toBeInTheDocument();
+    expect(screen.getByText('Book Appointment')).toBeInTheDocument();
+
+    // Click 'Internal Notes' tab
+    const notesTab = screen.getByRole('button', { name: /internal notes/i });
+    fireEvent.click(notesTab);
+
+    // Verify explanation emphasizes internal-only notes and clinical records isolation
+    expect(await screen.findByText(/clinical records are isolated/i)).toBeInTheDocument();
+
+    // Verify clinical keywords are strictly absent from the screen DOM
+    expect(screen.queryByText(/clinical diagnosis/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/doctor observation/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/prescription/i)).not.toBeInTheDocument();
+  });
+
+  // 5. APPOINTMENTS SCHEDULE & FAST-TRACK CHECK-IN
+  it('handles barcode scanner fast-track check-in on Appointments page', async () => {
+    vi.mocked(api.get).mockImplementation(async (url: string) => {
+      if (url.includes('/appointments/by-code/APT-8X92KM')) {
+        return {
+          data: {
+            success: true,
+            data: {
+              appointmentCode: 'APT-8X92KM',
+              tokenNumber: 3,
+              status: 'booked',
+              patient: { name: 'Ananya Deshmukh', phone: '9820199887' },
+              doctor: { name: 'Dr. Vikram Seth' },
+            },
+          },
+        } as any;
+      }
+      if (url.includes('/appointments')) {
+        return { data: { success: true, data: { appointments: [mockAppointment] } } } as any;
+      }
+      if (url.includes('/doctors')) {
+        return { data: { success: true, data: { doctors: mockDoctors } } } as any;
+      }
+      return { data: { success: true, data: {} } } as any;
+    });
+
+    renderWithClient(<StaffAppointmentsPage />);
+
+    expect(await screen.findByText('Clinic Schedule')).toBeInTheDocument();
+
+    // Scan code input
+    const scanInput = screen.getByPlaceholderText(/scan or enter 8-character appointment code/i);
+    await userEvent.type(scanInput, 'APT-8X92KM');
+
+    const verifyBtn = screen.getByRole('button', { name: /verify code/i });
+    fireEvent.click(verifyBtn);
+
+    expect(await screen.findByText(/appointment verified:/i)).toBeInTheDocument();
+
+    // Confirm check in
+    vi.mocked(api.post).mockResolvedValueOnce({
+      data: { success: true, data: { appointment: { ...mockAppointment, status: 'checked_in' } } },
+    } as any);
+
+    const confirmCheckInBtn = screen.getByRole('button', { name: /confirm check in/i });
+    fireEvent.click(confirmCheckInBtn);
+
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith('/appointments/check-in-by-code', {
+        code: 'APT-8X92KM',
+      });
+    });
+  });
+
+  // 6. REPORTS 366-DAY LIMIT GUARD
+  it('enforces maximum 366-day date range in Reports page', async () => {
+    const mockSummary: ReportsSummaryData = {
+      from: '2026-01-01',
+      to: '2026-01-30',
+      current: {
+        totalLeads: 40,
+        convertedLeads: 25,
+        conversionRate: 62.5,
+        totalAppointments: 100,
+        noShows: 5,
+        noShowRate: 5,
+      },
+      previous: {
+        totalLeads: 35,
+        convertedLeads: 20,
+        conversionRate: 57.1,
+        totalAppointments: 90,
+        noShows: 6,
+        noShowRate: 6.6,
+      },
+      change: {
+        totalLeads: 5,
+        convertedLeads: 5,
+        conversionRate: 5.4,
+        totalAppointments: 10,
+        noShows: -1,
+        noShowRate: -1.6,
+      },
+    };
+
+    vi.mocked(api.get).mockImplementation(async (url: string) => {
+      if (url.includes('/reports/summary')) {
+        return { data: { success: true, data: mockSummary } } as any;
+      }
+      if (url.includes('/reports/leads-by-source')) {
+        return { data: { success: true, data: { sources: [{ source: 'website', count: 20, percentage: 50 }] } } } as any;
+      }
+      if (url.includes('/reports/funnel')) {
+        return { data: { success: true, data: { funnel: [{ stage: 'new', count: 40, conversionRate: 100 }] } } } as any;
+      }
+      return { data: { success: true, data: {} } } as any;
+    });
+
+    renderWithClient(<StaffReportsPage />);
+
+    expect(await screen.findByText('Reception & Intake Reports')).toBeInTheDocument();
+    expect(screen.getByText('Conversion Rate')).toBeInTheDocument();
+
+    // Attempt to select range > 366 days
+    const fromInput = screen.getByLabelText(/start date/i);
+    const toInput = screen.getByLabelText(/end date/i);
+
+    fireEvent.change(fromInput, { target: { value: '2024-01-01' } });
+    fireEvent.change(toInput, { target: { value: '2026-11-22' } });
+
+    expect(await screen.findByText(/selected date range cannot exceed 366 days/i)).toBeInTheDocument();
+  });
+
+  // 7. BANNED CLAIMS ABSENCE
+  it('ensures no removed or prohibited claims appear in staff portal pages', async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: { success: true, data: { appointments: [], counts: {}, tasks: [], doctors: [], leads: [] } },
+    } as any);
+
+    const { container } = renderWithClient(<StaffOverviewPage />);
+
+    const html = container.innerHTML.toLowerCase();
+    expect(html).not.toContain('mmc compliant');
+    expect(html).not.toContain('disha');
+    expect(html).not.toContain('hipaa');
+    expect(html).not.toContain('abha');
+    expect(html).not.toContain('tele-consultation');
+    expect(html).not.toContain('video consult');
+  });
+
+  // 8. PATIENTS DIRECTORY PAGE
+  it('renders StaffPatientsPage with patient table and filters', async () => {
+    vi.mocked(api.get).mockResolvedValueOnce({
+      data: {
+        success: true,
+        data: {
+          patients: [mockPatient],
+          total: 1,
+          page: 1,
+          totalPages: 1,
+        },
+      },
+    } as any);
+
+    renderWithClient(<StaffPatientsPage />, '/staff/patients');
+
+    expect(await screen.findByText('Patient Directory')).toBeInTheDocument();
+    expect(await screen.findByText('Ananya Deshmukh')).toBeInTheDocument();
+    expect(screen.getByText('PT-88912')).toBeInTheDocument();
+  });
+
+  // 9. TASKS MANAGEMENT PAGE
+  it('renders StaffTasksPage with tabs and task items', async () => {
+    vi.mocked(api.get).mockResolvedValueOnce({
+      data: {
+        success: true,
+        data: {
+          tasks: [mockTask],
+        },
+      },
+    } as any);
+
+    renderWithClient(<StaffTasksPage />, '/staff/tasks');
+
+    expect(await screen.findByText('Tasks & Follow-ups')).toBeInTheDocument();
+    expect(await screen.findByText('Call patient for report review')).toBeInTheDocument();
+    expect(screen.getByText('high')).toBeInTheDocument();
+  });
+});

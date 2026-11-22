@@ -247,10 +247,68 @@ Design tokens are mapped directly from `design/ui-reference/clinical_prestige/DE
 
 ---
 
-## 8. Testing & Quality Verification
+## 8. Staff (Reception) CRM Portal (`src/pages/staff/`)
+
+The Staff Portal provides reception and front-desk personnel with an operational interface for patient intake, queue coordination, lead management, and follow-up task tracking. Clinical notes and doctor diagnoses are strictly isolated and never rendered in staff views.
+
+### 1. Reception Desk Overview (`src/pages/staff/StaffOverviewPage.tsx`)
+- **Route**: `/staff`
+- **Stat Cards**: 4 KPI cards (New Leads Today, Appointments Today, Walk-ins Waiting, Follow-ups Due).
+- **Daily Appointments Roster**: Chronological roster displaying scheduled time, patient name, doctor, token number, status chip, and fast check-in action.
+- **Online Clinicians Card**: Live clinician availability indicators with green status pings hydrated from `GET /api/v1/doctors`.
+- **My Tasks Today**: Interactive front-desk checklist supporting optimistic completion and reopening.
+- **Recent Leads Strip**: Displays inbound inquiries with source channel badges (website, phone, walk-in, etc.).
+- **Quick Desk Modals**: Header shortcuts for "Register Walk-in" and "New Lead".
+- **Visibility-Aware Polling**: Automatically polls `GET /api/v1/appointments/summary` every 30 seconds only while the tab is active (`visibilitychange` listener).
+
+### 2. Leads Pipeline (`src/pages/staff/StaffLeadsPage.tsx`)
+- **Route**: `/staff/leads`
+- **7-Stage Kanban Board**: Visual columns for `new`, `contacted`, `consultation_booked`, `consulted`, `follow_up`, `closed`, and `lost` hydrated from `GET /api/v1/leads/board`.
+- **Accessible Interactions**: Native HTML5 drag-and-drop combined with a touch- and keyboard-accessible "Move to" stage dropdown on every card.
+- **Optimistic Stage Updates**: Instant UI state transitions with automated rollback and toast alert on API failure.
+- **Lost Reason Modal**: Enforces mandatory `lostReason` text when moving any lead to the `lost` stage.
+- **Board/List Toggle**: Switch between visual Kanban cards and a paginated table view with search and source filters.
+- **Lead Intake Modal (`NewLeadModal.tsx`)**: Captures prospective patient details with an explicit consent-only WhatsApp updates checkbox (helper text: "Consent is recorded for clinic records. No automated WhatsApp messages are sent.").
+- **Lead Detail Drawer**: Slide-over drawer displaying lead metadata, activity history, task creation, and 1-click "Convert to Patient" (`POST /api/v1/leads/:id/convert`) handling 409 conflict and linking to existing records.
+
+### 3. Patient Directory & Patient 360 (`src/pages/staff/StaffPatientsPage.tsx` & `Patient360Page.tsx`)
+- **Routes**: `/staff/patients` and `/staff/patients/:id`
+- **Patient Directory**: Paginated searchable table (name, phone, email, patient code) with status filtering and new patient registration.
+- **Patient 360 Dossier**: Patient header displaying demographics, `patientCode` badge, status chip, and quick actions ("Book Appointment", "Add Note", "Add Task", "Edit Details").
+- **Dossier Tabs**:
+  - **Overview**: Past and upcoming appointments, next follow-up task, and vertical activity timeline.
+  - **Appointments**: Full visit history with status chips and pass view.
+  - **Internal Notes**: Restricted internal administrative notes only. Staff can create administrative notes (`visibility: internal`); doctor clinical notes and diagnoses are strictly excluded.
+  - **Tasks**: Patient-specific follow-up tasks and callback reminders.
+  - **Activity**: Audit trail of intake, conversions, and booking events.
+- **Desk Appointment Booking**: In-modal clinician picker with online indicators, 14-day date selector, grouped time slots, 120-character reason counter, and digital queue pass presentation upon confirmation.
+
+### 4. Appointments Roster & Fast-Track Check-In (`src/pages/staff/StaffAppointmentsPage.tsx`)
+- **Route**: `/staff/appointments`
+- **Day Navigation**: Today, Previous, Next controls and date picker.
+- **State Machine Row Actions**: Strict action gating (`booked` -> Check In, Reschedule, Cancel; `checked_in` -> No-show, Cancel).
+- **Fast-Track Barcode Scanner Station**: Autofocus-friendly code input supporting handheld 2D barcode scanners and manual typing (`GET /api/v1/appointments/by-code/:code` lookup -> verification card -> `POST /api/v1/appointments/check-in-by-code`).
+- **Desk Walk-In Modal (`WalkInModal.tsx`)**: Search existing patient or register new patient, select clinician, and issue a sequential daily token with an instant printable token slip format.
+
+### 5. Staff Tasks & Follow-ups (`src/pages/staff/StaffTasksPage.tsx`)
+- **Route**: `/staff/tasks`
+- **Task Tabs**: Today, Upcoming, Overdue, and Completed.
+- **Optimistic Task Completion**: Instant checkbox toggle with background API sync.
+- **Task Management**: Create follow-up tasks, assign priority badges, and link to patients or leads.
+
+### 6. Performance Reports (`src/pages/staff/StaffReportsPage.tsx`)
+- **Route**: `/staff/reports`
+- **Summary Metrics**: 5 StatCards with comparative percentage deltas against the previous period.
+- **Leads by Source**: Scaled horizontal bar chart paired with an accessible text data table.
+- **Conversion Funnel**: Visual stage-by-stage funnel drop-off chart with tabular fallback.
+- **Date Range Picker**: Quick presets (7, 30, 90 days) with strict 366-day maximum range guard.
+
+---
+
+## 9. Testing & Quality Verification
 
 Run commands from the repository root:
-- `npm --prefix frontend test` — executes 69 Vitest unit and integration tests across components, guards, tokenStore, API client, and patient journey integration suite.
+- `npm --prefix frontend test` — executes 78 Vitest unit and integration tests across components, guards, tokenStore, API client, patient journey suite, and staff portal suite.
 - `npm --prefix frontend run typecheck` — verifies TypeScript strict mode compilation (`tsc -b --noEmit`) with 0 errors.
 - `npm --prefix frontend run build` — produces optimized production assets with code splitting and debugging statements stripped.
 - `npm --prefix frontend audit` — checks for open npm security vulnerabilities (0 vulnerabilities).

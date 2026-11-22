@@ -13,7 +13,15 @@ MedConsults CRM is a single-clinic customer relationship management (CRM) and ou
   - Appointments Management (`/patient/appointments`): Tabs (Upcoming, Past, Cancelled), cancel modal with 2-hour window rule enforcement, reschedule modal with slot picker, and links to passes.
   - Digital OPD Passes (`/patient/opd-passes` & `/patient/passes`), Shared Notes (`/patient/notes`), and Profile (`/patient/profile`).
   - Notifications System: Reusable `NotificationBell` in `PortalLayout` top bar with unread count badge, dropdown with mark-read, 60s visibility-aware polling, and a full `/notifications` center.
-- **Next Phase**: Doctor, Staff, and Admin portals wired to domain APIs.
+- **Frontend (Staff / Reception Portal Complete & Live)**: Full reception desk suite implemented under `/staff`:
+  - Reception Desk Overview (`/staff`): 4 KPI cards (new leads today, appointments today, walk-ins waiting, follow-ups due), live appointments roster with check-in button, "My tasks today" checklist with optimistic complete/reopen mutations, online clinicians monitor, recent leads strip with source tags, and visibility-aware 30-second polling.
+  - Leads Pipeline (`/staff/leads`): 7-column Kanban board (`new`, `contacted`, `consultation_booked`, `consulted`, `follow_up`, `closed`, `lost`), HTML5 drag-and-drop, keyboard/touch "Move to" menu, optimistic stage updates with automatic rollback, lost reason requirement modal, board/list toggle with search, source filters and pagination, new lead intake modal with consent-only WhatsApp checkbox, and lead detail drawer with 1-click patient conversion.
+  - Patient Directory & Patient 360 (`/staff/patients` & `/staff/patients/:id`): Searchable patient table with status filter and registration modal. Patient 360 dossier card with quick action buttons ("Book Appointment", "Add Note", "Add Task", "Edit Details") and 5 tabs (Overview, Appointments, Internal Notes, Tasks, Activity). Doctor clinical notes and diagnoses are strictly excluded and never rendered in staff views.
+  - Appointments Schedule & Fast-Track Check-In (`/staff/appointments`): Schedule with date navigation, status and doctor filters, search, state machine row actions, and barcode scanner check-in station (`GET /appointments/by-code/:code` -> verification card -> `POST /appointments/check-in-by-code`).
+  - Staff Tasks & Follow-ups (`/staff/tasks`): Filterable task tabs (Today, Upcoming, Overdue, Completed) with optimistic completion and priority badging.
+  - Clinic Performance Reports (`/staff/reports`): Summary metrics with previous period percentage comparison, leads by source bar chart with accessible tabular alternative, pipeline funnel step chart, and date range picker with 366-day limit enforcement.
+  - Quick Desk Modals: Reusable `WalkInModal` with patient lookup/registration, doctor selection, and printable token slip, and `NewLeadModal` with consent-only WhatsApp updates checkbox.
+- **Next Phase**: Doctor and Admin portals wired to domain APIs.
 
 ## Planned Features
 

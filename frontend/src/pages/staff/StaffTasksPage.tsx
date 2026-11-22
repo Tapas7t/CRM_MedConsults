@@ -1,0 +1,493 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { api, getApiError } from '../../lib/api';
+import { useDocumentMeta } from '../../lib/seo';
+import { formatKolkataDate, getTodayKolkataString } from '../../lib/date';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { Button } from '../../components/ui/Button';
+import { Input } from '../../components/ui/Input';
+import { Select } from '../../components/ui/Select';
+import { Textarea } from '../../components/ui/Textarea';
+import { Card } from '../../components/ui/Card';
+import { Badge } from '../../components/ui/Badge';
+import { Avatar } from '../../components/ui/Avatar';
+import { Tabs } from '../../components/ui/Tabs';
+import { Modal } from '../../components/ui/Modal';
+import { FormField } from '../../components/ui/FormField';
+import { Skeleton } from '../../components/ui/Skeleton';
+import { EmptyState } from '../../components/ui/EmptyState';
+import type { TaskItem, TaskPriority, ApiSuccessResponse } from '../../types';
+
+export function StaffTasksPage() {
+  useDocumentMeta(
+    'Staff Tasks & Follow-ups',
+    'Organize patient follow-up calls, lab reminders, and administrative task assignments.'
+  );
+
+  const queryClient = useQueryClient();
+  const todayKolkata = getTodayKolkataString();
+
+  const [activeTab, setActiveTab] = useState<'today' | 'upcoming' | 'overdue' | 'completed'>('today');
+  const [priorityFilter, setPriorityFilter] = useState<string>('');
+
+  // Modals state
+  const [newTaskOpen, setNewTaskOpen] = useState(false);
+  const [selectedTask, setSelectedTask] = useState<TaskItem | null>(null);
+
+  // New task form state
+  const [newTitle, setNewTitle] = useState('');
+  const [newDesc, setNewDesc] = useState('');
+  const [newDueDate, setNewDueDate] = useState(todayKolkata);
+  const [newPriority, setNewPriority] = useState<TaskPriority>('medium');
+  const [formError, setFormError] = useState<string | null>(null);
+
+  // Edit task form state
+  const [editTitle, setEditTitle] = useState('');
+  const [editDesc, setEditDesc] = useState('');
+  const [editDueDate, setEditDueDate] = useState('');
+  const [editPriority, setEditPriority] = useState<TaskPriority>('medium');
+  const [editError, setEditError] = useState<string | null>(null);
+
+  // 1. Fetch Tasks for active tab
+  const {
+    data: tasks = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
+    queryKey: ['tasks', activeTab, priorityFilter],
+    queryFn: async () => {
+      const params: Record<string, any> = { tab: activeTab, limit: 50 };
+      if (priorityFilter) params.priority = priorityFilter;
+      const res = await api.get<ApiSuccessResponse<{ tasks: TaskItem[] }>>('/tasks', { params });
+      return res.data.data.tasks || [];
+    },
+  });
+
+  // 2. Toggle Task Complete / Reopen Mutation (Optimistic)
+  const toggleMutation = useMutation({
+    mutationFn: async ({ taskId, isCompleted }: { taskId: string; isCompleted: boolean }) => {
+      const endpoint = isCompleted ? `/tasks/${taskId}/reopen` : `/tasks/${taskId}/complete`;
+      const res = await api.post<ApiSuccessResponse<{ task: TaskItem }>>(endpoint);
+      return res.data.data.task;
+    },
+    onMutate: async ({ taskId, isCompleted }) => {
+      await queryClient.cancelQueries({ queryKey: ['tasks', activeTab, priorityFilter] });
+      const previous = queryClient.getQueryData<TaskItem[]>(['tasks', activeTab, priorityFilter]);
+      if (previous) {
+        queryClient.setQueryData<TaskItem[]>(['tasks', activeTab, priorityFilter], (old = []) =>
+          old.map((t) =>
+            t._id === taskId
+              ? { ...t, status: isCompleted ? 'pending' : 'completed' }
+              : t
+          )
+        );
+      }
+      return { previous };
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(['tasks', activeTab, priorityFilter], context.previous);
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+    },
+  });
+
+  // 3. Create Task Mutation
+  const createTaskMutation = useMutation({
+    mutationFn: async () => {
+      setFormError(null);
+      if (!newTitle.trim()) throw new Error('Task title is required.');
+      if (!newDueDate) throw new Error('Due date is required.');
+
+      const res = await api.post<ApiSuccessResponse<{ task: TaskItem }>>('/tasks', {
+        title: newTitle.trim(),
+        description: newDesc.trim() || undefined,
+        dueDate: newDueDate,
+        priority: newPriority,
+      });
+      return res.data.data.task;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      setNewTaskOpen(false);
+      setNewTitle('');
+      setNewDesc('');
+      setNewDueDate(todayKolkata);
+      setNewPriority('medium');
+    },
+    onError: (err: any) => {
+      const apiErr = getApiError(err);
+      setFormError(apiErr.message);
+    },
+  });
+
+  // 4. Edit Task Mutation
+  const editTaskMutation = useMutation({
+    mutationFn: async () => {
+      setEditError(null);
+      if (!selectedTask) return;
+      if (!editTitle.trim()) throw new Error('Title cannot be empty.');
+      const res = await api.patch<ApiSuccessResponse<{ task: TaskItem }>>(`/tasks/${selectedTask._id}`, {
+        title: editTitle.trim(),
+        description: editDesc.trim() || undefined,
+        dueDate: editDueDate,
+        priority: editPriority,
+      });
+      return res.data.data.task;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      setSelectedTask(null);
+    },
+    onError: (err: any) => {
+      const apiErr = getApiError(err);
+      setEditError(apiErr.message);
+    },
+  });
+
+  // Open Edit Task Modal
+  const openEditTask = (task: TaskItem) => {
+    setSelectedTask(task);
+    setEditTitle(task.title);
+    setEditDesc(task.description || '');
+    setEditDueDate(task.dueDate ? task.dueDate.substring(0, 10) : todayKolkata);
+    setEditPriority(task.priority);
+    setEditError(null);
+  };
+
+  return (
+    <div className="flex flex-col gap-6 pb-12">
+      <PageHeader
+        title="Tasks & Follow-ups"
+        subtitle="Manage daily front-desk follow-up calls, patient enquiries, and administrative reminders."
+        actions={
+          <Button
+            variant="primary"
+            onClick={() => setNewTaskOpen(true)}
+            leftIcon={<span className="material-symbols-outlined text-[18px]">add_task</span>}
+          >
+            New Task
+          </Button>
+        }
+      />
+
+      {/* Tabs & Priority Filter */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+        <Tabs
+          tabs={[
+            { id: 'today', label: 'Today', icon: 'today' },
+            { id: 'upcoming', label: 'Upcoming', icon: 'event_upcoming' },
+            { id: 'overdue', label: 'Overdue', icon: 'warning' },
+            { id: 'completed', label: 'Completed', icon: 'check_circle' },
+          ]}
+          activeTab={activeTab}
+          onChange={(tab) => setActiveTab(tab as any)}
+        />
+
+        <div className="w-full sm:w-44">
+          <Select
+            value={priorityFilter}
+            onChange={(e) => setPriorityFilter(e.target.value)}
+            aria-label="Filter tasks by priority"
+          >
+            <option value="">All Priorities</option>
+            <option value="high">High Priority</option>
+            <option value="medium">Medium Priority</option>
+            <option value="low">Low Priority</option>
+          </Select>
+        </div>
+      </div>
+
+      {/* Tasks List Card */}
+      <Card padding="none" className="overflow-hidden">
+        {isLoading ? (
+          <div className="p-6 flex flex-col gap-3">
+            {[1, 2, 3, 4].map((i) => (
+              <Skeleton key={i} variant="rectangular" height="52px" className="rounded-xl" />
+            ))}
+          </div>
+        ) : isError ? (
+          <div className="p-8 text-center flex flex-col items-center gap-2">
+            <span className="material-symbols-outlined text-error text-3xl">error</span>
+            <p className="text-xs text-[#4A6062]">Unable to load tasks.</p>
+            <Button variant="outline" size="sm" onClick={() => refetch()}>
+              Retry
+            </Button>
+          </div>
+        ) : tasks.length === 0 ? (
+          <EmptyState
+            icon="task_alt"
+            title={`No ${activeTab} tasks found`}
+            description="All administrative callbacks and action items for this view are up to date."
+          />
+        ) : (
+          <div className="divide-y divide-teal-50">
+            {tasks.map((task) => {
+              const isDone = task.status === 'completed';
+              const isOverdue =
+                !isDone && task.dueDate && new Date(task.dueDate).getTime() < Date.now() - 86400000;
+
+              const patientObj = typeof task.patientId === 'object' ? task.patientId : null;
+              const leadObj = typeof task.leadId === 'object' ? task.leadId : null;
+              const assigneeName =
+                typeof task.assignedTo === 'object' ? task.assignedTo.name : 'Staff Member';
+
+              return (
+                <div
+                  key={task._id}
+                  className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-teal-50/20 transition-colors"
+                >
+                  <div className="flex items-start gap-3.5 flex-1">
+                    <input
+                      type="checkbox"
+                      checked={isDone}
+                      onChange={() =>
+                        toggleMutation.mutate({
+                          taskId: task._id,
+                          isCompleted: isDone,
+                        })
+                      }
+                      className="mt-1 rounded text-[#0D3B3E] focus:ring-teal-500 w-4 h-4 cursor-pointer"
+                    />
+
+                    <div className="flex flex-col gap-1">
+                      <span
+                        onClick={() => openEditTask(task)}
+                        className={`text-xs font-bold text-[#0F292B] hover:text-[#0D3B3E] cursor-pointer ${
+                          isDone ? 'line-through text-[#4A6062]/60' : ''
+                        }`}
+                      >
+                        {task.title}
+                      </span>
+
+                      {task.description && (
+                        <p className="text-[11px] text-[#4A6062] line-clamp-1">
+                          {task.description}
+                        </p>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-2 text-[10px] text-[#4A6062] mt-0.5">
+                        <span className={isOverdue ? 'text-error font-bold' : ''}>
+                          Due: {formatKolkataDate(task.dueDate)}
+                        </span>
+
+                        {patientObj && (
+                          <>
+                            <span>•</span>
+                            <Link
+                              to={`/staff/patients/${patientObj._id}`}
+                              className="text-[#3FA396] font-bold hover:underline"
+                            >
+                              Patient: {patientObj.name}
+                            </Link>
+                          </>
+                        )}
+
+                        {leadObj && (
+                          <>
+                            <span>•</span>
+                            <Link
+                              to="/staff/leads"
+                              className="text-[#3FA396] font-bold hover:underline"
+                            >
+                              Lead: {leadObj.name}
+                            </Link>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
+                    <Badge
+                      variant={
+                        task.priority === 'high'
+                          ? 'error'
+                          : task.priority === 'medium'
+                          ? 'warning'
+                          : 'neutral'
+                      }
+                      size="sm"
+                    >
+                      {task.priority}
+                    </Badge>
+
+                    <div className="flex items-center gap-1.5" title={`Assigned to ${assigneeName}`}>
+                      <Avatar name={assigneeName} size="sm" />
+                    </div>
+
+                    <Button variant="ghost" size="sm" onClick={() => openEditTask(task)}>
+                      Edit
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Card>
+
+      {/* New Task Modal */}
+      <Modal
+        isOpen={newTaskOpen}
+        onClose={() => setNewTaskOpen(false)}
+        title="Add Follow-up Task"
+        description="Assign a reminder or administrative checklist item."
+        size="md"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            createTaskMutation.mutate();
+          }}
+          className="flex flex-col gap-4 py-2"
+        >
+          {formError && (
+            <p className="text-xs text-error bg-error-container/20 p-2.5 rounded-lg">{formError}</p>
+          )}
+
+          <FormField label="Task Title" htmlFor="new-task-title" required>
+            <Input
+              id="new-task-title"
+              placeholder="e.g. Call patient to confirm blood test report collection"
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              required
+            />
+          </FormField>
+
+          <FormField label="Description (Optional)" htmlFor="new-task-desc">
+            <Textarea
+              id="new-task-desc"
+              rows={3}
+              placeholder="Provide background context or specific instructions for this callback."
+              value={newDesc}
+              onChange={(e) => setNewDesc(e.target.value)}
+            />
+          </FormField>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <FormField label="Due Date" htmlFor="new-task-due" required>
+              <Input
+                id="new-task-due"
+                type="date"
+                value={newDueDate}
+                onChange={(e) => setNewDueDate(e.target.value)}
+                required
+              />
+            </FormField>
+
+            <FormField label="Priority" htmlFor="new-task-priority">
+              <Select
+                id="new-task-priority"
+                value={newPriority}
+                onChange={(e) => setNewPriority(e.target.value as any)}
+              >
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+              </Select>
+            </FormField>
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <Button variant="ghost" onClick={() => setNewTaskOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              isLoading={createTaskMutation.isPending}
+              disabled={!newTitle.trim() || !newDueDate}
+            >
+              Create Task
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Edit Task Modal */}
+      {selectedTask && (
+        <Modal
+          isOpen={Boolean(selectedTask)}
+          onClose={() => setSelectedTask(null)}
+          title="Edit Task"
+          description="Update task details, due date, or priority."
+          size="md"
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              editTaskMutation.mutate();
+            }}
+            className="flex flex-col gap-4 py-2"
+          >
+            {editError && (
+              <p className="text-xs text-error bg-error-container/20 p-2.5 rounded-lg">{editError}</p>
+            )}
+
+            <FormField label="Task Title" htmlFor="edit-task-title" required>
+              <Input
+                id="edit-task-title"
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                required
+              />
+            </FormField>
+
+            <FormField label="Description" htmlFor="edit-task-desc">
+              <Textarea
+                id="edit-task-desc"
+                rows={3}
+                value={editDesc}
+                onChange={(e) => setEditDesc(e.target.value)}
+              />
+            </FormField>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <FormField label="Due Date" htmlFor="edit-task-due" required>
+                <Input
+                  id="edit-task-due"
+                  type="date"
+                  value={editDueDate}
+                  onChange={(e) => setEditDueDate(e.target.value)}
+                  required
+                />
+              </FormField>
+
+              <FormField label="Priority" htmlFor="edit-task-priority">
+                <Select
+                  id="edit-task-priority"
+                  value={editPriority}
+                  onChange={(e) => setEditPriority(e.target.value as any)}
+                >
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                </Select>
+              </FormField>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <Button variant="ghost" onClick={() => setSelectedTask(null)}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                isLoading={editTaskMutation.isPending}
+                disabled={!editTitle.trim()}
+              >
+                Save Changes
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+    </div>
+  );
+}

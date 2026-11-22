@@ -117,13 +117,16 @@ export interface PatientRecord {
   dob?: string;
   dateOfBirth?: string;
   gender?: 'male' | 'female' | 'other' | 'undisclosed';
+  address?: string;
   patientCode: string;
   source: string;
   status: 'active' | 'inactive' | 'blocked';
-  whatsappOptIn: boolean;
+  whatsappOptIn?: boolean;
   createdAt: string;
   updatedAt: string;
 }
+
+export type Patient = PatientRecord;
 
 export interface ConsultationNote {
   _id: string;
@@ -142,6 +145,119 @@ export interface ConsultationNote {
   finalisedAt?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export type LeadStage =
+  | 'new'
+  | 'contacted'
+  | 'consultation_booked'
+  | 'consulted'
+  | 'follow_up'
+  | 'closed'
+  | 'lost';
+
+export type LeadSource = 'website' | 'phone' | 'walk_in' | 'referral';
+
+export interface Lead {
+  _id: string;
+  name: string;
+  phone: string;
+  email?: string;
+  interest?: string;
+  source: LeadSource;
+  stage: LeadStage;
+  ownerId?: { _id: string; name: string; email?: string; role?: string } | string;
+  patientId?: { _id: string; name: string; patientCode: string; phone?: string; email?: string } | string;
+  lostReason?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LeadBoardColumn {
+  total: number;
+  count: number;
+  leads: Lead[];
+  cards: Lead[];
+}
+
+export type LeadBoard = Record<LeadStage, LeadBoardColumn>;
+
+export type TaskPriority = 'low' | 'medium' | 'high';
+export type TaskStatus = 'pending' | 'completed';
+
+export interface TaskItem {
+  _id: string;
+  title: string;
+  description?: string;
+  patientId?: { _id: string; name: string; patientCode?: string } | string;
+  leadId?: { _id: string; name: string; phone?: string } | string;
+  assignedTo: { _id: string; name: string; role?: string } | string;
+  createdBy?: { _id: string; name: string; role?: string } | string;
+  dueDate: string;
+  priority: TaskPriority;
+  status: TaskStatus;
+  completedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ActivityItem {
+  _id: string;
+  entityType: 'Patient' | 'Lead' | 'Appointment' | 'User';
+  entityId: string;
+  type: string;
+  actorId?: { _id: string; name: string; role?: string } | string;
+  meta?: Record<string, any>;
+  at: string;
+}
+
+export interface PeriodMetrics {
+  totalLeads: number;
+  convertedLeads: number;
+  conversionRate: number;
+  totalAppointments: number;
+  noShows: number;
+  noShowRate: number;
+}
+
+export interface ReportsSummaryData {
+  from: string;
+  to: string;
+  current: PeriodMetrics;
+  previous: PeriodMetrics;
+  change: {
+    totalLeads: number;
+    convertedLeads: number;
+    conversionRate: number;
+    totalAppointments: number;
+    noShows: number;
+    noShowRate: number;
+  };
+}
+
+export interface LeadsBySourceData {
+  from: string;
+  to: string;
+  sources: Array<{ source: string; count: number; percentage: number }>;
+}
+
+export interface FunnelStageData {
+  from: string;
+  to: string;
+  funnel: Array<{ stage: string; count: number; conversionRate: number }>;
+}
+
+export interface AppointmentsSummaryData {
+  date: string;
+  counts: {
+    booked: number;
+    checked_in: number;
+    in_consultation: number;
+    completed: number;
+    cancelled: number;
+    no_show: number;
+    total: number;
+  };
 }
 
 export interface NotificationItem {
