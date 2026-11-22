@@ -3,6 +3,7 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ToastProvider } from '../../components/ui/Toast';
 import { api } from '../../lib/api';
 import * as AuthContextModule from '../../auth/AuthContext';
 import { StaffOverviewPage } from '../staff/StaffOverviewPage';
@@ -94,28 +95,6 @@ const mockPatient: Patient = {
   updatedAt: '2026-02-01T10:00:00.000Z',
 };
 
-const mockLead: Lead = {
-  _id: 'lead-1',
-  name: 'Rahul Verma',
-  phone: '9820111222',
-  email: 'rahul.verma@example.com',
-  interest: 'Preventive cardiology',
-  source: 'phone',
-  stage: 'new',
-  createdAt: '2026-11-20T10:00:00.000Z',
-  updatedAt: '2026-11-20T10:00:00.000Z',
-};
-
-const mockBoard: LeadBoard = {
-  new: { total: 1, count: 1, leads: [mockLead], cards: [mockLead] },
-  contacted: { total: 0, count: 0, leads: [], cards: [] },
-  consultation_booked: { total: 0, count: 0, leads: [], cards: [] },
-  consulted: { total: 0, count: 0, leads: [], cards: [] },
-  follow_up: { total: 0, count: 0, leads: [], cards: [] },
-  closed: { total: 0, count: 0, leads: [], cards: [] },
-  lost: { total: 0, count: 0, leads: [], cards: [] },
-};
-
 const mockAppointment: Appointment = {
   _id: 'apt-1',
   appointmentCode: 'APT-8X92KM',
@@ -165,9 +144,11 @@ function renderWithClient(ui: React.ReactElement, initialPath = '/staff') {
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[initialPath]}>
-        {ui}
-      </MemoryRouter>
+      <ToastProvider>
+        <MemoryRouter initialEntries={[initialPath]}>
+          {ui}
+        </MemoryRouter>
+      </ToastProvider>
     </QueryClientProvider>
   );
 }
@@ -275,10 +256,35 @@ describe('Staff (Reception) Portal Integration Suite', () => {
   });
 
   // 3. LEADS KANBAN BOARD & MOVING TO LOST
-  it('renders Leads Kanban board and enforces reason requirement when moving to lost', async () => {
+  it('renders all 7 columns, handles fixture with 60+ char email, drawer stacked layout, and lost-reason rule', async () => {
+    const mockLongLead: Lead = {
+      _id: 'lead-long-1',
+      name: 'Dr. Ananya Priyadarshini Mukherjee-Chatterjee',
+      phone: '+91 98201 99999',
+      email: 'long.patient.inquiry.specialist.consultation@example-clinic.com', // 63 chars
+      interest: 'Comprehensive preventative cardiology evaluation and advanced lipid screening',
+      source: 'website',
+      stage: 'new',
+      createdAt: '2026-11-20T10:00:00.000Z',
+      updatedAt: '2026-11-20T10:00:00.000Z',
+    };
+
+    const mockFullBoard: LeadBoard = {
+      new: { total: 1, count: 1, leads: [mockLongLead], cards: [mockLongLead] },
+      contacted: { total: 0, count: 0, leads: [], cards: [] },
+      consultation_booked: { total: 0, count: 0, leads: [], cards: [] },
+      consulted: { total: 0, count: 0, leads: [], cards: [] },
+      follow_up: { total: 0, count: 0, leads: [], cards: [] },
+      closed: { total: 0, count: 0, leads: [], cards: [] },
+      lost: { total: 0, count: 0, leads: [], cards: [] },
+    };
+
     vi.mocked(api.get).mockImplementation(async (url: string) => {
       if (url.includes('/leads/board')) {
-        return { data: { success: true, data: { board: mockBoard } } } as any;
+        return { data: { success: true, data: { board: mockFullBoard } } } as any;
+      }
+      if (url.includes('/timeline')) {
+        return { data: { success: true, data: { timeline: [] } } } as any;
       }
       return { data: { success: true, data: {} } } as any;
     });
@@ -286,11 +292,27 @@ describe('Staff (Reception) Portal Integration Suite', () => {
     renderWithClient(<StaffLeadsPage />);
 
     expect(await screen.findByText('Leads Pipeline')).toBeInTheDocument();
-    expect(await screen.findByText('Rahul Verma')).toBeInTheDocument();
 
-    // Select 'Move: Lost' from card dropdown
-    const selectStage = screen.getByLabelText(/move rahul verma to stage/i);
-    fireEvent.change(selectStage, { target: { value: 'lost' } });
+    // Verify all 7 columns are rendered
+    expect(await screen.findByText('New')).toBeInTheDocument();
+    expect(screen.getByText('Contacted')).toBeInTheDocument();
+    expect(screen.getByText('Consultation Booked')).toBeInTheDocument();
+    expect(screen.getByText('Consulted')).toBeInTheDocument();
+    expect(screen.getByText('Follow-up')).toBeInTheDocument();
+    expect(screen.getByText('Closed')).toBeInTheDocument();
+    expect(screen.getByText('Lost')).toBeInTheDocument();
+
+    // Verify long name and 60+ char email on card
+    expect(await screen.findByText('Dr. Ananya Priyadarshini Mukherjee-Chatterjee')).toBeInTheDocument();
+    expect(screen.getByText('long.patient.inquiry.specialist.consultation@example-clinic.com')).toBeInTheDocument();
+
+    // 1. Move Button & Menu interaction
+    const moveBtn = screen.getByRole('button', { name: /move dr\. ananya.*to another stage/i });
+    fireEvent.click(moveBtn);
+
+    // Select 'Lost' from move menu
+    const lostMenuItem = await screen.findByRole('menuitem', { name: /lost/i });
+    fireEvent.click(lostMenuItem);
 
     // Lost modal should open requiring reason
     expect(await screen.findByText('Reason for Marking Lead as Lost')).toBeInTheDocument();
@@ -306,17 +328,54 @@ describe('Staff (Reception) Portal Integration Suite', () => {
     await userEvent.type(reasonInput, 'Patient moved out of Mumbai');
 
     vi.mocked(api.post).mockResolvedValueOnce({
-      data: { success: true, data: { lead: { ...mockLead, stage: 'lost' } } },
+      data: { success: true, data: { lead: { ...mockLongLead, stage: 'lost' } } },
     } as any);
 
     fireEvent.click(confirmLostBtn);
 
     await waitFor(() => {
-      expect(api.post).toHaveBeenCalledWith('/leads/lead-1/stage', {
+      expect(api.post).toHaveBeenCalledWith('/leads/lead-long-1/stage', {
         stage: 'lost',
         lostReason: 'Patient moved out of Mumbai',
       });
     });
+
+    // 2. Open Lead Detail Drawer
+    const leadCard = screen.getByText('Dr. Ananya Priyadarshini Mukherjee-Chatterjee');
+    fireEvent.click(leadCard);
+
+    // Verify right-side drawer elements
+    const drawerDialog = await screen.findByRole('dialog', {
+      name: /lead details for dr\. ananya/i,
+    });
+    expect(drawerDialog).toBeInTheDocument();
+
+    // Stacked labels present
+    expect(screen.getByText('Phone Number')).toBeInTheDocument();
+    expect(screen.getByText('Email Address')).toBeInTheDocument();
+    expect(screen.getByText('Pipeline Stage')).toBeInTheDocument();
+    expect(screen.getByText('Assigned Owner')).toBeInTheDocument();
+
+    // Verify tel and mailto links
+    const telLink = screen.getByRole('link', { name: '+91 98201 99999' });
+    expect(telLink).toHaveAttribute('href', 'tel:+91 98201 99999');
+
+    const mailLink = screen.getByRole('link', {
+      name: 'long.patient.inquiry.specialist.consultation@example-clinic.com',
+    });
+    expect(mailLink).toHaveAttribute(
+      'href',
+      'mailto:long.patient.inquiry.specialist.consultation@example-clinic.com'
+    );
+
+    // Verify Copy buttons
+    const copyButtons = screen.getAllByRole('button', { name: /copy/i });
+    expect(copyButtons.length).toBeGreaterThanOrEqual(2);
+
+    // Close drawer via close button
+    const closeBtn = screen.getByRole('button', { name: /close drawer/i });
+    fireEvent.click(closeBtn);
+    expect(screen.queryByRole('dialog', { name: /lead details for dr\. ananya/i })).not.toBeInTheDocument();
   });
 
   // 4. PATIENT 360 & CLINICAL PRIVACY

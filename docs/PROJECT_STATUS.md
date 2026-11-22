@@ -241,6 +241,14 @@ All commands must be executed from the repository root:
   - **Wording Standard & Flashing Prevention**: Replaced all occurrences of "Live" wording with `"Today's appointments, walk-ins and front-desk tasks"`. Added loading skeleton placeholders to prevent empty-state flashing prior to data arrival.
   - **Verification**: Verified 100% test pass rate across 96 frontend tests and 242 backend tests, 0 typecheck errors, clean build, and captured responsive screenshots across 1440px, 1024px, 768px, and 390px.
 
+- 2026-11-22: Leads Drawer, Board Reachability & Drag and Drop Refinement
+  Resolved layout, text clipping, and interaction issues on the staff leads pipeline (`/staff/leads`):
+  - **Lead Detail Right-Side Drawer**: Replaced modal with a slide-in right drawer (`w-full sm:w-[480px] md:w-[520px]`, full screen on mobile) featuring stacked field rows with small labels above values and `overflow-wrap: anywhere` wrapping. Formatted phone as a clickable `tel:` link and email as a `mailto:` link, each accompanied by a 1-click Copy button with feedback. Maintained patient conversion, task creation, inline stage selection, assigned owner controls ("Assign to me" / "Unassign"), and the activity timeline.
+  - **Full 7-Column Reachable Board**: Configured all 7 columns (New, Contacted, Consultation Booked, Consulted, Follow-up, Closed, Lost) with fixed 280px widths, CSS scroll-snap (`snap-x snap-mandatory`), sticky column headers (`sticky top-0 z-10`), count badges, and a mobile horizontal scroll hint banner.
+  - **Enhanced Drag & Drop & Move Control**: Styled card action as a prominent "Move" button opening an accessible stage menu with colored dots. Implemented active drag scaling/outline and drop target highlighting with optimistic board updates, rollback toast on error, lost reason prompt enforcement, and screen reader announcements (`aria-live="polite"`).
+  - **Cards & List Truncation**: Truncated long lead names and emails on cards and table list with full value in native `title` tooltips.
+  - **Verification**: Verified 100% test pass rate across all 96 frontend tests and 242 backend tests, 0 typecheck errors, clean Vite build, 0 vulnerabilities in audits, and captured 6 responsive screenshots across 1440px and 390px in `docs/screenshots/`.
+
 ## 4. Open Items, Decisions & Backlog
 
 - Optional Features Backlog: Detailed breakdown of deferred nice-to-have features and explicit out-of-scope boundaries are tracked in [docs/OPTIONAL_FEATURES.md](OPTIONAL_FEATURES.md).
