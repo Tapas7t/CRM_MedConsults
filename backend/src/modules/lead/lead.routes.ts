@@ -14,6 +14,7 @@ import {
   publicEnquirySchema,
   createLeadStageSchema,
   updateLeadStageSchema,
+  reorderLeadStagesSchema,
   stageIdParamSchema,
 } from './lead.schemas.js';
 
@@ -63,6 +64,7 @@ leadRouter.use(roleGuard('staff', 'admin'));
 leadRouter.get('/board', leadController.getLeadsBoard);
 leadRouter.get('/stages', leadController.getStages);
 leadRouter.post('/stages', validate(createLeadStageSchema), leadController.createStage);
+leadRouter.put('/stages/reorder', validate(reorderLeadStagesSchema), leadController.reorderStages);
 leadRouter.patch(
   '/stages/:id',
   validate({ params: stageIdParamSchema, body: updateLeadStageSchema }),

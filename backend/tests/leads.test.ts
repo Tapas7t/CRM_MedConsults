@@ -446,14 +446,18 @@ describe('Leads Module Integration Tests', () => {
 
       expect(delConflictRes.status).toBe(409);
 
-      // 5. DELETE system stage returns 400
-      const sysDelRes = await request(app)
-        .delete('/api/v1/leads/stages/new')
-        .set('Authorization', `Bearer ${staffToken}`);
+      // 5. Reorder stages (PUT /api/v1/leads/stages/reorder)
+      const reorderRes = await request(app)
+        .put('/api/v1/leads/stages/reorder')
+        .set('Authorization', `Bearer ${staffToken}`)
+        .send({
+          stageKeys: ['follow_up', 'new', 'contacted', 'consultation_booked', 'consulted', 'closed', 'lost', 'insurance_verification'],
+        });
 
-      expect(sysDelRes.status).toBe(400);
+      expect(reorderRes.status).toBe(200);
+      expect(reorderRes.body.data.stages[0].key).toBe('follow_up');
 
-      // 6. Move lead away from custom stage, then delete successfully
+      // 6. Move lead away from custom stage, then delete custom stage successfully
       await Lead.findByIdAndUpdate(lead._id, { stage: 'contacted' });
 
       const delOkRes = await request(app)
@@ -462,7 +466,13 @@ describe('Leads Module Integration Tests', () => {
 
       expect(delOkRes.status).toBe(200);
 
-      // 7. PATCH stage
+      // 7. Delete an empty default stage (e.g. 'lost' which has 0 leads)
+      const delDefaultOk = await request(app)
+        .delete('/api/v1/leads/stages/lost')
+        .set('Authorization', `Bearer ${staffToken}`);
+      expect(delDefaultOk.status).toBe(200);
+
+      // 8. PATCH stage
       const patchRes = await request(app)
         .patch('/api/v1/leads/stages/contacted')
         .set('Authorization', `Bearer ${staffToken}`)

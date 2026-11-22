@@ -404,5 +404,47 @@ describe('Notes Module Integration Tests', () => {
       expect(resAmends.status).toBe(201);
       expect(resAmends.body.data.note.amends).toBe(note._id.toString());
     });
+
+    it('staff can delete internal administrative notes; patients cannot', async () => {
+      const staffUser = await createUser('staff', 'staff.delete.note@test.com', 'Staff Member');
+      const staffToken = signAccess({ userId: staffUser._id.toString(), role: 'staff' });
+
+      const patUser = await createUser('patient', 'pat.internal.del@test.com', 'Patient Test');
+      const patToken = signAccess({ userId: patUser._id.toString(), role: 'patient' });
+      const patient = await Patient.create({
+        userId: patUser._id,
+        name: 'Patient Test',
+        phone: '+919820011232',
+        patientCode: 'PAT-NOTE-07',
+      });
+
+      // Staff creates internal note
+      const resCreate = await request(app)
+        .post('/api/v1/notes')
+        .set('Authorization', `Bearer ${staffToken}`)
+        .send({
+          patientId: patient._id.toString(),
+          body: 'Patient requested an appointment callback after 4pm.',
+          visibility: 'internal',
+        });
+      expect(resCreate.status).toBe(201);
+      const noteId = resCreate.body.data.note._id;
+
+      // Patient attempts to delete -> 404 (patients cannot access or delete internal notes)
+      const resPatDel = await request(app)
+        .delete(`/api/v1/notes/${noteId}`)
+        .set('Authorization', `Bearer ${patToken}`);
+      expect(resPatDel.status).toBe(404);
+
+      // Staff successfully deletes internal note
+      const resStaffDel = await request(app)
+        .delete(`/api/v1/notes/${noteId}`)
+        .set('Authorization', `Bearer ${staffToken}`);
+      expect(resStaffDel.status).toBe(200);
+
+      // Verify soft delete
+      const deletedNote = await Note.findById(noteId);
+      expect(deletedNote?.isDeleted).toBe(true);
+    });
   });
 });

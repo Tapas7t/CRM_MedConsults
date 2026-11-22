@@ -17,6 +17,8 @@ import { Modal } from '../../components/ui/Modal';
 import { FormField } from '../../components/ui/FormField';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { useToast } from '../../components/ui/Toast';
+import { useAuth } from '../../auth/AuthContext';
 import type { TaskItem, TaskPriority, ApiSuccessResponse } from '../../types';
 
 export function StaffTasksPage() {
@@ -26,6 +28,8 @@ export function StaffTasksPage() {
   );
 
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const { success: showToastSuccess, error: showToastError } = useToast();
   const todayKolkata = getTodayKolkataString();
 
   const [activeTab, setActiveTab] = useState<'today' | 'upcoming' | 'overdue' | 'completed'>('today');
@@ -34,6 +38,7 @@ export function StaffTasksPage() {
   // Modals state
   const [newTaskOpen, setNewTaskOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<TaskItem | null>(null);
+  const [taskToDelete, setTaskToDelete] = useState<TaskItem | null>(null);
 
   // New task form state
   const [newTitle, setNewTitle] = useState('');
@@ -103,12 +108,17 @@ export function StaffTasksPage() {
       if (!newTitle.trim()) throw new Error('Task title is required.');
       if (!newDueDate) throw new Error('Due date is required.');
 
-      const res = await api.post<ApiSuccessResponse<{ task: TaskItem }>>('/tasks', {
+      const payload: Record<string, any> = {
         title: newTitle.trim(),
         description: newDesc.trim() || undefined,
         dueDate: newDueDate,
         priority: newPriority,
-      });
+      };
+      if (user?._id) {
+        payload.assignedTo = user._id;
+      }
+
+      const res = await api.post<ApiSuccessResponse<{ task: TaskItem }>>('/tasks', payload);
       return res.data.data.task;
     },
     onSuccess: () => {
@@ -146,6 +156,24 @@ export function StaffTasksPage() {
     onError: (err: any) => {
       const apiErr = getApiError(err);
       setEditError(apiErr.message);
+    },
+  });
+
+  // 5. Delete Task Mutation
+  const deleteTaskMutation = useMutation({
+    mutationFn: async (taskId: string) => {
+      await api.delete(`/tasks/${taskId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks-due-today'] });
+      setTaskToDelete(null);
+      setSelectedTask(null);
+      showToastSuccess('Task deleted successfully');
+    },
+    onError: (err: any) => {
+      const apiErr = getApiError(err);
+      showToastError(apiErr.message);
     },
   });
 
@@ -323,6 +351,17 @@ export function StaffTasksPage() {
                     <Button variant="ghost" size="sm" onClick={() => openEditTask(task)}>
                       Edit
                     </Button>
+
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setTaskToDelete(task)}
+                      className="text-error hover:text-error hover:bg-error-container/20 px-2"
+                      title="Delete task"
+                      aria-label={`Delete task ${task.title}`}
+                    >
+                      <span className="material-symbols-outlined text-[16px]">delete</span>
+                    </Button>
                   </div>
                 </div>
               );
@@ -472,20 +511,61 @@ export function StaffTasksPage() {
               </FormField>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <Button variant="ghost" onClick={() => setSelectedTask(null)}>
-                Cancel
-              </Button>
+            <div className="flex items-center justify-between gap-3 pt-2">
               <Button
-                type="submit"
-                variant="primary"
-                isLoading={editTaskMutation.isPending}
-                disabled={!editTitle.trim()}
+                type="button"
+                variant="danger"
+                size="sm"
+                onClick={() => {
+                  const taskToDel = selectedTask;
+                  setSelectedTask(null);
+                  setTaskToDelete(taskToDel);
+                }}
+                leftIcon={<span className="material-symbols-outlined text-[16px]">delete</span>}
               >
-                Save Changes
+                Delete Task
               </Button>
+
+              <div className="flex items-center gap-2">
+                <Button variant="ghost" onClick={() => setSelectedTask(null)}>
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  isLoading={editTaskMutation.isPending}
+                  disabled={!editTitle.trim()}
+                >
+                  Save Changes
+                </Button>
+              </div>
             </div>
           </form>
+        </Modal>
+      )}
+
+      {/* Delete Task Confirmation Modal */}
+      {taskToDelete && (
+        <Modal
+          isOpen={Boolean(taskToDelete)}
+          onClose={() => setTaskToDelete(null)}
+          title="Delete Task"
+          description={`Are you sure you want to delete this task: "${taskToDelete.title}"? This action will remove it from all task lists.`}
+          size="sm"
+        >
+          <div className="flex items-center justify-end gap-3 pt-4">
+            <Button variant="ghost" onClick={() => setTaskToDelete(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              isLoading={deleteTaskMutation.isPending}
+              onClick={() => deleteTaskMutation.mutate(taskToDelete._id)}
+              leftIcon={<span className="material-symbols-outlined text-[16px]">delete</span>}
+            >
+              Delete Task
+            </Button>
+          </div>
         </Modal>
       )}
     </div>

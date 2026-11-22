@@ -29,6 +29,7 @@ vi.mock('../../lib/api', () => ({
   api: {
     get: vi.fn(),
     post: vi.fn(),
+    put: vi.fn(),
     patch: vi.fn(),
     delete: vi.fn(),
   },
@@ -761,18 +762,16 @@ describe('Staff (Reception) Portal Integration Suite', () => {
 
     renderWithClient(<StaffLeadsPage />);
 
-    // Custom stage exists with delete trigger
+    // Both stages have delete triggers because there are >1 stages
     const deleteBtn = await screen.findByTestId('delete-stage-vip_review');
     expect(deleteBtn).toBeInTheDocument();
-
-    // System stage 'new' should NOT have delete button
-    expect(screen.queryByTestId('delete-stage-new')).not.toBeInTheDocument();
+    expect(screen.getByTestId('delete-stage-new')).toBeInTheDocument();
 
     // Click delete trigger to open modal
     fireEvent.click(deleteBtn);
 
     expect(await screen.findByText(/Delete Pipeline Stage/i)).toBeInTheDocument();
-    expect(screen.getByText(/Are you sure you want to delete the custom stage/i)).toBeInTheDocument();
+    expect(screen.getByText(/Are you sure you want to delete the stage/i)).toBeInTheDocument();
 
     vi.mocked(api.delete).mockResolvedValueOnce({
       data: { success: true, data: { message: 'Stage deleted' } },
@@ -827,6 +826,145 @@ describe('Staff (Reception) Portal Integration Suite', () => {
         '/patients',
         expect.objectContaining({
           params: expect.objectContaining({ q: 'Ananya' }),
+        })
+      );
+    });
+  });
+
+  // 15. PIPELINE STAGE DRAG AND DROP REORDERING
+  it('supports drag-and-drop reordering of pipeline stages and persists via PUT /stages/reorder', async () => {
+    vi.mocked(api.get).mockImplementation(async (url: string) => {
+      if (url.includes('/leads/stages')) {
+        return {
+          data: {
+            success: true,
+            data: {
+              stages: [
+                { _id: 's-new', key: 'new', title: 'New', dotColor: '#3B82F6', order: 1, isSystem: true },
+                { _id: 's-contacted', key: 'contacted', title: 'Contacted', dotColor: '#0E7C86', order: 2, isSystem: true },
+              ],
+            },
+          },
+        } as any;
+      }
+      if (url.includes('/leads/board')) {
+        return {
+          data: {
+            success: true,
+            data: {
+              board: {
+                new: { total: 0, count: 0, leads: [], cards: [] },
+                contacted: { total: 0, count: 0, leads: [], cards: [] },
+              },
+            },
+          },
+        } as any;
+      }
+      return { data: { success: true, data: {} } } as any;
+    });
+
+    vi.mocked(api.put).mockResolvedValueOnce({
+      data: {
+        success: true,
+        data: {
+          stages: [
+            { _id: 's-contacted', key: 'contacted', title: 'Contacted', dotColor: '#0E7C86', order: 1, isSystem: true },
+            { _id: 's-new', key: 'new', title: 'New', dotColor: '#3B82F6', order: 2, isSystem: true },
+          ],
+        },
+      },
+    } as any);
+
+    renderWithClient(<StaffLeadsPage />);
+
+    const newStageTag = await screen.findByTestId('stage-tag-new');
+    const contactedStageTag = await screen.findByTestId('stage-tag-contacted');
+
+    expect(newStageTag).toHaveAttribute('draggable', 'true');
+    expect(contactedStageTag).toHaveAttribute('draggable', 'true');
+
+    // Simulate drag and drop: drag 'contacted' over 'new'
+    fireEvent.dragStart(contactedStageTag, {
+      dataTransfer: {
+        setData: vi.fn(),
+        getData: () => 'stage:contacted',
+      },
+    });
+
+    fireEvent.dragOver(newStageTag);
+
+    fireEvent.drop(newStageTag, {
+      dataTransfer: {
+        getData: () => 'stage:contacted',
+      },
+    });
+
+    await waitFor(() => {
+      expect(api.put).toHaveBeenCalledWith(
+        '/leads/stages/reorder',
+        { stageKeys: ['contacted', 'new'] }
+      );
+    });
+  });
+
+  // 16. GENERAL TASK CREATION IN STAFF TASKS PAGE
+  it('allows staff to create general reminder tasks without patient or lead selection', async () => {
+    vi.mocked(api.get).mockImplementation(async (url: string) => {
+      if (url.includes('/tasks')) {
+        return {
+          data: {
+            success: true,
+            data: {
+              tasks: [],
+              counts: { today: 0, upcoming: 0, overdue: 0, completed: 0 },
+            },
+          },
+        } as any;
+      }
+      return { data: { success: true, data: {} } } as any;
+    });
+
+    vi.mocked(api.post).mockResolvedValueOnce({
+      data: {
+        success: true,
+        data: {
+          task: {
+            _id: 'task-gen-1',
+            title: 'Order clinic sanitizer',
+            description: 'Order 5 cans of medical disinfectant',
+            dueDate: '2026-11-25',
+            priority: 'low',
+            status: 'open',
+            assignedTo: mockStaffUser._id,
+          },
+        },
+      },
+    } as any);
+
+    renderWithClient(<StaffTasksPage />);
+
+    expect(await screen.findByText('Tasks & Follow-ups')).toBeInTheDocument();
+
+    const addTaskBtn = screen.getByRole('button', { name: /new task/i });
+    fireEvent.click(addTaskBtn);
+
+    expect(await screen.findByText('Add Follow-up Task')).toBeInTheDocument();
+
+    const titleInput = screen.getByLabelText(/task title/i);
+    await userEvent.type(titleInput, 'Order clinic sanitizer');
+
+    const descInput = screen.getByLabelText(/description/i);
+    await userEvent.type(descInput, 'Order 5 cans of medical disinfectant');
+
+    const submitBtn = screen.getByRole('button', { name: /create task/i });
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith(
+        '/tasks',
+        expect.objectContaining({
+          title: 'Order clinic sanitizer',
+          description: 'Order 5 cans of medical disinfectant',
         })
       );
     });

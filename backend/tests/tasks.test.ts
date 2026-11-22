@@ -135,6 +135,9 @@ describe('Tasks Module Integration Tests', () => {
           priority: 'high',
         });
 
+      if (res.status !== 201) {
+        console.log('CREATE TASK ERROR BODY:', JSON.stringify(res.body));
+      }
       expect(res.status).toBe(201);
 
       // Verify activity on lead
@@ -147,6 +150,25 @@ describe('Tasks Module Integration Tests', () => {
       const notification = await Notification.findOne({ userId: docUser._id, type: 'task_assigned' });
       expect(notification).toBeDefined();
       expect(notification?.title).toBe('New Task Assigned');
+    });
+
+    it('allows staff to create general task without patientId, leadId, or assignedTo (defaults to caller)', async () => {
+      const staffUser = await createUser('staff', 'staff.general@test.com', 'General Staff');
+      const staffToken = signAccess({ userId: staffUser._id.toString(), role: 'staff' });
+
+      const res = await request(app)
+        .post('/api/v1/tasks')
+        .set('Authorization', `Bearer ${staffToken}`)
+        .send({
+          title: 'Order reception supplies',
+          description: 'Restock prescription pads',
+          dueDate: '2026-11-25',
+          priority: 'low',
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.data.task.title).toBe('Order reception supplies');
+      expect(res.body.data.task.assignedTo).toBe(staffUser._id.toString());
     });
   });
 

@@ -52,12 +52,36 @@ export function StaffAppointmentsPage() {
 
   // Selected date from URL or default based on view
   const urlDate = searchParams.get('date');
+  const urlFrom = searchParams.get('from');
+  const urlTo = searchParams.get('to');
+  const isInitialRange = urlView === 'range' || (Boolean(urlFrom) && Boolean(urlTo));
+
+  const [dateMode, setDateMode] = useState<'single' | 'range'>(isInitialRange ? 'range' : 'single');
+  const [rangeFrom, setRangeFrom] = useState<string>(
+    urlFrom && /^\d{4}-\d{2}-\d{2}$/.test(urlFrom) ? urlFrom : todayKolkata
+  );
+  const [rangeTo, setRangeTo] = useState<string>(
+    urlTo && /^\d{4}-\d{2}-\d{2}$/.test(urlTo) ? urlTo : getKolkataOffsetDateString(6, todayKolkata)
+  );
+
   const selectedDate =
     urlDate && /^\d{4}-\d{2}-\d{2}$/.test(urlDate)
       ? urlDate
       : activeView === 'tomorrow'
       ? tomorrowKolkata
       : todayKolkata;
+
+  const singleDateInputRef = useRef<HTMLInputElement>(null);
+  const fromDateInputRef = useRef<HTMLInputElement>(null);
+  const toDateInputRef = useRef<HTMLInputElement>(null);
+
+  const triggerPicker = (ref: React.RefObject<HTMLInputElement | null>) => {
+    try {
+      ref.current?.showPicker();
+    } catch {
+      ref.current?.focus();
+    }
+  };
 
   // Filter states
   const [selectedDoctorId, setSelectedDoctorId] = useState<string>('');
@@ -97,6 +121,7 @@ export function StaffAppointmentsPage() {
   // View & Date Navigation Handlers updating URL
   const handleSelectView = (view: 'today' | 'tomorrow' | 'week') => {
     setPage(1);
+    setDateMode('single');
     if (view === 'today') {
       setSearchParams({ view: 'today', date: todayKolkata });
     } else if (view === 'tomorrow') {
@@ -108,28 +133,23 @@ export function StaffAppointmentsPage() {
 
   const handleDateChange = (newDate: string) => {
     setPage(1);
+    setDateMode('single');
     const view = newDate === todayKolkata ? 'today' : newDate === tomorrowKolkata ? 'tomorrow' : 'today';
     setSearchParams({ view, date: newDate });
   };
 
-  const handlePrevDay = () => {
+  const handleRangeChange = (newFrom: string, newTo: string) => {
     setPage(1);
-    const prev = getKolkataOffsetDateString(-1, selectedDate);
-    const view = prev === todayKolkata ? 'today' : prev === tomorrowKolkata ? 'tomorrow' : 'today';
-    setSearchParams({ view, date: prev });
-  };
-
-  const handleNextDay = () => {
-    setPage(1);
-    const next = getKolkataOffsetDateString(1, selectedDate);
-    const view = next === todayKolkata ? 'today' : next === tomorrowKolkata ? 'tomorrow' : 'today';
-    setSearchParams({ view, date: next });
+    setDateMode('range');
+    setRangeFrom(newFrom);
+    setRangeTo(newTo);
+    setSearchParams({ view: 'range', from: newFrom, to: newTo });
   };
 
   // Reset page when filters change
   useEffect(() => {
     setPage(1);
-  }, [activeView, selectedDate, selectedDoctorId, selectedStatus]);
+  }, [activeView, dateMode, selectedDate, rangeFrom, rangeTo, selectedDoctorId, selectedStatus]);
 
   // 1. Fetch Doctors for filters
   const { data: doctors = [] } = useQuery({
@@ -145,6 +165,8 @@ export function StaffAppointmentsPage() {
   const weekDays = useMemo(() => getKolkataWeekDays(weekBaseDate), [weekBaseDate]);
   const weekBounds = useMemo(() => getKolkataWeekBoundsUtc(weekBaseDate), [weekBaseDate]);
 
+  const isDateRange = dateMode === 'range';
+
   // 2. Fetch Appointments for the selected view
   const {
     data: appointmentsData,
@@ -155,15 +177,18 @@ export function StaffAppointmentsPage() {
   } = useQuery({
     queryKey: [
       'appointments',
-      activeView,
-      activeView === 'week' ? weekBounds.fromUtc : selectedDate,
+      isDateRange ? 'range' : activeView,
+      isDateRange ? `${rangeFrom}_${rangeTo}` : activeView === 'week' ? weekBounds.fromUtc : selectedDate,
       selectedDoctorId,
       selectedStatus,
       page,
     ],
     queryFn: async () => {
       const params: Record<string, any> = { limit: 100, page };
-      if (activeView === 'week') {
+      if (isDateRange) {
+        params.from = `${rangeFrom}T00:00:00+05:30`;
+        params.to = `${rangeTo}T23:59:59+05:30`;
+      } else if (activeView === 'week') {
         params.from = weekBounds.fromUtc;
         params.to = weekBounds.toUtc;
       } else {
@@ -657,32 +682,128 @@ export function StaffAppointmentsPage() {
             </button>
           </div>
 
-          {/* Stepper + Date picker for custom dates */}
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={handlePrevDay}
-              aria-label="Previous day"
-              className="p-1 rounded-full text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white transition-colors cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-base text-[#3FA396]">chevron_left</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleNextDay}
-              aria-label="Next day"
-              className="p-1 rounded-full text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white transition-colors cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-base text-[#3FA396]">chevron_right</span>
-            </button>
-            <input
-              type="date"
-              value={selectedDate}
-              onChange={(e) => handleDateChange(e.target.value)}
-              aria-label="Select custom date"
-              className="text-xs font-bold text-[#0F292B] bg-teal-50/60 border border-teal-100 rounded-full px-3.5 py-1.5 focus:outline-none cursor-pointer"
-            />
-          </div>
+          {/* Date Picker: Specific Date (Whole Box Clickable) or Date Range */}
+          {dateMode === 'single' ? (
+            <div className="flex items-center gap-2">
+              <div
+                onClick={() => triggerPicker(singleDateInputRef)}
+                className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-50/80 border border-teal-200/80 hover:bg-teal-100/60 hover:border-teal-300 transition-all cursor-pointer shadow-2xs group select-none"
+                title="Click anywhere on date to open calendar"
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    triggerPicker(singleDateInputRef);
+                  }
+                }}
+              >
+                <span className="material-symbols-outlined text-[16px] text-[#3FA396] group-hover:scale-110 transition-transform">
+                  calendar_month
+                </span>
+                <span className="text-xs font-bold text-[#0F292B]">
+                  {formatKolkataDate(selectedDate, { day: '2-digit', month: 'short', year: 'numeric' })}
+                </span>
+                <input
+                  ref={singleDateInputRef}
+                  type="date"
+                  value={selectedDate}
+                  onChange={(e) => e.target.value && handleDateChange(e.target.value)}
+                  aria-label="Select custom date"
+                  className="sr-only"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setDateMode('range');
+                  handleRangeChange(rangeFrom, rangeTo);
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-semibold text-[#4A6062] hover:text-[#0D3B3E] hover:bg-teal-50 transition-colors border border-dashed border-teal-200 cursor-pointer"
+                title="Filter by custom date range"
+              >
+                <span className="material-symbols-outlined text-[14px] text-[#3FA396]">date_range</span>
+                <span>Date Range</span>
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center gap-1.5 bg-teal-50/70 p-1 rounded-full border border-teal-200/80 shadow-2xs">
+                {/* From Date Box */}
+                <div
+                  onClick={() => triggerPicker(fromDateInputRef)}
+                  className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white hover:bg-teal-50 transition-all cursor-pointer shadow-2xs group select-none"
+                  title="Click to select start date"
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      triggerPicker(fromDateInputRef);
+                    }
+                  }}
+                >
+                  <span className="text-[10px] uppercase font-bold text-[#3FA396]">From</span>
+                  <span className="text-xs font-bold text-[#0F292B]">
+                    {formatKolkataDate(rangeFrom, { day: '2-digit', month: 'short', year: 'numeric' })}
+                  </span>
+                  <input
+                    ref={fromDateInputRef}
+                    type="date"
+                    value={rangeFrom}
+                    onChange={(e) => e.target.value && handleRangeChange(e.target.value, rangeTo)}
+                    aria-label="From date"
+                    className="sr-only"
+                  />
+                </div>
+
+                <span className="text-xs text-[#4A6062] font-semibold px-0.5">to</span>
+
+                {/* To Date Box */}
+                <div
+                  onClick={() => triggerPicker(toDateInputRef)}
+                  className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white hover:bg-teal-50 transition-all cursor-pointer shadow-2xs group select-none"
+                  title="Click to select end date"
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      triggerPicker(toDateInputRef);
+                    }
+                  }}
+                >
+                  <span className="text-[10px] uppercase font-bold text-[#3FA396]">To</span>
+                  <span className="text-xs font-bold text-[#0F292B]">
+                    {formatKolkataDate(rangeTo, { day: '2-digit', month: 'short', year: 'numeric' })}
+                  </span>
+                  <input
+                    ref={toDateInputRef}
+                    type="date"
+                    value={rangeTo}
+                    onChange={(e) => e.target.value && handleRangeChange(rangeFrom, e.target.value)}
+                    aria-label="To date"
+                    className="sr-only"
+                  />
+                </div>
+              </div>
+
+              {/* Exit Range Mode Button */}
+              <button
+                type="button"
+                onClick={() => {
+                  setDateMode('single');
+                  handleDateChange(selectedDate);
+                }}
+                className="p-1.5 rounded-full text-[#4A6062] hover:text-[#0D3B3E] hover:bg-teal-50 transition-colors cursor-pointer border border-teal-200"
+                title="Exit date range (return to single date)"
+                aria-label="Exit date range"
+              >
+                <span className="material-symbols-outlined text-[15px]">close</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Doctor, Status, and Search Filters */}

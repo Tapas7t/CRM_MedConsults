@@ -47,6 +47,8 @@ export function Patient360Page() {
   const [addNoteOpen, setAddNoteOpen] = useState(false);
   const [addTaskOpen, setAddTaskOpen] = useState(false);
   const [selectedPassAppointment, setSelectedPassAppointment] = useState<Appointment | null>(null);
+  const [noteToDelete, setNoteToDelete] = useState<ConsultationNote | null>(null);
+  const [taskToDelete, setTaskToDelete] = useState<TaskItem | null>(null);
 
   // Edit details form state
   const [editName, setEditName] = useState('');
@@ -232,6 +234,37 @@ export function Patient360Page() {
     },
   });
 
+  // Delete Note mutation (Internal staff notes)
+  const deleteNoteMutation = useMutation({
+    mutationFn: async (noteId: string) => {
+      await api.delete(`/notes/${noteId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['notes', 'patient', id] });
+      setNoteToDelete(null);
+    },
+    onError: (err: any) => {
+      const apiErr = getApiError(err);
+      setNoteError(apiErr.message);
+    },
+  });
+
+  // Delete Task mutation
+  const deleteTaskMutation = useMutation({
+    mutationFn: async (taskId: string) => {
+      await api.delete(`/tasks/${taskId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tasks', 'patient', id] });
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      setTaskToDelete(null);
+    },
+    onError: (err: any) => {
+      const apiErr = getApiError(err);
+      setTaskError(apiErr.message);
+    },
+  });
+
   // Add Task mutation
   const addTaskMutation = useMutation({
     mutationFn: async () => {
@@ -334,9 +367,18 @@ export function Patient360Page() {
 
   return (
     <div className="flex flex-col gap-6 pb-12">
-      {/* Breadcrumb Navigation */}
-      <div className="flex items-center gap-2 text-xs text-[#4A6062]">
-        <Link to="/staff/patients" className="hover:text-[#0D3B3E] font-medium">Patients</Link>
+      {/* Breadcrumb Navigation with Back Button */}
+      <div className="flex items-center gap-3 text-xs text-[#4A6062]">
+        <Link
+          to="/staff/patients"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/80 border border-teal-100/80 hover:bg-teal-50 hover:text-[#0D3B3E] text-[#4A6062] font-semibold transition-colors shadow-2xs group"
+          title="Back to Patient Directory"
+        >
+          <span className="material-symbols-outlined text-[16px] text-[#3FA396] group-hover:-translate-x-0.5 transition-transform" aria-hidden="true">
+            arrow_back
+          </span>
+          <span>Back to Patients</span>
+        </Link>
         <span>/</span>
         <span className="font-bold text-[#0F292B]">{patient.name}</span>
       </div>
@@ -683,10 +725,21 @@ export function Patient360Page() {
                 {internalNotes.map((note) => {
                   const authorName = typeof note.authorId === 'object' ? note.authorId.name : 'Staff Member';
                   return (
-                    <div key={note._id} className="p-4 flex flex-col gap-1.5 hover:bg-teal-50/20">
+                    <div key={note._id} className="p-4 flex flex-col gap-1.5 hover:bg-teal-50/20 group">
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-bold text-[#0F292B]">{authorName}</span>
-                        <span className="text-[11px] text-[#4A6062]">{getRelativeTime(note.createdAt)}</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[11px] text-[#4A6062]">{getRelativeTime(note.createdAt)}</span>
+                          <button
+                            type="button"
+                            onClick={() => setNoteToDelete(note)}
+                            title="Delete internal note"
+                            aria-label="Delete internal note"
+                            className="p-1 rounded-lg text-slate-400 hover:text-error hover:bg-error-container/20 transition-colors cursor-pointer"
+                          >
+                            <span className="material-symbols-outlined text-[15px]">delete</span>
+                          </button>
+                        </div>
                       </div>
                       <p className="text-xs text-[#4A6062] whitespace-pre-wrap leading-relaxed">{note.body}</p>
                     </div>
@@ -746,9 +799,20 @@ export function Patient360Page() {
                           <p className="text-[11px] text-[#4A6062]">Due: {formatKolkataDate(t.dueDate)}</p>
                         </div>
                       </label>
-                      <Badge variant={t.priority === 'high' ? 'error' : t.priority === 'medium' ? 'warning' : 'neutral'} size="sm">
-                        {t.priority}
-                      </Badge>
+                      <div className="flex items-center gap-2">
+                        <Badge variant={t.priority === 'high' ? 'error' : t.priority === 'medium' ? 'warning' : 'neutral'} size="sm">
+                          {t.priority}
+                        </Badge>
+                        <button
+                          type="button"
+                          onClick={() => setTaskToDelete(t)}
+                          title="Delete task"
+                          aria-label={`Delete task ${t.title}`}
+                          className="p-1 rounded-lg text-slate-400 hover:text-error hover:bg-error-container/20 transition-colors cursor-pointer"
+                        >
+                          <span className="material-symbols-outlined text-[15px]">delete</span>
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
@@ -1086,6 +1150,60 @@ export function Patient360Page() {
             />
             <Button variant="outline" size="sm" onClick={() => window.print()}>
               Print Pass
+            </Button>
+          </div>
+        </Modal>
+      )}
+      {/* Delete Internal Note Confirmation Modal */}
+      {noteToDelete && (
+        <Modal
+          isOpen={Boolean(noteToDelete)}
+          onClose={() => setNoteToDelete(null)}
+          title="Delete Internal Note"
+          description="Are you sure you want to permanently delete this internal administrative note?"
+          size="sm"
+        >
+          <div className="flex flex-col gap-3 py-2">
+            <p className="text-xs text-[#4A6062] bg-teal-50/50 p-2.5 rounded-lg border border-teal-100 italic line-clamp-3">
+              "{noteToDelete.body}"
+            </p>
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <Button variant="ghost" onClick={() => setNoteToDelete(null)}>
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                isLoading={deleteNoteMutation.isPending}
+                onClick={() => deleteNoteMutation.mutate(noteToDelete._id)}
+                leftIcon={<span className="material-symbols-outlined text-[16px]">delete</span>}
+              >
+                Delete Note
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {/* Delete Task Confirmation Modal */}
+      {taskToDelete && (
+        <Modal
+          isOpen={Boolean(taskToDelete)}
+          onClose={() => setTaskToDelete(null)}
+          title="Delete Follow-up Task"
+          description={`Are you sure you want to delete "${taskToDelete.title}"? This task will be removed from this patient and the clinic tasks list.`}
+          size="sm"
+        >
+          <div className="flex items-center justify-end gap-3 pt-4">
+            <Button variant="ghost" onClick={() => setTaskToDelete(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              isLoading={deleteTaskMutation.isPending}
+              onClick={() => deleteTaskMutation.mutate(taskToDelete._id)}
+              leftIcon={<span className="material-symbols-outlined text-[16px]">delete</span>}
+            >
+              Delete Task
             </Button>
           </div>
         </Modal>

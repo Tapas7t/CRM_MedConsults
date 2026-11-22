@@ -1482,12 +1482,12 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
 
 ---
 
-### 67. Delete Draft Note (`DELETE /notes/:id`)
-- **Description**: Soft deletes draft note. Permitted only for author on unfinalised drafts.
-- **Auth**: `Authorization: Bearer <accessToken>` (Author only)
+### 67. Delete Note (`DELETE /notes/:id`)
+- **Description**: Soft deletes note. For internal administrative notes (`visibility: internal`), staff, admin, and the author may delete. For clinical and shared consultation notes (`visibility: clinical` or `shared`), strictly permitted only for the author doctor on unfinalised drafts.
+- **Auth**: `Authorization: Bearer <accessToken>` (Author, Staff, Admin)
 - **Responses**:
   - `200 OK`: Deletion confirmation.
-  - `400 Bad Request` (`INVALID_REQUEST`): Finalised note cannot be deleted.
+  - `400 Bad Request` (`INVALID_REQUEST`): Finalised clinical note cannot be deleted.
 
 ---
 

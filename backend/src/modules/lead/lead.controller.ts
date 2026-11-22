@@ -134,6 +134,18 @@ export class LeadController {
     }
   }
 
+  async reorderStages(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await leadService.reorderStages(req.body, req.user!);
+      res.status(200).json({
+        success: true,
+        data: { stages: result },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
   async deleteStage(req: Request, res: Response, next: NextFunction) {
     try {
       const result = await leadService.deleteStage(req.params.id as string, req.user!);

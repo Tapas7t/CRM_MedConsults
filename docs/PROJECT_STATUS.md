@@ -335,6 +335,39 @@ All commands must be executed from the repository root:
     - Wired `StaffLeadsPage.tsx` to read `?leadId=...` and automatically open the Lead Details drawer when arriving from a notification link.
   - **Verification**: Verified 100% test pass rate across 244 backend tests (31 test files) and 108 frontend tests (20 test files, including new tests in `staffPortal.test.tsx`), 0 TypeScript errors, and 0 npm audit vulnerabilities.
 
+- 2026-11-23: Drag-and-Drop Pipeline Stage Reordering, Universal Stage Deletion & General Task Creation
+  Completed pipeline and task enhancements:
+  - **Drag-and-Drop Stage Reordering (`PUT /leads/stages/reorder`)**:
+    - Enabled HTML5 drag-and-drop on all stage pills in the top filter track of `/staff/leads`. Staff can drag any pill left or right to reorder the sequence.
+    - Added backend route `PUT /api/v1/leads/stages/reorder` and controller to persist new ordering indexes.
+    - Synchronized Kanban board columns and card Move menus to follow the updated custom order instantly.
+  - **Universal Stage Deletion with Dynamic Intake**:
+    - Removed system stage deletion restrictions; all stages can now be deleted provided they contain 0 active leads and at least one stage remains in the pipeline.
+    - Implemented dynamic intake routing in `lead.service.ts` so new inquiries from the public website or staff intake land on whichever active stage is currently first in the pipeline order.
+  - **General Task Creation Fix**:
+    - Resolved the "Validation failed" error when creating general follow-up reminders in `/staff/tasks`.
+    - Made `assignedTo` optional in `createTaskSchema` (defaulting to the authenticated caller if not provided), and made `patientId` / `leadId` optional for administrative checklist items while preserving patient-scoping checks for doctors.
+  - **Verification**: Verified 100% test pass rate across 245 backend tests (31 test files) and 110 frontend tests (20 test files), 0 TypeScript errors, and 0 npm audit vulnerabilities.
+
+- 2026-11-23: Appointments Date Range & Direct Calendar Picker, Universal Task Deletion, Internal Notes Deletion & Global Back Navigation
+  Completed desk operational workflow enhancements:
+  - **Appointments Schedule Navigation & Date Range Filtering (`/staff/appointments`)**:
+    - Removed chevron arrow steppers (`<` and `>`) beside the `Today | Tomorrow | This week` tab track.
+    - Implemented whole-box clickability for the date picker using programmatic `.showPicker()`, ensuring clicking anywhere on the date badge immediately opens the calendar picker.
+    - Added interactive toggle between **Specific Date** and **Date Range** modes. In Date Range mode, staff can specify `From` and `To` dates, triggering backend `from` and `to` ISO queries with full timezone fidelity.
+  - **Universal Task Deletion Across All Tabs (`/staff/tasks`)**:
+    - Added a Delete action with confirmation modal to tasks across all tabs (`Today`, `Upcoming`, `Overdue`, `Completed`).
+    - Added "Delete Task" action inside the Edit Task modal.
+    - Soft-deletes tasks via `DELETE /api/v1/tasks/:id` and invalidates task counters and lists.
+  - **Patient Directory (Patient 360) Internal Notes & Tasks Deletion (`/staff/patients/:id`)**:
+    - Updated backend `note.service.ts` to allow staff and admin to soft-delete internal administrative notes (`visibility: 'internal'`), while strictly preserving the clinical integrity protection that prevents deleting finalized doctor consultation notes.
+    - Added Delete button and confirmation modal for internal notes under Patient 360 > Internal Notes tab.
+    - Added Delete button and confirmation modal for linked tasks under Patient 360 > Tasks tab.
+    - Enhanced breadcrumb navigation with an explicit "Back to Patients" button.
+  - **Global Top-Left Back Navigation (`PortalLayout.tsx`)**:
+    - Added a persistent Back button (`arrow_back`) in the sticky top header bar beside the page title across all portal views, enabling one-click navigation back to the previous screen.
+  - **Verification**: Verified 100% test pass rate across 246 backend tests (31 test files) and 110 frontend tests (20 test files), 0 TypeScript errors across backend and frontend, and 0 npm audit vulnerabilities.
+
 ## 4. Open Items, Decisions & Backlog
 
 - Optional Features Backlog: Detailed breakdown of deferred nice-to-have features and explicit out-of-scope boundaries are tracked in [docs/OPTIONAL_FEATURES.md](OPTIONAL_FEATURES.md).

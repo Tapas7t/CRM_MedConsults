@@ -974,6 +974,19 @@ export function PortalLayout() {
               <span className="material-symbols-outlined text-[22px] text-[#3FA396]">menu</span>
             </button>
 
+            {/* Back to previous screen button */}
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              title="Go back to previous screen"
+              aria-label="Go back to previous screen"
+              className="p-1.5 rounded-xl text-[#4A6062] hover:text-[#0D3B3E] hover:bg-teal-50 transition-colors cursor-pointer flex items-center justify-center border border-teal-100/80 bg-white/80 shadow-2xs hover:shadow-xs active:scale-95"
+            >
+              <span className="material-symbols-outlined text-[18px] text-[#3FA396]" aria-hidden="true">
+                arrow_back
+              </span>
+            </button>
+
             {/* Page Title / Location Indicator */}
             <div className="flex items-center gap-2">
               <h1 className="font-headline text-base sm:text-lg font-bold text-[#0F292B] tracking-tight">

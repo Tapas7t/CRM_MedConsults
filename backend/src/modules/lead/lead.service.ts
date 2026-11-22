@@ -18,6 +18,7 @@ import type {
   PublicEnquiryInput,
   CreateLeadStageInput,
   UpdateLeadStageInput,
+  ReorderLeadStagesInput,
 } from './lead.schemas.js';
 
 export class LeadService {
@@ -98,7 +99,29 @@ export class LeadService {
   }
 
   /**
-   * Delete a custom lead stage (system stages and stages with active leads are protected).
+   * Reorder lead stages by updating their `order` index.
+   */
+  async reorderStages(input: ReorderLeadStagesInput, actor: IUserDocument) {
+    await this.getStages(); // Ensure stages exist
+    const updates = input.stageKeys.map((key, index) =>
+      LeadStageModel.updateOne({ key, isDeleted: false }, { $set: { order: index } })
+    );
+    await Promise.all(updates);
+
+    await Activity.create({
+      entityType: 'Lead',
+      entityId: actor._id.toString(),
+      type: 'LEAD_STAGES_REORDERED',
+      actorId: actor._id,
+      meta: { stageKeys: input.stageKeys },
+      at: new Date(),
+    });
+
+    return LeadStageModel.find({ isDeleted: false }).sort({ order: 1 });
+  }
+
+  /**
+   * Delete a lead stage (stages with active leads or the last remaining stage are protected).
    */
   async deleteStage(id: string, actor: IUserDocument) {
     const filter = Types.ObjectId.isValid(id) ? { _id: id, isDeleted: false } : { key: id, isDeleted: false };
@@ -107,8 +130,13 @@ export class LeadService {
       throw new AppError(404, 'NOT_FOUND', 'Lead stage not found.');
     }
 
-    if (stage.isSystem) {
-      throw new AppError(400, 'INVALID_REQUEST', 'Default system stages cannot be deleted.');
+    const totalRemaining = await LeadStageModel.countDocuments({ isDeleted: false });
+    if (totalRemaining <= 1) {
+      throw new AppError(
+        400,
+        'INVALID_REQUEST',
+        'Cannot delete the only remaining pipeline stage. At least one stage must exist.'
+      );
     }
 
     const activeLeadCount = await Lead.countDocuments({ stage: stage.key, isDeleted: false });
@@ -213,13 +241,16 @@ export class LeadService {
   async createLead(input: CreateLeadInput, actor: IUserDocument) {
     const normalizedPhone = normalizePhone(input.phone);
 
+    const firstStage = await LeadStageModel.findOne({ isDeleted: false }).sort({ order: 1 });
+    const defaultStage = firstStage ? firstStage.key : 'new';
+
     const lead = await Lead.create({
       name: input.name,
       phone: normalizedPhone,
       email: input.email,
       interest: input.interest,
       source: input.source,
-      stage: 'new',
+      stage: defaultStage,
       ownerId: input.ownerId ? new Types.ObjectId(input.ownerId) : undefined,
       isDeleted: false,
     });
@@ -494,13 +525,16 @@ export class LeadService {
       ? `${input.preferredSpecialty}: ${input.concern}`
       : input.concern;
 
+    const firstStage = await LeadStageModel.findOne({ isDeleted: false }).sort({ order: 1 });
+    const defaultStage = firstStage ? firstStage.key : 'new';
+
     const lead = await Lead.create({
       name: input.name,
       phone: normalizedPhone,
       email: input.email,
       interest,
       source: 'website',
-      stage: 'new',
+      stage: defaultStage,
       isDeleted: false,
     });
 

@@ -369,7 +369,9 @@ export class NoteService {
   }
 
   /**
-   * Deletes a note (soft delete). Only allowed for the author's own drafts.
+   * Deletes a note (soft delete).
+   * For internal administrative notes: staff, admin, or author can delete.
+   * For clinical/shared notes: strictly restricted to the author's own drafts.
    */
   async deleteNote(id: string, actor: IUserDocument, ip?: string) {
     const note = await Note.findOne({ _id: id, isDeleted: false });
@@ -377,12 +379,23 @@ export class NoteService {
       throw new AppError(404, 'NOT_FOUND', 'Note not found.');
     }
 
-    if (note.authorId.toString() !== actor._id.toString()) {
-      throw new AppError(404, 'NOT_FOUND', 'Note not found.');
-    }
+    if (note.visibility === 'internal') {
+      if (actor.role === 'patient') {
+        throw new AppError(404, 'NOT_FOUND', 'Note not found.');
+      }
+      const isAuthor = note.authorId.toString() === actor._id.toString();
+      const isStaffOrAdmin = actor.role === 'staff' || actor.role === 'admin';
+      if (!isAuthor && !isStaffOrAdmin) {
+        throw new AppError(404, 'NOT_FOUND', 'Note not found.');
+      }
+    } else {
+      if (note.authorId.toString() !== actor._id.toString()) {
+        throw new AppError(404, 'NOT_FOUND', 'Note not found.');
+      }
 
-    if (!note.isDraft) {
-      throw new AppError(400, 'INVALID_REQUEST', 'Finalised notes cannot be deleted.');
+      if (!note.isDraft) {
+        throw new AppError(400, 'INVALID_REQUEST', 'Finalised notes cannot be deleted.');
+      }
     }
 
     note.isDeleted = true;
@@ -401,7 +414,7 @@ export class NoteService {
       });
     }
 
-    return { message: 'Draft note deleted successfully.' };
+    return { message: note.visibility === 'internal' ? 'Internal note deleted successfully.' : 'Draft note deleted successfully.' };
   }
 }
 

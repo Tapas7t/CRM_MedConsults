@@ -53,6 +53,12 @@ export const updateLeadStageSchema = z.object({
 export type CreateLeadStageInput = z.infer<typeof createLeadStageSchema>;
 export type UpdateLeadStageInput = z.infer<typeof updateLeadStageSchema>;
 
+export const reorderLeadStagesSchema = z.object({
+  stageKeys: z.array(z.string().trim().min(1, 'Stage key cannot be empty')).min(1, 'At least one stage key is required'),
+});
+
+export type ReorderLeadStagesInput = z.infer<typeof reorderLeadStagesSchema>;
+
 export const stageIdParamSchema = z.object({
   id: z.string().trim().min(1, 'Stage identifier is required'),
 });

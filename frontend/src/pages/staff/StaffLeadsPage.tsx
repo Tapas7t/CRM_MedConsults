@@ -88,10 +88,78 @@ export function StaffLeadsPage() {
     return STAGES;
   }, [dynamicStages]);
 
-  // Selected stage filter: 'all' or one of stagesList
+  const [orderedStages, setOrderedStages] = useState(stagesList);
+
+  useEffect(() => {
+    if (stagesList && stagesList.length > 0) {
+      setOrderedStages(stagesList);
+    }
+  }, [stagesList]);
+
+  // Reorder Stages Mutation
+  const reorderStagesMutation = useMutation({
+    mutationFn: async (stageKeys: string[]) => {
+      const res = await api.put<ApiSuccessResponse<{ stages: any[] }>>('/leads/stages/reorder', {
+        stageKeys,
+      });
+      return res.data.data.stages;
+    },
+    onSuccess: () => {
+      toast.success('Pipeline Updated', 'Stage sequence saved.');
+      queryClient.invalidateQueries({ queryKey: ['leads-stages'] });
+      queryClient.invalidateQueries({ queryKey: ['leads-board'] });
+    },
+    onError: (err: any) => {
+      const apiErr = getApiError(err);
+      toast.error('Reorder Failed', apiErr.message || 'Could not save stage sequence.');
+      queryClient.invalidateQueries({ queryKey: ['leads-stages'] });
+    },
+  });
+
+  const [draggingStageKey, setDraggingStageKey] = useState<string | null>(null);
+  const [dragOverStageKey, setDragOverStageKey] = useState<string | null>(null);
+
+  const handleStageDragStart = (e: React.DragEvent, stageKey: string) => {
+    e.dataTransfer.setData('text/plain', `stage:${stageKey}`);
+    e.dataTransfer.effectAllowed = 'move';
+    setDraggingStageKey(stageKey);
+  };
+
+  const handleStageDragOver = (e: React.DragEvent, targetKey: string) => {
+    e.preventDefault();
+    if (draggingStageKey && draggingStageKey !== targetKey) {
+      setDragOverStageKey(targetKey);
+    }
+  };
+
+  const handleStageDrop = (e: React.DragEvent, targetKey: string) => {
+    e.preventDefault();
+    const data = e.dataTransfer.getData('text/plain');
+    if (!data.startsWith('stage:') || !draggingStageKey || draggingStageKey === targetKey) {
+      setDraggingStageKey(null);
+      setDragOverStageKey(null);
+      return;
+    }
+
+    const currentList = [...orderedStages];
+    const sourceIdx = currentList.findIndex((s) => s.id === draggingStageKey);
+    const targetIdx = currentList.findIndex((s) => s.id === targetKey);
+
+    if (sourceIdx !== -1 && targetIdx !== -1) {
+      const [moved] = currentList.splice(sourceIdx, 1);
+      currentList.splice(targetIdx, 0, moved);
+      setOrderedStages(currentList);
+      reorderStagesMutation.mutate(currentList.map((s) => s.id));
+    }
+
+    setDraggingStageKey(null);
+    setDragOverStageKey(null);
+  };
+
+  // Selected stage filter: 'all' or one of orderedStages
   const urlStage = searchParams.get('stage');
   const selectedStage: string =
-    urlStage && (urlStage === 'all' || stagesList.some((s) => s.id === urlStage)) ? urlStage : 'all';
+    urlStage && (urlStage === 'all' || orderedStages.some((s) => s.id === urlStage)) ? urlStage : 'all';
 
   const [newLeadModalOpen, setNewLeadModalOpen] = useState(false);
   const [createStageOpen, setCreateStageOpen] = useState(false);
@@ -636,7 +704,7 @@ export function StaffLeadsPage() {
                 <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#4A6062] border-b border-teal-50">
                   Move to stage
                 </div>
-                {stagesList.filter((s) => s.id !== lead.stage).map((s) => (
+                {orderedStages.filter((s) => s.id !== lead.stage).map((s) => (
                   <button
                     key={s.id}
                     role="menuitem"
@@ -743,26 +811,43 @@ export function StaffLeadsPage() {
           </span>
         </button>
 
-        {stagesList.map((s) => {
+        {orderedStages.map((s) => {
           const count =
             boardData?.[s.id]?.count ??
             boardData?.[s.id]?.total ??
             boardData?.[s.id]?.leads?.length ??
             0;
           const isSelected = selectedStage === s.id;
+          const isDragging = draggingStageKey === s.id;
+          const isDragOver = dragOverStageKey === s.id;
+
           return (
             <button
               key={s.id}
               type="button"
               data-testid={`stage-tag-${s.id}`}
+              draggable
+              onDragStart={(e) => handleStageDragStart(e, s.id)}
+              onDragOver={(e) => handleStageDragOver(e, s.id)}
+              onDrop={(e) => handleStageDrop(e, s.id)}
+              onDragEnd={() => {
+                setDraggingStageKey(null);
+                setDragOverStageKey(null);
+              }}
               onClick={() => handleSelectStage(s.id)}
               aria-pressed={isSelected}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-2 shrink-0 cursor-grab active:cursor-grabbing select-none ${
                 isSelected
                   ? 'bg-[#0D3B3E] text-white font-bold shadow-xs'
                   : 'text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white'
+              } ${
+                isDragging ? 'opacity-40 scale-95 border border-dashed border-[#0D3B3E]' : ''
+              } ${
+                isDragOver ? 'ring-2 ring-[#3FA396] scale-105 shadow-sm' : ''
               }`}
+              title={`Drag to reorder "${s.title}" or click to filter`}
             >
+              <span className="material-symbols-outlined text-[13px] opacity-40 -mr-1">drag_indicator</span>
               <span
                 className="w-2 h-2 rounded-full shrink-0"
                 style={{ backgroundColor: s.dotColor }}
@@ -777,7 +862,7 @@ export function StaffLeadsPage() {
               >
                 {count}
               </span>
-              {!s.isSystem && (
+              {orderedStages.length > 1 && (
                 <span
                   role="button"
                   tabIndex={0}
@@ -934,13 +1019,13 @@ export function StaffLeadsPage() {
                   <span>Scroll horizontally to view all stages</span>
                 </span>
                 <span className="font-semibold text-[#0D3B3E] font-mono text-[11px] px-2 py-0.5 rounded-full bg-white border border-teal-100">
-                  {stagesList.length} Columns
+                  {orderedStages.length} Columns
                 </span>
               </div>
 
               {isBoardLoading ? (
                 <div className="flex gap-4 overflow-x-auto pb-4 items-start">
-                  {stagesList.map((s) => (
+                  {orderedStages.map((s) => (
                     <div
                       key={s.id}
                       className="w-[280px] shrink-0 flex flex-col gap-3 p-3 rounded-2xl bg-teal-50/30 border border-teal-100/50 min-h-[360px]"
@@ -962,7 +1047,7 @@ export function StaffLeadsPage() {
               ) : (
                 <div className="w-full overflow-x-auto snap-x snap-mandatory scroll-smooth pb-6 rounded-2xl">
                   <div className="flex gap-4 items-start min-h-[620px] min-w-max pb-2">
-                    {stagesList.map((col) => {
+                    {orderedStages.map((col) => {
                       const stageData = boardData?.[col.id] || { total: 0, count: 0, leads: [], cards: [] };
                       const rawList = stageData.leads || stageData.cards || [];
                       const leadsList = rawList.filter((lead: Lead) => {
@@ -1625,7 +1710,7 @@ export function StaffLeadsPage() {
         >
           <div className="flex flex-col gap-4">
             <p className="text-sm text-[#0F292B] leading-relaxed">
-              Are you sure you want to delete the custom stage <strong>"{stageToDelete.title}"</strong>?
+              Are you sure you want to delete the stage <strong>"{stageToDelete.title}"</strong>?
             </p>
 
             {stageToDelete.count > 0 ? (
@@ -1636,6 +1721,16 @@ export function StaffLeadsPage() {
                   <p className="mt-0.5">
                     This stage currently contains <strong>{stageToDelete.count} active lead(s)</strong>.
                     Please move or reassign these leads to another stage before deleting this stage.
+                  </p>
+                </div>
+              </div>
+            ) : orderedStages.length <= 1 ? (
+              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5">
+                <span className="material-symbols-outlined text-amber-600 text-lg shrink-0">warning</span>
+                <div>
+                  <p className="font-bold">Last remaining stage</p>
+                  <p className="mt-0.5">
+                    You cannot delete the only remaining stage in your pipeline.
                   </p>
                 </div>
               </div>
@@ -1666,7 +1761,7 @@ export function StaffLeadsPage() {
               <Button
                 variant="danger"
                 size="sm"
-                disabled={stageToDelete.count > 0 || deleteStageMutation.isPending}
+                disabled={stageToDelete.count > 0 || orderedStages.length <= 1 || deleteStageMutation.isPending}
                 isLoading={deleteStageMutation.isPending}
                 onClick={() => deleteStageMutation.mutate(stageToDelete.id)}
                 data-testid="confirm-delete-stage-button"
