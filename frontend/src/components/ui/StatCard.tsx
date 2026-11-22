@@ -1,8 +1,9 @@
+import type { ReactNode } from 'react';
 import { Card } from './Card';
 
 export interface StatCardProps {
   title: string;
-  value: string | number;
+  value: ReactNode;
   change?: {
     value: number;
     trend: 'up' | 'down' | 'neutral';

@@ -233,6 +233,14 @@ All commands must be executed from the repository root:
   - **Spacing Tokens**: Content padding standardized to 24px (`p-6`, 32px on `>= 1280px` via `xl:p-8`), 24px section gap (`gap-6`), and 20px card padding on an 8px modular scale.
   - **Verification**: Verified 100% test pass rate across 95 frontend tests (including new 8-test suite in `PortalLayout.test.tsx`) and 241 backend tests, 0 typecheck errors, 0 npm audit vulnerabilities, clean Vite build, and captured 8 responsive screenshots across 1440px, 1024px, 768px, and 390px in `docs/screenshots/`.
 
+- 2026-11-22: Focused Staff Overview & Data Alignment
+  Refocused the staff Overview page (`/staff`) to highlight critical front-desk workflows and resolved data discrepancies:
+  - **Main Area Composition**: Streamlined the layout to 4 primary stat cards in one row (Appointments Today, Walk-ins Waiting, Tasks Due Today, New Inquiries), Today's Appointments table (primary 8-column card), and My Tasks Today (compact 4-column card).
+  - **Information Architecture Decoupling**: Completely removed the redundant "Clinicians on duty" card and "Recent inquiries" strip from the page body; doctor availability now lives in the sidebar "Clinic now" popover and new inquiries are badged in the navigation items.
+  - **Data Consistency Across Boundaries**: Guaranteed "Appointments today" precisely matches the schedule table count (`todayAppointments.length`), aligned queries using Asia/Kolkata day boundaries (`startUtc` to `endUtc`), and ensured the doctors online counter reflects online clinicians on duty.
+  - **Wording Standard & Flashing Prevention**: Replaced all occurrences of "Live" wording with `"Today's appointments, walk-ins and front-desk tasks"`. Added loading skeleton placeholders to prevent empty-state flashing prior to data arrival.
+  - **Verification**: Verified 100% test pass rate across 96 frontend tests and 242 backend tests, 0 typecheck errors, clean build, and captured responsive screenshots across 1440px, 1024px, 768px, and 390px.
+
 ## 4. Open Items, Decisions & Backlog
 
 - Optional Features Backlog: Detailed breakdown of deferred nice-to-have features and explicit out-of-scope boundaries are tracked in [docs/OPTIONAL_FEATURES.md](OPTIONAL_FEATURES.md).

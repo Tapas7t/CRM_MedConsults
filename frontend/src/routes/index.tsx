@@ -169,6 +169,7 @@ export function AppRoutes() {
 
         {/* Public Authentication Layout */}
         <Route element={<AuthLayout />}>
+          <Route path="/login" element={<Navigate to="/sign-in" replace />} />
           <Route path="/sign-in" element={<SignInPage />} />
           <Route path="/team/sign-in" element={<TeamSignInPage />} />
           <Route path="/join-as-doctor" element={<JoinAsDoctorPage />} />

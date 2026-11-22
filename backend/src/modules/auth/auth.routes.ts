@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
+import { env } from '../../config/env.js';
 import { authController } from './auth.controller.js';
 import { validate } from '../../middleware/validate.js';
 import { AppError } from '../../middleware/errorHandler.js';
@@ -24,7 +25,7 @@ const authLimiter = rateLimit({
       ? parseInt(process.env.RATE_LIMIT_MAX_AUTH, 10)
       : process.env.NODE_ENV === 'test'
       ? 1000
-      : process.env.NODE_ENV === 'development'
+      : process.env.NODE_ENV === 'development' || env.NODE_ENV === 'development'
       ? 100
       : 10,
   skipSuccessfulRequests: true,

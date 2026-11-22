@@ -189,22 +189,16 @@ describe('Staff (Reception) Portal Integration Suite', () => {
   });
 
   // 1. OVERVIEW
-  it('renders StaffOverviewPage with 4 stat cards, appointments table, online doctors, and tasks', async () => {
+  it('renders StaffOverviewPage with 4 focused stat cards, appointments table, and compact tasks without removed blocks', async () => {
     vi.mocked(api.get).mockImplementation(async (url: string) => {
-      if (url.includes('/appointments/summary')) {
-        return { data: { success: true, data: { counts: { booked: 1, checked_in: 0, total: 1 } } } } as any;
-      }
       if (url.includes('/appointments?date=')) {
         return { data: { success: true, data: { appointments: [mockAppointment] } } } as any;
       }
       if (url.includes('/tasks?tab=today')) {
         return { data: { success: true, data: { tasks: [mockTask] } } } as any;
       }
-      if (url.includes('/doctors')) {
-        return { data: { success: true, data: { doctors: mockDoctors } } } as any;
-      }
-      if (url.includes('/leads?limit=')) {
-        return { data: { success: true, data: { leads: [mockLead] } } } as any;
+      if (url.includes('/leads?stage=new')) {
+        return { data: { success: true, data: { pagination: { total: 4 }, leads: [] } } } as any;
       }
       return { data: { success: true, data: {} } } as any;
     });
@@ -212,11 +206,49 @@ describe('Staff (Reception) Portal Integration Suite', () => {
     renderWithClient(<StaffOverviewPage />);
 
     expect(await screen.findByText('Reception Desk Overview')).toBeInTheDocument();
-    expect(await screen.findByText('Ananya Deshmukh')).toBeInTheDocument();
+    expect(screen.getByText("Today's appointments, walk-ins and front-desk tasks")).toBeInTheDocument();
+
+    // Stat cards
     expect(screen.getByText('Appointments Today')).toBeInTheDocument();
     expect(screen.getByText('Walk-ins Waiting')).toBeInTheDocument();
-    expect(screen.getByText('Clinicians on Duty')).toBeInTheDocument();
+    expect(screen.getByText('Tasks Due Today')).toBeInTheDocument();
+    expect(screen.getByText('New Inquiries')).toBeInTheDocument();
+
+    // Primary & secondary blocks
+    expect(await screen.findByText('Today\'s Appointments')).toBeInTheDocument();
+    expect(screen.getByText('My Tasks Today')).toBeInTheDocument();
+    expect(await screen.findByText('Ananya Deshmukh')).toBeInTheDocument();
     expect(screen.getByText('Check In')).toBeInTheDocument();
+
+    // Verify removed blocks are NOT on the page
+    expect(screen.queryByText('Clinicians on Duty')).not.toBeInTheDocument();
+    expect(screen.queryByText('Recent Inquiries')).not.toBeInTheDocument();
+    expect(screen.queryByText(/live/i)).not.toBeInTheDocument();
+  });
+
+  it('shows loading skeletons before data settles and avoids flashing empty state', async () => {
+    let resolveAppts: (val: any) => void;
+    const pendingPromise = new Promise((resolve) => {
+      resolveAppts = resolve;
+    });
+
+    vi.mocked(api.get).mockImplementation(async (url: string) => {
+      if (url.includes('/appointments?date=')) {
+        return pendingPromise as any;
+      }
+      return { data: { success: true, data: {} } } as any;
+    });
+
+    renderWithClient(<StaffOverviewPage />);
+
+    // Should not flash empty state during loading
+    expect(screen.queryByText('No appointments scheduled for today')).not.toBeInTheDocument();
+
+    // Resolve query
+    resolveAppts!({ data: { success: true, data: { appointments: [] } } });
+
+    // Now empty state can be displayed
+    expect(await screen.findByText('No appointments scheduled for today')).toBeInTheDocument();
   });
 
   // 2. CHECK-IN FROM OVERVIEW

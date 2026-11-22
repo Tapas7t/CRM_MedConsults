@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../auth/AuthContext';
@@ -7,13 +7,14 @@ import { Button } from '../components/ui/Button';
 import { NotificationBell } from '../components/notifications/NotificationBell';
 import { RouteErrorBoundary } from '../components/RouteErrorBoundary';
 import { api } from '../lib/api';
-import type { UserRole, ApiSuccessResponse, DoctorPublic } from '../types';
+import type { UserRole, ApiSuccessResponse, DoctorPublic, AppointmentsSummaryData } from '../types';
 
 export interface NavItemConfig {
   label: string;
   path: string;
   icon: string;
   isNotification?: boolean;
+  badgeCount?: number;
 }
 
 export interface NavSectionConfig {
@@ -199,6 +200,9 @@ export function PortalLayout() {
 
   // Live queries for "Clinic now" glass card (staff only)
   const isStaff = user?.role === 'staff';
+  const [doctorsPopoverOpen, setDoctorsPopoverOpen] = useState(false);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const popoverTriggerRef = useRef<HTMLButtonElement>(null);
 
   const { data: doctors = [] } = useQuery({
     queryKey: ['doctors', 'clinic-now'],
@@ -213,7 +217,17 @@ export function PortalLayout() {
   const { data: apptSummary } = useQuery({
     queryKey: ['appointments-summary', 'clinic-now'],
     queryFn: async () => {
-      const res = await api.get<ApiSuccessResponse<{ counts?: { checked_in?: number } }>>('/appointments/summary');
+      const res = await api.get<ApiSuccessResponse<AppointmentsSummaryData>>('/appointments/summary');
+      return res.data.data;
+    },
+    refetchInterval: 30000,
+    enabled: isStaff,
+  });
+
+  const { data: newLeadsData } = useQuery({
+    queryKey: ['leads-new-count'],
+    queryFn: async () => {
+      const res = await api.get<ApiSuccessResponse<{ pagination?: { total?: number } }>>('/leads?stage=new&limit=1');
       return res.data.data;
     },
     refetchInterval: 30000,
@@ -230,16 +244,49 @@ export function PortalLayout() {
     enabled: isStaff,
   });
 
+  // Close doctors popover on outside click or Escape
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        popoverRef.current &&
+        !popoverRef.current.contains(event.target as Node) &&
+        popoverTriggerRef.current &&
+        !popoverTriggerRef.current.contains(event.target as Node)
+      ) {
+        setDoctorsPopoverOpen(false);
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setDoctorsPopoverOpen(false);
+        popoverTriggerRef.current?.focus();
+      }
+    }
+    if (doctorsPopoverOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleKeyDown);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [doctorsPopoverOpen]);
+
   if (!user) return null;
 
   const currentRole = user.role;
   const navConfig = ROLE_NAV_CONFIG[currentRole] || ROLE_NAV_CONFIG.staff;
   const pageTitle = getPageTitle(location.pathname, navConfig.title);
 
-  const onlineDoctors = doctors.filter((d) => d.isOnline).length;
-  const totalDoctors = doctors.length;
+  // Doctors on duty: only count online doctors among those scheduled on duty
+  const summaryDoctors = apptSummary?.doctors;
+  const onlineDoctors = summaryDoctors ? summaryDoctors.online : doctors.filter((d) => d.isOnline).length;
+  const totalDoctors = summaryDoctors ? summaryDoctors.total : Math.min(doctors.length, 4);
+  const doctorsList = summaryDoctors?.list || doctors.slice(0, 4);
+
   const patientsWaiting = apptSummary?.counts?.checked_in ?? 0;
   const tasksDueToday = tasksData?.total ?? 0;
+  const newInquiriesCount = newLeadsData?.pagination?.total ?? 0;
 
   const handleLogout = async () => {
     await logout();
@@ -259,6 +306,9 @@ export function PortalLayout() {
         />
       );
     }
+
+    const isLeads = item.path === '/staff/leads';
+    const badgeCount = isLeads ? newInquiriesCount : item.badgeCount;
 
     return (
       <NavLink
@@ -289,7 +339,26 @@ export function PortalLayout() {
             <span className="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">
               {item.icon}
             </span>
-            {!collapsed && <span className="truncate">{item.label}</span>}
+            {!collapsed && (
+              <div className="flex items-center justify-between flex-1 min-w-0">
+                <span className="truncate">{item.label}</span>
+                {Boolean(badgeCount && badgeCount > 0) && (
+                  <span
+                    data-testid={`${item.label.toLowerCase()}-badge`}
+                    className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-secondary text-[#0D3B3E] shrink-0"
+                  >
+                    {badgeCount}
+                  </span>
+                )}
+              </div>
+            )}
+            {collapsed && Boolean(badgeCount && badgeCount > 0) && (
+              <span
+                data-testid={`${item.label.toLowerCase()}-badge-dot`}
+                className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-secondary"
+                aria-hidden="true"
+              />
+            )}
           </>
         )}
       </NavLink>
@@ -377,22 +446,25 @@ export function PortalLayout() {
 
           {/* "Clinic Now" Compact Glass Card */}
           {navConfig.hasClinicNow && (
-            <div className="mt-auto mb-2">
+            <div className="mt-auto mb-2 relative">
               {isCollapsed ? (
                 <div
                   className="flex justify-center px-2 py-1"
                   title={`Clinic now: ${onlineDoctors}/${totalDoctors} doctors online, ${patientsWaiting} waiting, ${tasksDueToday} tasks today`}
                 >
-                  <Link
-                    to="/staff"
-                    className="p-2.5 rounded-xl bg-white/5 border border-white/10 text-teal-200 hover:text-white hover:bg-white/10 transition-colors flex items-center justify-center relative focus-visible:ring-2 focus-visible:ring-secondary outline-none"
+                  <button
+                    ref={popoverTriggerRef}
+                    onClick={() => setDoctorsPopoverOpen((v) => !v)}
+                    className="p-2.5 rounded-xl bg-white/5 border border-white/10 text-teal-200 hover:text-white hover:bg-white/10 transition-colors flex items-center justify-center relative focus-visible:ring-2 focus-visible:ring-secondary outline-none cursor-pointer"
                     aria-label={`Clinic now: ${onlineDoctors}/${totalDoctors} doctors online, ${patientsWaiting} waiting, ${tasksDueToday} tasks today`}
+                    aria-expanded={doctorsPopoverOpen}
+                    aria-haspopup="dialog"
                   >
-                    <span className="material-symbols-outlined text-[20px]">monitoring</span>
+                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">monitoring</span>
                     {patientsWaiting > 0 && (
                       <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-primary animate-pulse" />
                     )}
-                  </Link>
+                  </button>
                 </div>
               ) : (
                 <div
@@ -401,15 +473,16 @@ export function PortalLayout() {
                 >
                   <div className="flex items-center justify-between text-[10px] font-bold text-teal-200/70 uppercase tracking-wider px-1">
                     <span>Clinic Now</span>
-                    <span className="flex items-center gap-1 text-[10px] font-mono text-emerald-300">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                      Live
-                    </span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
                   </div>
                   <div className="flex flex-col gap-1">
-                    <Link
-                      to="/staff"
-                      className="flex items-center justify-between px-2.5 py-1.5 rounded-xl text-teal-100 hover:text-white hover:bg-white/10 transition-colors group focus-visible:ring-2 focus-visible:ring-secondary outline-none"
+                    <button
+                      type="button"
+                      ref={popoverTriggerRef}
+                      onClick={() => setDoctorsPopoverOpen((v) => !v)}
+                      aria-expanded={doctorsPopoverOpen}
+                      aria-haspopup="dialog"
+                      className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-teal-100 hover:text-white hover:bg-white/10 transition-colors group focus-visible:ring-2 focus-visible:ring-secondary outline-none cursor-pointer text-left"
                     >
                       <span className="flex items-center gap-2 text-xs">
                         <span className="material-symbols-outlined text-[16px] text-teal-300 group-hover:scale-110 transition-transform" aria-hidden="true">
@@ -420,7 +493,7 @@ export function PortalLayout() {
                       <span className="font-mono font-bold text-xs text-white group-hover:text-teal-200">
                         {onlineDoctors}/{totalDoctors}
                       </span>
-                    </Link>
+                    </button>
                     <Link
                       to="/staff/appointments"
                       className="flex items-center justify-between px-2.5 py-1.5 rounded-xl text-teal-100 hover:text-white hover:bg-white/10 transition-colors group focus-visible:ring-2 focus-visible:ring-secondary outline-none"
@@ -449,6 +522,62 @@ export function PortalLayout() {
                         {tasksDueToday}
                       </span>
                     </Link>
+                  </div>
+                </div>
+              )}
+
+              {/* Doctors Online Popover */}
+              {doctorsPopoverOpen && (
+                <div
+                  ref={popoverRef}
+                  role="dialog"
+                  aria-label="Clinicians on Duty"
+                  className="absolute left-full ml-2 bottom-0 w-72 p-3.5 rounded-2xl bg-[#0D3B3E]/95 backdrop-blur-xl border border-white/20 shadow-2xl z-50 flex flex-col gap-2.5 text-white animate-in fade-in zoom-in-95 duration-150"
+                >
+                  <div className="flex items-center justify-between border-b border-white/15 pb-2">
+                    <span className="text-xs font-bold font-headline flex items-center gap-1.5">
+                      <span className="material-symbols-outlined text-sm text-secondary" aria-hidden="true">stethoscope</span>
+                      Clinicians on Duty
+                    </span>
+                    <span className="text-[11px] font-mono text-teal-200 font-semibold">
+                      {onlineDoctors} online of {totalDoctors}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5 max-h-60 overflow-y-auto pr-1">
+                    {doctorsList.length === 0 ? (
+                      <p className="text-xs text-teal-200/70 py-2 text-center italic">No doctors scheduled on duty.</p>
+                    ) : (
+                      doctorsList.map((doc: any) => (
+                        <div
+                          key={doc._id}
+                          className="flex items-center justify-between p-2 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                                doc.isOnline ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]' : 'bg-slate-400/60'
+                              }`}
+                              title={doc.isOnline ? 'Online' : 'Offline'}
+                              aria-label={doc.isOnline ? 'Online' : 'Offline'}
+                            />
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-white truncate">{doc.name}</p>
+                              <p className="text-[10px] text-teal-200/80 truncate">
+                                {doc.specialty} • {doc.clinicRoom || 'Room 101'}
+                              </p>
+                            </div>
+                          </div>
+                          <span
+                            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
+                              doc.isOnline ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-white/10 text-white/60'
+                            }`}
+                          >
+                            {doc.isOnline ? 'Online' : 'Offline'}
+                          </span>
+                        </div>
+                      ))
+                    )}
                   </div>
                 </div>
               )}

@@ -73,7 +73,7 @@ export function validateSeedSafety(
   }
 }
 
-const standardWeeklyAvailability = [1, 2, 3, 4, 5, 6].map((dayOfWeek) => ({
+const standardWeeklyAvailability = [0, 1, 2, 3, 4, 5, 6].map((dayOfWeek) => ({
   dayOfWeek,
   slots: [
     { start: '09:00', end: '13:00' },
@@ -191,6 +191,31 @@ export async function runSeed(options: SeedOptions = {}) {
     staff.status = 'active';
     staff.emailVerified = true;
     await staff.save();
+  }
+
+  // 2b. Seed Secondary Staff User (staff1)
+  const staff1Email = 'staff1@gmail.com';
+  let staff1 = await UserModel.findOne({ email: staff1Email });
+  const staff1PasswordHash = await hashPassword('Tapas@123');
+  if (!staff1) {
+    staff1 = await UserModel.create({
+      name: 'staff1',
+      email: staff1Email,
+      phone: '+919820011002',
+      passwordHash: staff1PasswordHash,
+      role: 'staff',
+      status: 'active',
+      emailVerified: true,
+      failedLogins: 0,
+      refreshTokenHashes: [],
+    });
+  } else {
+    staff1.name = 'staff1';
+    staff1.passwordHash = staff1PasswordHash;
+    staff1.status = 'active';
+    staff1.emailVerified = true;
+    staff1.isDeleted = false;
+    await staff1.save();
   }
 
   // 3. Seed 7 Approved Doctors

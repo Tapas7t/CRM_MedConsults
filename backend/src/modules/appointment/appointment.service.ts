@@ -13,7 +13,7 @@ import { emailService } from '../../services/email.service.js';
 import { generateAppointmentCode } from '../../utils/appointmentCode.js';
 import { generatePatientCode } from '../../utils/patientCode.js';
 import { normalizePhone } from '../../utils/phone.js';
-import { getKolkataDateString } from '../../utils/date.js';
+import { getKolkataDateString, getKolkataDayBoundsUtc } from '../../utils/date.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import { ACTIVE_APPOINTMENT_STATUSES } from '../../types/index.js';
 import type {
@@ -267,7 +267,13 @@ export class AppointmentService {
     }
 
     if (query.status) filter.status = query.status;
-    if (query.date) filter.queueDate = query.date;
+    if (query.date) {
+      const { startUtc, endUtc } = getKolkataDayBoundsUtc(query.date);
+      filter.$or = [
+        { queueDate: query.date },
+        { start: { $gte: startUtc, $lte: endUtc } },
+      ];
+    }
 
     if (query.from || query.to) {
       filter.start = {};
@@ -1002,9 +1008,13 @@ export class AppointmentService {
    */
   async getSummary(dateStr: string | undefined, actor: IUserDocument) {
     const targetDate = dateStr || getKolkataDateString();
+    const { startUtc, endUtc } = getKolkataDayBoundsUtc(targetDate);
     const filter: Record<string, any> = {
-      queueDate: targetDate,
       isDeleted: false,
+      $or: [
+        { queueDate: targetDate },
+        { start: { $gte: startUtc, $lte: endUtc } },
+      ],
     };
 
     if (actor.role === 'doctor') {
@@ -1032,9 +1042,64 @@ export class AppointmentService {
       }
     });
 
+    // Compute online and on-duty doctors for the targetDate
+    const targetDateObj = new Date(`${targetDate}T12:00:00+05:30`);
+    const dayOfWeek = targetDateObj.getDay();
+
+    let onDutyDoctors = await Doctor.find({
+      approvalStatus: 'approved',
+      isDeleted: false,
+      weeklyAvailability: {
+        $elemMatch: {
+          dayOfWeek,
+          'slots.0': { $exists: true },
+        },
+      },
+      blockedDates: {
+        $not: {
+          $elemMatch: {
+            date: { $gte: startUtc, $lte: endUtc },
+          },
+        },
+      },
+    }).populate('userId', 'name');
+
+    // If no specific schedule is mapped for this date (e.g. unconfigured day), use top approved doctors
+    if (onDutyDoctors.length === 0) {
+      onDutyDoctors = await Doctor.find({
+        approvalStatus: 'approved',
+        isDeleted: false,
+      })
+        .limit(4)
+        .populate('userId', 'name');
+    }
+
+    const doctorsList = onDutyDoctors.map((doc) => {
+      const userObj = doc.userId as any;
+      const isOnline =
+        doc.isOnline ||
+        (doc.lastSeenAt
+          ? Date.now() - new Date(doc.lastSeenAt).getTime() < 2 * 60 * 1000
+          : false);
+      return {
+        _id: doc._id.toString(),
+        name: userObj?.name || 'Doctor',
+        specialty: doc.specialty,
+        clinicRoom: doc.clinicRoom,
+        isOnline: Boolean(isOnline),
+      };
+    });
+
+    const onlineDoctorsCount = doctorsList.filter((d) => d.isOnline).length;
+
     return {
       date: targetDate,
       counts,
+      doctors: {
+        online: onlineDoctorsCount,
+        total: doctorsList.length,
+        list: doctorsList,
+      },
     };
   }
 

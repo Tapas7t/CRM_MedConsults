@@ -759,6 +759,24 @@ describe('Appointments Module Integration Tests', () => {
       expect(res.body.data.counts.booked).toBe(1);
       expect(res.body.data.counts.total).toBe(1);
     });
+
+    it('returns doctors online and total count for on-duty clinicians in summary', async () => {
+      const { doctor, user: docUser } = await createDoctorFixture();
+      doctor.isOnline = true;
+      await doctor.save();
+      const docToken = signAccess({ userId: docUser._id.toString(), role: 'doctor' });
+      const todayStr = getKolkataDateString();
+
+      const res = await request(app)
+        .get(`/api/v1/appointments/summary?date=${todayStr}`)
+        .set('Authorization', `Bearer ${docToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.doctors).toBeDefined();
+      expect(res.body.data.doctors.total).toBeGreaterThanOrEqual(1);
+      expect(res.body.data.doctors.online).toBeGreaterThanOrEqual(1);
+      expect(Array.isArray(res.body.data.doctors.list)).toBe(true);
+    });
   });
 
   describe('By Code Reception Lookups & Check-in', () => {

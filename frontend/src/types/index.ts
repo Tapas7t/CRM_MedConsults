@@ -263,6 +263,17 @@ export interface AppointmentsSummaryData {
     no_show: number;
     total: number;
   };
+  doctors?: {
+    online: number;
+    total: number;
+    list: Array<{
+      _id: string;
+      name: string;
+      specialty: string;
+      clinicRoom?: string;
+      isOnline: boolean;
+    }>;
+  };
 }
 
 export interface NotificationItem {

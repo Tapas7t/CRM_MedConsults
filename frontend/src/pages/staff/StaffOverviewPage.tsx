@@ -6,31 +6,26 @@ import { useDocumentMeta } from '../../lib/seo';
 import {
   getTodayKolkataString,
   formatKolkataTime,
-  getRelativeTime,
 } from '../../lib/date';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { StatCard } from '../../components/ui/StatCard';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
-import { Avatar } from '../../components/ui/Avatar';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { WalkInModal } from './WalkInModal';
 import { NewLeadModal } from './NewLeadModal';
 import type {
-  DoctorPublic,
   Appointment,
   TaskItem,
-  Lead,
-  AppointmentsSummaryData,
   ApiSuccessResponse,
 } from '../../types';
 
 export function StaffOverviewPage() {
   useDocumentMeta(
     'Reception Desk Overview',
-    'Live clinic check-ins, OPD queue management, and daily task workflow for MedConsults reception.'
+    "Today's appointments, walk-ins and front-desk tasks for MedConsults reception."
   );
 
   const queryClient = useQueryClient();
@@ -53,19 +48,7 @@ export function StaffOverviewPage() {
 
   const refetchInterval = isTabVisible ? 30 * 1000 : false;
 
-  // 2. Fetch Today's Appointments Summary
-  const { data: apptSummary, isLoading: isSummaryLoading } = useQuery({
-    queryKey: ['appointments-summary', todayKolkata],
-    queryFn: async () => {
-      const res = await api.get<ApiSuccessResponse<AppointmentsSummaryData>>(
-        `/appointments/summary?date=${todayKolkata}`
-      );
-      return res.data.data;
-    },
-    refetchInterval,
-  });
-
-  // 3. Fetch Today's Appointments List
+  // 2. Fetch Today's Appointments List (used as single source of truth for today's count)
   const {
     data: todayAppointments = [],
     isLoading: isApptsLoading,
@@ -82,7 +65,7 @@ export function StaffOverviewPage() {
     refetchInterval,
   });
 
-  // 4. Fetch Tasks Due Today
+  // 3. Fetch Tasks Due Today
   const { data: todayTasks = [], isLoading: isTasksLoading } = useQuery({
     queryKey: ['tasks', 'today'],
     queryFn: async () => {
@@ -92,27 +75,19 @@ export function StaffOverviewPage() {
     refetchInterval,
   });
 
-  // 5. Fetch Doctors with Online Status
-  const { data: doctors = [] } = useQuery({
-    queryKey: ['doctors', 'status'],
+  // 4. Fetch New Inquiries Count (stage=new)
+  const { data: newLeadsData, isLoading: isLeadsLoading } = useQuery({
+    queryKey: ['leads-new-count'],
     queryFn: async () => {
-      const res = await api.get<ApiSuccessResponse<{ doctors: DoctorPublic[] }>>('/doctors');
-      return res.data.data.doctors || [];
+      const res = await api.get<ApiSuccessResponse<{ pagination?: { total?: number }; leads?: unknown[] }>>(
+        '/leads?stage=new&limit=1'
+      );
+      return res.data.data;
     },
     refetchInterval,
   });
 
-  // 6. Fetch Recent Leads
-  const { data: recentLeads = [] } = useQuery({
-    queryKey: ['leads', 'recent'],
-    queryFn: async () => {
-      const res = await api.get<ApiSuccessResponse<{ leads: Lead[] }>>('/leads?limit=5');
-      return res.data.data.leads || [];
-    },
-    refetchInterval,
-  });
-
-  // 7. Check-in Appointment Mutation
+  // 5. Check-in Appointment Mutation
   const checkInMutation = useMutation({
     mutationFn: async (appointmentId: string) => {
       setActionError(null);
@@ -131,7 +106,7 @@ export function StaffOverviewPage() {
     },
   });
 
-  // 8. Complete / Reopen Task Mutation (Optimistic)
+  // 6. Complete / Reopen Task Mutation (Optimistic)
   const toggleTaskMutation = useMutation({
     mutationFn: async ({ taskId, isCompleted }: { taskId: string; isCompleted: boolean }) => {
       const endpoint = isCompleted ? `/tasks/${taskId}/reopen` : `/tasks/${taskId}/complete`;
@@ -163,18 +138,18 @@ export function StaffOverviewPage() {
   });
 
   // Calculated stats
-  const totalAppointmentsToday = apptSummary?.counts?.total ?? todayAppointments.length;
   const waitingWalkIns = todayAppointments.filter(
     (a) => a.isWalkIn && a.status === 'checked_in'
   ).length;
   const followUpsDueCount = todayTasks.filter((t) => t.status === 'pending').length;
+  const newInquiriesCount = newLeadsData?.pagination?.total ?? 0;
 
   return (
-    <div className="flex flex-col gap-8 pb-12">
+    <div className="flex flex-col gap-6 pb-12">
       {/* Page Header with Action Buttons */}
       <PageHeader
         title="Reception Desk Overview"
-        subtitle="Live clinic OPD queue, daily appointments roster, and pending front-desk tasks."
+        subtitle="Today's appointments, walk-ins and front-desk tasks"
         actions={
           <div className="flex items-center gap-3">
             <Button
@@ -210,32 +185,32 @@ export function StaffOverviewPage() {
         </div>
       )}
 
-      {/* 4 Stat Cards */}
+      {/* 4 Stat Cards in one row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           title="Appointments Today"
-          value={isSummaryLoading ? '...' : totalAppointmentsToday}
+          value={isApptsLoading ? <Skeleton variant="text" width="48px" height="28px" /> : todayAppointments.length}
           icon="event"
         />
         <StatCard
           title="Walk-ins Waiting"
-          value={isApptsLoading ? '...' : waitingWalkIns}
+          value={isApptsLoading ? <Skeleton variant="text" width="48px" height="28px" /> : waitingWalkIns}
           icon="groups"
         />
         <StatCard
           title="Tasks Due Today"
-          value={isTasksLoading ? '...' : followUpsDueCount}
+          value={isTasksLoading ? <Skeleton variant="text" width="48px" height="28px" /> : followUpsDueCount}
           icon="task_alt"
         />
         <StatCard
-          title="Recent Inquiries"
-          value={recentLeads.length}
-          icon="call_received"
+          title="New Inquiries"
+          value={isLeadsLoading ? <Skeleton variant="text" width="48px" height="28px" /> : newInquiriesCount}
+          icon="mark_email_unread"
         />
       </div>
 
-      {/* Main Grid: Appointments Table + Right Column */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      {/* Main Grid: Appointments Table (Primary 8 cols) + My Tasks Today (Compact 4 cols) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column (8 cols): Today's Appointments */}
         <div className="lg:col-span-8 flex flex-col gap-4">
           <div className="flex items-center justify-between">
@@ -277,11 +252,14 @@ export function StaffOverviewPage() {
                 </Button>
               </div>
             ) : todayAppointments.length === 0 ? (
-              <EmptyState
-                icon="event_busy"
-                title="No appointments scheduled for today"
-                description="Use the buttons above to register a desk walk-in or schedule a new patient appointment."
-              />
+              <div className="p-6 flex flex-col items-center justify-center text-center">
+                <EmptyState
+                  icon="event_busy"
+                  title="No appointments scheduled for today"
+                  description="Register a walk-in or schedule a new appointment."
+                  className="!p-6 !sm:p-6 !max-w-md w-full !border-none !bg-transparent"
+                />
+              </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
@@ -360,47 +338,18 @@ export function StaffOverviewPage() {
           </Card>
         </div>
 
-        {/* Right Column (4 cols): Online Doctors & Tasks */}
+        {/* Right Column (4 cols): Compact "My Tasks Today" List */}
         <div className="lg:col-span-4 flex flex-col gap-6">
-          {/* Doctors Online Card */}
           <Card padding="md" className="flex flex-col gap-3">
             <div className="flex items-center justify-between border-b border-teal-100/60 pb-2.5">
-              <span className="font-headline text-sm font-bold text-[#0F292B] flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span>Clinicians on Duty</span>
-              </span>
-              <span className="text-xs text-[#4A6062]">
-                {doctors.filter((d) => d.isOnline).length} Active
-              </span>
-            </div>
-
-            <div className="flex flex-col gap-2.5">
-              {doctors.slice(0, 4).map((doc) => (
-                <div
-                  key={doc._id}
-                  className="flex items-center justify-between p-2 rounded-xl bg-teal-50/40 border border-teal-100/40"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Avatar name={doc.name} size="sm" />
-                    <div>
-                      <p className="text-xs font-bold text-[#0F292B]">{doc.name}</p>
-                      <p className="text-[11px] text-[#4A6062]">{doc.specialty} • {doc.clinicRoom || 'Room 101'}</p>
-                    </div>
-                  </div>
-                  <Badge variant={doc.isOnline ? 'success' : 'neutral'} size="sm">
-                    {doc.isOnline ? 'Online' : 'Offline'}
-                  </Badge>
-                </div>
-              ))}
-            </div>
-          </Card>
-
-          {/* Tasks Due Today Checklist */}
-          <Card padding="md" className="flex flex-col gap-3">
-            <div className="flex items-center justify-between border-b border-teal-100/60 pb-2.5">
-              <span className="font-headline text-sm font-bold text-[#0F292B]">
-                My Tasks Today
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="font-headline text-sm font-bold text-[#0F292B]">
+                  My Tasks Today
+                </span>
+                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-teal-50 border border-teal-100 text-[#0D3B3E]">
+                  {followUpsDueCount}
+                </span>
+              </div>
               <Link
                 to="/staff/tasks"
                 className="text-xs font-bold text-[#3FA396] hover:text-[#0D3B3E] transition-colors"
@@ -410,22 +359,23 @@ export function StaffOverviewPage() {
             </div>
 
             {isTasksLoading ? (
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-2 p-2">
                 <Skeleton variant="text" width="100%" />
                 <Skeleton variant="text" width="80%" />
+                <Skeleton variant="text" width="90%" />
               </div>
             ) : todayTasks.length === 0 ? (
-              <p className="text-xs text-[#4A6062] py-2 italic text-center">
+              <p className="text-xs text-[#4A6062] py-4 italic text-center">
                 All daily tasks completed.
               </p>
             ) : (
-              <div className="flex flex-col gap-2 max-h-56 overflow-y-auto">
-                {todayTasks.slice(0, 5).map((task) => {
+              <div className="flex flex-col gap-2 max-h-80 overflow-y-auto">
+                {todayTasks.slice(0, 6).map((task) => {
                   const isCompleted = task.status === 'completed';
                   return (
                     <label
                       key={task._id}
-                      className="flex items-start gap-2.5 p-2 rounded-lg hover:bg-teal-50/40 cursor-pointer transition-colors"
+                      className="flex items-start gap-2.5 p-2 rounded-lg hover:bg-teal-50/40 cursor-pointer transition-colors border border-transparent hover:border-teal-100/60"
                     >
                       <input
                         type="checkbox"
@@ -438,9 +388,9 @@ export function StaffOverviewPage() {
                         }
                         className="mt-0.5 rounded text-[#0D3B3E] focus:ring-teal-500"
                       />
-                      <div className="flex flex-col flex-1">
+                      <div className="flex flex-col flex-1 min-w-0">
                         <span
-                          className={`text-xs font-medium text-[#0F292B] ${
+                          className={`text-xs font-medium text-[#0F292B] truncate ${
                             isCompleted ? 'line-through text-[#4A6062]/60' : ''
                           }`}
                         >
@@ -457,43 +407,6 @@ export function StaffOverviewPage() {
                 })}
               </div>
             )}
-          </Card>
-
-          {/* Recent Inquiries Strip */}
-          <Card padding="md" className="flex flex-col gap-3">
-            <div className="flex items-center justify-between border-b border-teal-100/60 pb-2.5">
-              <span className="font-headline text-sm font-bold text-[#0F292B]">
-                Recent Inquiries
-              </span>
-              <Link
-                to="/staff/leads"
-                className="text-xs font-bold text-[#3FA396] hover:text-[#0D3B3E] transition-colors"
-              >
-                Pipeline
-              </Link>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              {recentLeads.slice(0, 4).map((lead) => (
-                <div
-                  key={lead._id}
-                  className="flex items-center justify-between text-xs py-1.5 border-b border-teal-50 last:border-none"
-                >
-                  <div>
-                    <p className="font-bold text-[#0F292B]">{lead.name}</p>
-                    <p className="text-[11px] text-[#4A6062]">{lead.phone}</p>
-                  </div>
-                  <div className="text-right flex flex-col items-end gap-0.5">
-                    <Badge variant="teal" size="sm">
-                      {lead.source}
-                    </Badge>
-                    <span className="text-[10px] text-[#4A6062]">
-                      {getRelativeTime(lead.createdAt)}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
           </Card>
         </div>
       </div>
