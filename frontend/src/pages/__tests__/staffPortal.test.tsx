@@ -190,11 +190,18 @@ describe('Staff (Reception) Portal Integration Suite', () => {
     expect(await screen.findByText('Reception Desk Overview')).toBeInTheDocument();
     expect(screen.getByText("Today's appointments, walk-ins and front-desk tasks")).toBeInTheDocument();
 
-    // Stat cards
-    expect(screen.getByText('Appointments Today')).toBeInTheDocument();
-    expect(screen.getByText('Walk-ins Waiting')).toBeInTheDocument();
-    expect(screen.getByText('Tasks Due Today')).toBeInTheDocument();
-    expect(screen.getByText('New Inquiries')).toBeInTheDocument();
+    // Stat cards and their redirect links
+    const apptsCard = screen.getByText('Appointments Today').closest('a');
+    expect(apptsCard).toHaveAttribute('href', '/staff/appointments?view=today');
+
+    const walkInsCard = screen.getByText('Walk-ins Waiting').closest('a');
+    expect(walkInsCard).toHaveAttribute('href', '/staff/appointments?view=today');
+
+    const tasksCard = screen.getByText('Tasks Due Today').closest('a');
+    expect(tasksCard).toHaveAttribute('href', '/staff/tasks?tab=today');
+
+    const leadsCard = screen.getByText('New Inquiries').closest('a');
+    expect(leadsCard).toHaveAttribute('href', '/staff/leads');
 
     // Primary & secondary blocks
     expect(await screen.findByText('Today\'s Appointments')).toBeInTheDocument();

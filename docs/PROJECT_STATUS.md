@@ -287,6 +287,14 @@ All commands must be executed from the repository root:
   - **Loading Skeleton & View-Specific Empty States**: Added skeleton loader while fetching (`isLoading || (isFetching && appointmentsList.length === 0)`), completely preventing empty-state flashes before data arrives. Empty states clearly specify the active view (e.g., `"No appointments today"`, `"No appointments tomorrow"`, `"No appointments this week"`).
   - **Verification**: Verified 100% test pass rate across 33 backend tests in `appointments.test.ts` and 105 frontend tests across 20 test files in Vitest (including new 7-test suite `StaffAppointmentsPage.test.tsx`), 0 TypeScript type errors, 0 npm audit vulnerabilities, and captured 6 responsive screenshots across 1440px and 390px in `docs/screenshots/`.
 
+- 2026-11-22: Clickable Overview Stat Cards
+  Connected the four primary stat cards on the Reception Desk Overview (`/staff`) to their respective functional pages:
+  - **Appointments Today & Walk-ins Waiting**: Linked to `/staff/appointments?view=today` for quick access to today's schedule and waiting OPD queue.
+  - **Tasks Due Today**: Linked to `/staff/tasks?tab=today` for immediate view of today's pending reception follow-ups.
+  - **New Inquiries**: Linked to `/staff/leads` to review and manage incoming new prospective patient inquiries in the Leads pipeline.
+  - **Card Enhancements (`StatCard.tsx`)**: Added an optional `to` navigation prop wrapping the card in a React Router `<Link>` with hover transitions (`hover:border-teal-300 hover:shadow-md hover:-translate-y-0.5 group`), icon hover highlights, and accessible keyboard focus states (`focus-visible:ring-2 focus-visible:ring-[#3FA396]`).
+  - **Verification**: Verified 100% test pass rate across all 105 frontend tests (including new link assertions in `staffPortal.test.tsx`), 0 TypeScript type errors, and 0 npm audit vulnerabilities.
+
 ## 4. Open Items, Decisions & Backlog
 
 - Optional Features Backlog: Detailed breakdown of deferred nice-to-have features and explicit out-of-scope boundaries are tracked in [docs/OPTIONAL_FEATURES.md](OPTIONAL_FEATURES.md).

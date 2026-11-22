@@ -191,21 +191,25 @@ export function StaffOverviewPage() {
           title="Appointments Today"
           value={isApptsLoading ? <Skeleton variant="text" width="48px" height="28px" /> : todayAppointments.length}
           icon="event"
+          to="/staff/appointments?view=today"
         />
         <StatCard
           title="Walk-ins Waiting"
           value={isApptsLoading ? <Skeleton variant="text" width="48px" height="28px" /> : waitingWalkIns}
           icon="groups"
+          to="/staff/appointments?view=today"
         />
         <StatCard
           title="Tasks Due Today"
           value={isTasksLoading ? <Skeleton variant="text" width="48px" height="28px" /> : followUpsDueCount}
           icon="task_alt"
+          to="/staff/tasks?tab=today"
         />
         <StatCard
           title="New Inquiries"
           value={isLeadsLoading ? <Skeleton variant="text" width="48px" height="28px" /> : newInquiriesCount}
           icon="mark_email_unread"
+          to="/staff/leads"
         />
       </div>
 
