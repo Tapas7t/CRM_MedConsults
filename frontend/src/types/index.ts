@@ -149,7 +149,7 @@ export interface ConsultationNote {
   updatedAt: string;
 }
 
-export type LeadStage =
+export type SystemLeadStage =
   | 'new'
   | 'contacted'
   | 'consultation_booked'
@@ -157,6 +157,17 @@ export type LeadStage =
   | 'follow_up'
   | 'closed'
   | 'lost';
+
+export type LeadStage = SystemLeadStage | string;
+
+export interface LeadStageConfig {
+  _id?: string;
+  key: string;
+  title: string;
+  dotColor: string;
+  order: number;
+  isSystem?: boolean;
+}
 
 export type LeadSource = 'website' | 'phone' | 'walk_in' | 'referral';
 
@@ -182,7 +193,7 @@ export interface LeadBoardColumn {
   cards: Lead[];
 }
 
-export type LeadBoard = Record<LeadStage, LeadBoardColumn>;
+export type LeadBoard = Record<string, LeadBoardColumn>;
 
 export type TaskPriority = 'low' | 'medium' | 'high';
 export type TaskStatus = 'pending' | 'completed';

@@ -281,16 +281,6 @@ export function PortalLayout() {
     enabled: isStaff,
   });
 
-  const { data: newLeadsData } = useQuery({
-    queryKey: ['leads-new-count'],
-    queryFn: async () => {
-      const res = await api.get<ApiSuccessResponse<{ pagination?: { total?: number } }>>('/leads?stage=new&limit=1');
-      return res.data.data;
-    },
-    refetchInterval: 30000,
-    enabled: isStaff,
-  });
-
   const { data: tasksData } = useQuery({
     queryKey: ['tasks-due-today', 'clinic-now'],
     queryFn: async () => {
@@ -343,7 +333,6 @@ export function PortalLayout() {
 
   const patientsWaiting = apptSummary?.counts?.checked_in ?? 0;
   const tasksDueToday = tasksData?.total ?? 0;
-  const newInquiriesCount = newLeadsData?.pagination?.total ?? 0;
 
   const handleLogout = async () => {
     await logout();
@@ -364,8 +353,7 @@ export function PortalLayout() {
       );
     }
 
-    const isLeads = item.path === '/staff/leads';
-    const badgeCount = isLeads ? newInquiriesCount : item.badgeCount;
+    const badgeCount = item.badgeCount;
 
     return (
       <NavLink

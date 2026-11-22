@@ -303,6 +303,21 @@ All commands must be executed from the repository root:
   - **Interactive List Row Inspection**: Made table rows in List view clickable to directly open the Lead Detail right-side drawer.
   - **Verification**: Verified 100% test pass rate across 106 frontend tests and 33 backend tests, 0 TypeScript errors, 0 npm audit vulnerabilities, and updated responsive screenshots at 1440px and 390px in `docs/screenshots/`.
 
+- 2026-11-22: Customizable Pipeline Stages, Direct Stage Card Grid & Sidebar Badge Removal
+  Completed the pipeline enhancement based on staff intake operational requirements:
+  - **Removed Sidebar Numeric Badge**: Removed the action badge beside 'Leads' in the staff portal navigation sidebar as requested, preventing stale cache counts from lingering.
+  - **Dynamic & Customizable Lead Stages**:
+    - Created Mongoose model `LeadStage` (`leadStage.model.ts`) with `key`, `title`, `dotColor`, `order`, `isSystem`, `isDeleted`.
+    - Implemented API endpoints for full stage management (`GET /leads/stages`, `POST /leads/stages`, `PATCH /leads/stages/:id`, `DELETE /leads/stages/:id`).
+    - Protected system default stages from deletion, and enforced a conflict check preventing deletion of any stage containing active leads.
+    - Updated `Lead` model and Zod validation to accept dynamic custom stages.
+    - Added '+ Add Stage' button with modal in the frontend allowing staff and admin to create custom stages with custom titles and accent colors.
+  - **Direct Stage Card Grid (Elimination of Redundant Column Box)**:
+    - When a single stage is selected (`selectedStage !== 'all'`), eliminated the redundant text banner and repeated column box container (`● CONSULTATION BOOKED 1`).
+    - Lead cards now render directly underneath the inquiry search bar in a clean, spacious responsive grid (`grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4`).
+    - When 'All' is selected, the full multi-column Kanban board is displayed horizontally.
+  - **Verification**: Verified 100% test pass rate across all 106 frontend tests and 243 backend tests, 0 TypeScript errors, 0 npm audit vulnerabilities, and updated responsive screenshots in `docs/screenshots/`.
+
 ## 4. Open Items, Decisions & Backlog
 
 - Optional Features Backlog: Detailed breakdown of deferred nice-to-have features and explicit out-of-scope boundaries are tracked in [docs/OPTIONAL_FEATURES.md](OPTIONAL_FEATURES.md).

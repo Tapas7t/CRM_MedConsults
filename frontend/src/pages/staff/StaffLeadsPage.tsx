@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, getApiError } from '../../lib/api';
@@ -53,12 +53,64 @@ export function StaffLeadsPage() {
   const urlView = searchParams.get('view');
   const viewMode: 'board' | 'list' = urlView === 'list' ? 'list' : 'board';
 
-  // Selected stage filter: 'all' or one of STAGES
+  // Dynamic Pipeline Stages
+  const { data: dynamicStages } = useQuery({
+    queryKey: ['leads-stages'],
+    queryFn: async () => {
+      try {
+        const res = await api.get<ApiSuccessResponse<{ stages: Array<{ _id?: string; key: string; title: string; dotColor: string; order: number; isSystem?: boolean }> }>>('/leads/stages');
+        return res.data?.data?.stages || [];
+      } catch {
+        return [];
+      }
+    },
+    staleTime: 60000,
+  });
+
+  const stagesList = useMemo(() => {
+    if (dynamicStages && dynamicStages.length > 0) {
+      return dynamicStages.map((s) => ({
+        id: s.key,
+        title: s.title,
+        color: 'border-teal-200 bg-teal-50/20 text-teal-900',
+        dotColor: s.dotColor || '#3FA396',
+        isSystem: s.isSystem,
+        _id: s._id,
+      }));
+    }
+    return STAGES;
+  }, [dynamicStages]);
+
+  // Selected stage filter: 'all' or one of stagesList
   const urlStage = searchParams.get('stage');
   const selectedStage: string =
-    urlStage && (urlStage === 'all' || STAGES.some((s) => s.id === urlStage)) ? urlStage : 'all';
+    urlStage && (urlStage === 'all' || stagesList.some((s) => s.id === urlStage)) ? urlStage : 'all';
 
   const [newLeadModalOpen, setNewLeadModalOpen] = useState(false);
+  const [createStageOpen, setCreateStageOpen] = useState(false);
+  const [newStageTitle, setNewStageTitle] = useState('');
+  const [newStageColor, setNewStageColor] = useState('#3FA396');
+  const [createStageError, setCreateStageError] = useState<string | null>(null);
+
+  const createStageMutation = useMutation({
+    mutationFn: async ({ title, dotColor }: { title: string; dotColor: string }) => {
+      const res = await api.post<ApiSuccessResponse<{ stage: any }>>('/leads/stages', { title, dotColor });
+      return res.data.data.stage;
+    },
+    onSuccess: (newStage) => {
+      toast.success('Stage Created', `Added "${newStage.title}" to pipeline.`);
+      queryClient.invalidateQueries({ queryKey: ['leads-stages'] });
+      queryClient.invalidateQueries({ queryKey: ['leads-board'] });
+      setCreateStageOpen(false);
+      setNewStageTitle('');
+      setNewStageColor('#3FA396');
+      setCreateStageError(null);
+    },
+    onError: (err: any) => {
+      const apiErr = getApiError(err);
+      setCreateStageError(apiErr.message || 'Failed to create stage.');
+    },
+  });
 
   // Search & Filter state
   const urlSearch = searchParams.get('q') || '';
@@ -285,13 +337,13 @@ export function StaffLeadsPage() {
         setSelectedLead((prev) => (prev ? { ...prev, stage: newStage } : null));
       }
 
-      const stageObj = STAGES.find((s) => s.id === newStage);
+      const stageObj = stagesList.find((s) => s.id === newStage);
       setAnnouncement(`Moving lead to ${stageObj?.title || newStage} stage.`);
 
       return { previousBoard };
     },
     onSuccess: (updatedLead) => {
-      const stageObj = STAGES.find((s) => s.id === updatedLead.stage);
+      const stageObj = stagesList.find((s) => s.id === updatedLead.stage);
       setAnnouncement(`Lead ${updatedLead.name} successfully moved to ${stageObj?.title || updatedLead.stage}.`);
       toast.success('Stage updated', `Moved to ${stageObj?.title || updatedLead.stage}`);
     },
@@ -307,6 +359,7 @@ export function StaffLeadsPage() {
       queryClient.invalidateQueries({ queryKey: ['leads-board'] });
       queryClient.invalidateQueries({ queryKey: ['leads-list'] });
       queryClient.invalidateQueries({ queryKey: ['reports-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['leads-stages'] });
     },
   });
 
@@ -435,6 +488,127 @@ export function StaffLeadsPage() {
     },
   });
 
+  // Reusable lead card renderer
+  const renderLeadCard = (lead: Lead) => {
+    const isDragging = draggingLeadId === lead._id;
+    return (
+      <div
+        key={lead._id}
+        data-testid={`lead-card-${lead._id}`}
+        draggable
+        onDragStart={(e) => {
+          setDraggingLeadId(lead._id);
+          e.dataTransfer.setData('text/plain', lead._id);
+          e.dataTransfer.effectAllowed = 'move';
+        }}
+        onDragEnd={() => {
+          setDraggingLeadId(null);
+          setDragOverStage(null);
+        }}
+        onClick={() => openLeadDrawer(lead)}
+        className={`p-3.5 rounded-xl bg-white border border-teal-100 shadow-xs hover:shadow-md hover:border-teal-300 transition-all cursor-pointer flex flex-col gap-2 select-none relative ${
+          isDragging
+            ? 'opacity-40 border-dashed border-[#0D3B3E] ring-2 ring-teal-400 scale-[0.98]'
+            : ''
+        }`}
+      >
+        {/* Lead Name & Source */}
+        <div className="flex items-start justify-between gap-2">
+          <span
+            className="font-bold text-xs text-[#0F292B] truncate flex-1 min-w-0"
+            title={lead.name}
+          >
+            {lead.name}
+          </span>
+          <Badge variant="teal" size="sm" className="shrink-0 capitalize">
+            {lead.source}
+          </Badge>
+        </div>
+
+        {/* Phone & Email */}
+        <div className="flex flex-col gap-0.5">
+          <p className="text-[11px] font-mono text-[#4A6062]">{lead.phone}</p>
+          {lead.email && (
+            <p
+              className="text-[11px] text-[#4A6062] truncate"
+              title={lead.email}
+            >
+              {lead.email}
+            </p>
+          )}
+        </div>
+
+        {/* Interest */}
+        {lead.interest && (
+          <p
+            className="text-[11px] text-[#0D3B3E] bg-teal-50/70 px-2 py-1 rounded-md line-clamp-2 break-words"
+            title={lead.interest}
+          >
+            {lead.interest}
+          </p>
+        )}
+
+        {/* Footer: Relative Time & Move Menu Button */}
+        <div className="flex items-center justify-between pt-1.5 border-t border-teal-50 text-[10px] text-[#4A6062]">
+          <span>{getRelativeTime(lead.createdAt)}</span>
+
+          {/* Accessible 'Move' Action Button with Menu */}
+          <div className="relative">
+            <button
+              type="button"
+              aria-label={`Move ${lead.name} to another stage`}
+              aria-haspopup="menu"
+              aria-expanded={activeMoveMenuLeadId === lead._id}
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveMoveMenuLeadId((curr) =>
+                  curr === lead._id ? null : lead._id
+                );
+              }}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold text-[#0D3B3E] bg-teal-50 hover:bg-teal-100 border border-teal-200/80 transition-colors focus-visible:ring-2 focus-visible:ring-secondary cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[13px]">
+                swap_horiz
+              </span>
+              <span>Move</span>
+            </button>
+
+            {activeMoveMenuLeadId === lead._id && (
+              <div
+                role="menu"
+                aria-label={`Select stage for ${lead.name}`}
+                className="absolute right-0 bottom-full mb-1 w-48 bg-white rounded-xl shadow-lg border border-teal-100 py-1.5 z-30 animate-fadeIn"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#4A6062] border-b border-teal-50">
+                  Move to stage
+                </div>
+                {stagesList.filter((s) => s.id !== lead.stage).map((s) => (
+                  <button
+                    key={s.id}
+                    role="menuitem"
+                    type="button"
+                    onClick={() => {
+                      setActiveMoveMenuLeadId(null);
+                      handleStageChange(lead, s.id);
+                    }}
+                    className="w-full text-left px-3 py-1.5 text-xs text-[#0F292B] hover:bg-teal-50 hover:text-[#0D3B3E] flex items-center gap-2 transition-colors cursor-pointer"
+                  >
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: s.dotColor }}
+                    />
+                    <span>{s.title}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="flex flex-col gap-6 pb-12 w-full max-w-full">
       {/* Screen Reader Live Region */}
@@ -516,7 +690,7 @@ export function StaffLeadsPage() {
           </span>
         </button>
 
-        {STAGES.map((s) => {
+        {stagesList.map((s) => {
           const count =
             boardData?.[s.id]?.count ??
             boardData?.[s.id]?.total ??
@@ -553,6 +727,18 @@ export function StaffLeadsPage() {
             </button>
           );
         })}
+
+        {/* Add Stage Button */}
+        <button
+          type="button"
+          data-testid="add-stage-button"
+          onClick={() => setCreateStageOpen(true)}
+          className="px-3 py-1.5 rounded-full text-xs font-semibold text-[#0D3B3E] hover:text-white bg-teal-50 hover:bg-[#3FA396] border border-teal-200/80 transition-all flex items-center gap-1.5 shrink-0 cursor-pointer shadow-2xs"
+          title="Add pipeline stage"
+        >
+          <span className="material-symbols-outlined text-[16px] leading-none">add</span>
+          <span>Add Stage</span>
+        </button>
       </div>
 
       {/* Inquiry Search Box & Filter Bar */}
@@ -592,259 +778,184 @@ export function StaffLeadsPage() {
       {/* Kanban Board View */}
       {viewMode === 'board' && (
         <div className="w-full flex flex-col">
-          {selectedStage !== 'all' && (
-            <div className="flex items-center justify-between text-xs text-[#0D3B3E] px-4 py-2.5 mb-3 bg-teal-50/70 rounded-xl border border-teal-100/80">
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-base text-[#3FA396]">filter_alt</span>
-                <span>
-                  Filtering board to <strong>{STAGES.find((s) => s.id === selectedStage)?.title}</strong> stage.
+          {/* If a single stage is selected: show clean responsive card grid directly without redundant column box or banner */}
+          {selectedStage !== 'all' ? (
+            (() => {
+              const stageData = boardData?.[selectedStage] || { total: 0, count: 0, leads: [], cards: [] };
+              const rawList = stageData.leads || stageData.cards || [];
+              const leadsList = rawList.filter((lead: Lead) => {
+                if (filterSource && lead.source !== filterSource) return false;
+                if (searchQuery.trim()) {
+                  const q = searchQuery.toLowerCase();
+                  return (
+                    lead.name?.toLowerCase().includes(q) ||
+                    lead.phone?.includes(q) ||
+                    lead.email?.toLowerCase().includes(q) ||
+                    lead.interest?.toLowerCase().includes(q)
+                  );
+                }
+                return true;
+              });
+
+              return isBoardLoading ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                  {[1, 2, 3, 4].map((i) => (
+                    <div key={i} className="p-4 rounded-xl bg-teal-50/30 border border-teal-100/50 flex flex-col gap-2">
+                      <Skeleton variant="text" width="60%" />
+                      <Skeleton variant="rectangular" height="88px" className="rounded-xl" />
+                    </div>
+                  ))}
+                </div>
+              ) : isBoardError ? (
+                <div className="p-8 text-center flex flex-col items-center gap-3 bg-error-container/10 border border-error/20 rounded-2xl">
+                  <span className="material-symbols-outlined text-error text-3xl">error</span>
+                  <p className="text-xs text-[#4A6062]">Unable to load leads pipeline board.</p>
+                  <Button variant="outline" size="sm" onClick={() => refetchBoard()}>
+                    Retry
+                  </Button>
+                </div>
+              ) : leadsList.length === 0 ? (
+                <div
+                  data-testid={`stage-grid-${selectedStage}`}
+                  className="p-12 text-center flex flex-col items-center justify-center gap-2 border-2 border-dashed border-teal-200/60 rounded-2xl bg-white/60"
+                >
+                  <span className="material-symbols-outlined text-teal-400 text-3xl">inbox</span>
+                  <p className="text-sm font-medium text-[#0F292B]">No inquiries in this stage</p>
+                  <p className="text-xs text-[#4A6062]">
+                    Move inquiries from another stage or register a new prospective patient inquiry.
+                  </p>
+                </div>
+              ) : (
+                <div
+                  data-testid={`stage-grid-${selectedStage}`}
+                  className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"
+                >
+                  {leadsList.map((lead: Lead) => renderLeadCard(lead))}
+                </div>
+              );
+            })()
+          ) : (
+            /* Multi-column Kanban Board View when 'All' is selected */
+            <>
+              {/* Mobile / Tablet Horizontal Scroll Hint */}
+              <div className="flex items-center justify-between text-xs text-[#4A6062] px-3 py-2 mb-3 bg-teal-50/60 rounded-xl border border-teal-100/70 xl:hidden">
+                <span className="flex items-center gap-1.5 font-medium">
+                  <span className="material-symbols-outlined text-[16px] text-[#0D3B3E]">swipe</span>
+                  <span>Scroll horizontally to view all stages</span>
+                </span>
+                <span className="font-semibold text-[#0D3B3E] font-mono text-[11px] px-2 py-0.5 rounded-full bg-white border border-teal-100">
+                  {stagesList.length} Columns
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={() => handleSelectStage('all')}
-                className="font-bold text-[#3FA396] hover:text-[#0D3B3E] hover:underline cursor-pointer"
-              >
-                Show All 7 Stages
-              </button>
-            </div>
-          )}
 
-          {/* Mobile / Tablet Horizontal Scroll Hint (when showing all stages) */}
-          {selectedStage === 'all' && (
-            <div className="flex items-center justify-between text-xs text-[#4A6062] px-3 py-2 mb-3 bg-teal-50/60 rounded-xl border border-teal-100/70 xl:hidden">
-              <span className="flex items-center gap-1.5 font-medium">
-                <span className="material-symbols-outlined text-[16px] text-[#0D3B3E]">swipe</span>
-                <span>Scroll horizontally to view all 7 stages</span>
-              </span>
-              <span className="font-semibold text-[#0D3B3E] font-mono text-[11px] px-2 py-0.5 rounded-full bg-white border border-teal-100">
-                7 Columns
-              </span>
-            </div>
-          )}
-
-          {isBoardLoading ? (
-            <div className="flex gap-4 overflow-x-auto pb-4 items-start">
-              {STAGES.map((s) => (
-                <div
-                  key={s.id}
-                  className="w-[280px] shrink-0 flex flex-col gap-3 p-3 rounded-2xl bg-teal-50/30 border border-teal-100/50 min-h-[360px]"
-                >
-                  <Skeleton variant="text" width="60%" />
-                  <Skeleton variant="rectangular" height="88px" className="rounded-xl" />
-                  <Skeleton variant="rectangular" height="88px" className="rounded-xl" />
-                </div>
-              ))}
-            </div>
-          ) : isBoardError ? (
-            <div className="p-8 text-center flex flex-col items-center gap-3 bg-error-container/10 border border-error/20 rounded-2xl">
-              <span className="material-symbols-outlined text-error text-3xl">error</span>
-              <p className="text-xs text-[#4A6062]">Unable to load leads pipeline board.</p>
-              <Button variant="outline" size="sm" onClick={() => refetchBoard()}>
-                Retry
-              </Button>
-            </div>
-          ) : (
-            <div className="w-full overflow-x-auto snap-x snap-mandatory scroll-smooth pb-6 rounded-2xl">
-              <div className="flex gap-4 items-start min-h-[620px] min-w-max pb-2">
-                {(selectedStage === 'all' ? STAGES : STAGES.filter((s) => s.id === selectedStage)).map((col) => {
-                  const stageData = boardData?.[col.id] || { total: 0, count: 0, leads: [], cards: [] };
-                  const rawList = stageData.leads || stageData.cards || [];
-                  const leadsList = rawList.filter((lead: Lead) => {
-                    if (filterSource && lead.source !== filterSource) return false;
-                    if (searchQuery.trim()) {
-                      const q = searchQuery.toLowerCase();
-                      const matchesName = lead.name?.toLowerCase().includes(q);
-                      const matchesPhone = lead.phone?.includes(q);
-                      const matchesEmail = lead.email?.toLowerCase().includes(q);
-                      const matchesInterest = lead.interest?.toLowerCase().includes(q);
-                      return matchesName || matchesPhone || matchesEmail || matchesInterest;
-                    }
-                    return true;
-                  });
-                  const isDragTarget = dragOverStage === col.id;
-
-                  return (
+              {isBoardLoading ? (
+                <div className="flex gap-4 overflow-x-auto pb-4 items-start">
+                  {stagesList.map((s) => (
                     <div
-                      key={col.id}
-                      data-testid={`kanban-column-${col.id}`}
-                      onDragOver={(e) => {
-                        e.preventDefault();
-                        e.dataTransfer.dropEffect = 'move';
-                        if (dragOverStage !== col.id) {
-                          setDragOverStage(col.id);
-                        }
-                      }}
-                      onDragLeave={() => {
-                        setDragOverStage(null);
-                      }}
-                      onDrop={(e) => {
-                        e.preventDefault();
-                        setDragOverStage(null);
-                        const leadId = e.dataTransfer.getData('text/plain') || draggingLeadId;
-                        if (leadId) {
-                          const allLeads = Object.values(boardData || {}).flatMap((s) => s.leads || s.cards || []);
-                          const lead = allLeads.find((l) => l._id === leadId);
-                          if (lead) {
-                            handleStageChange(lead, col.id);
-                          }
-                          setDraggingLeadId(null);
-                        }
-                      }}
-                      className={`w-[280px] shrink-0 snap-start flex flex-col gap-3 p-3.5 rounded-2xl border transition-all ${
-                        isDragTarget
-                          ? 'ring-2 ring-[#3FA396] bg-teal-100/60 scale-[1.01] border-teal-300'
-                          : 'bg-white/70 backdrop-blur-sm border-teal-100/80 shadow-2xs'
-                      }`}
+                      key={s.id}
+                      className="w-[280px] shrink-0 flex flex-col gap-3 p-3 rounded-2xl bg-teal-50/30 border border-teal-100/50 min-h-[360px]"
                     >
-                      {/* Sticky Column Header */}
-                      <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-xs py-2 px-3 rounded-xl border border-teal-100/80 shadow-2xs flex items-center justify-between mb-1">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className="w-2.5 h-2.5 rounded-full shrink-0"
-                            style={{ backgroundColor: col.dotColor }}
-                          />
-                          <span className="font-headline text-xs font-bold uppercase tracking-wider text-[#0F292B] truncate">
-                            {col.title}
-                          </span>
-                        </div>
-                        <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-teal-50 border border-teal-100 text-[#0D3B3E] font-mono shrink-0 ml-1">
-                          {stageData.count ?? leadsList.length}
-                        </span>
-                      </div>
-
-                      {/* Cards Container */}
-                      <div className="flex flex-col gap-2.5 min-h-[140px]">
-                        {leadsList.length === 0 ? (
-                          <div className="py-10 text-center text-xs text-[#4A6062]/70 border-2 border-dashed border-teal-200/50 rounded-xl bg-white/40">
-                            No leads in this stage
-                          </div>
-                        ) : (
-                          leadsList.map((lead) => {
-                            const isDragging = draggingLeadId === lead._id;
-                            return (
-                              <div
-                                key={lead._id}
-                                draggable
-                                onDragStart={(e) => {
-                                  setDraggingLeadId(lead._id);
-                                  e.dataTransfer.setData('text/plain', lead._id);
-                                  e.dataTransfer.effectAllowed = 'move';
-                                }}
-                                onDragEnd={() => {
-                                  setDraggingLeadId(null);
-                                  setDragOverStage(null);
-                                }}
-                                onClick={() => openLeadDrawer(lead)}
-                                className={`p-3.5 rounded-xl bg-white border border-teal-100 shadow-xs hover:shadow-md hover:border-teal-300 transition-all cursor-pointer flex flex-col gap-2 select-none relative ${
-                                  isDragging
-                                    ? 'opacity-40 border-dashed border-[#0D3B3E] ring-2 ring-teal-400 scale-[0.98]'
-                                    : ''
-                                }`}
-                              >
-                                {/* Lead Name & Source */}
-                                <div className="flex items-start justify-between gap-2">
-                                  <span
-                                    className="font-bold text-xs text-[#0F292B] truncate flex-1 min-w-0"
-                                    title={lead.name}
-                                  >
-                                    {lead.name}
-                                  </span>
-                                  <Badge variant="teal" size="sm" className="shrink-0 capitalize">
-                                    {lead.source}
-                                  </Badge>
-                                </div>
-
-                                {/* Phone & Email */}
-                                <div className="flex flex-col gap-0.5">
-                                  <p className="text-[11px] font-mono text-[#4A6062]">{lead.phone}</p>
-                                  {lead.email && (
-                                    <p
-                                      className="text-[11px] text-[#4A6062] truncate"
-                                      title={lead.email}
-                                    >
-                                      {lead.email}
-                                    </p>
-                                  )}
-                                </div>
-
-                                {/* Interest */}
-                                {lead.interest && (
-                                  <p
-                                    className="text-[11px] text-[#0D3B3E] bg-teal-50/70 px-2 py-1 rounded-md line-clamp-2 break-words"
-                                    title={lead.interest}
-                                  >
-                                    {lead.interest}
-                                  </p>
-                                )}
-
-                                {/* Footer: Relative Time & Move Menu Button */}
-                                <div className="flex items-center justify-between pt-1.5 border-t border-teal-50 text-[10px] text-[#4A6062]">
-                                  <span>{getRelativeTime(lead.createdAt)}</span>
-
-                                  {/* Accessible 'Move' Action Button with Menu */}
-                                  <div className="relative">
-                                    <button
-                                      type="button"
-                                      aria-label={`Move ${lead.name} to another stage`}
-                                      aria-haspopup="menu"
-                                      aria-expanded={activeMoveMenuLeadId === lead._id}
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        setActiveMoveMenuLeadId((curr) =>
-                                          curr === lead._id ? null : lead._id
-                                        );
-                                      }}
-                                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold text-[#0D3B3E] bg-teal-50 hover:bg-teal-100 border border-teal-200/80 transition-colors focus-visible:ring-2 focus-visible:ring-secondary cursor-pointer"
-                                    >
-                                      <span className="material-symbols-outlined text-[13px]">
-                                        swap_horiz
-                                      </span>
-                                      <span>Move</span>
-                                    </button>
-
-                                    {activeMoveMenuLeadId === lead._id && (
-                                      <div
-                                        role="menu"
-                                        aria-label={`Select stage for ${lead.name}`}
-                                        className="absolute right-0 bottom-full mb-1 w-48 bg-white rounded-xl shadow-lg border border-teal-100 py-1.5 z-30 animate-fadeIn"
-                                        onClick={(e) => e.stopPropagation()}
-                                      >
-                                        <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#4A6062] border-b border-teal-50">
-                                          Move to stage
-                                        </div>
-                                        {STAGES.filter((s) => s.id !== lead.stage).map((s) => (
-                                          <button
-                                            key={s.id}
-                                            role="menuitem"
-                                            type="button"
-                                            onClick={() => {
-                                              setActiveMoveMenuLeadId(null);
-                                              handleStageChange(lead, s.id);
-                                            }}
-                                            className="w-full text-left px-3 py-1.5 text-xs text-[#0F292B] hover:bg-teal-50 hover:text-[#0D3B3E] flex items-center gap-2 transition-colors cursor-pointer"
-                                          >
-                                            <span
-                                              className="w-2 h-2 rounded-full shrink-0"
-                                              style={{ backgroundColor: s.dotColor }}
-                                            />
-                                            <span>{s.title}</span>
-                                          </button>
-                                        ))}
-                                      </div>
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
-                            );
-                          })
-                        )}
-                      </div>
+                      <Skeleton variant="text" width="60%" />
+                      <Skeleton variant="rectangular" height="88px" className="rounded-xl" />
+                      <Skeleton variant="rectangular" height="88px" className="rounded-xl" />
                     </div>
-                  );
-                })}
-              </div>
-            </div>
+                  ))}
+                </div>
+              ) : isBoardError ? (
+                <div className="p-8 text-center flex flex-col items-center gap-3 bg-error-container/10 border border-error/20 rounded-2xl">
+                  <span className="material-symbols-outlined text-error text-3xl">error</span>
+                  <p className="text-xs text-[#4A6062]">Unable to load leads pipeline board.</p>
+                  <Button variant="outline" size="sm" onClick={() => refetchBoard()}>
+                    Retry
+                  </Button>
+                </div>
+              ) : (
+                <div className="w-full overflow-x-auto snap-x snap-mandatory scroll-smooth pb-6 rounded-2xl">
+                  <div className="flex gap-4 items-start min-h-[620px] min-w-max pb-2">
+                    {stagesList.map((col) => {
+                      const stageData = boardData?.[col.id] || { total: 0, count: 0, leads: [], cards: [] };
+                      const rawList = stageData.leads || stageData.cards || [];
+                      const leadsList = rawList.filter((lead: Lead) => {
+                        if (filterSource && lead.source !== filterSource) return false;
+                        if (searchQuery.trim()) {
+                          const q = searchQuery.toLowerCase();
+                          return (
+                            lead.name?.toLowerCase().includes(q) ||
+                            lead.phone?.includes(q) ||
+                            lead.email?.toLowerCase().includes(q) ||
+                            lead.interest?.toLowerCase().includes(q)
+                          );
+                        }
+                        return true;
+                      });
+                      const isDragTarget = dragOverStage === col.id;
+
+                      return (
+                        <div
+                          key={col.id}
+                          data-testid={`kanban-column-${col.id}`}
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            e.dataTransfer.dropEffect = 'move';
+                            if (dragOverStage !== col.id) {
+                              setDragOverStage(col.id);
+                            }
+                          }}
+                          onDragLeave={() => {
+                            setDragOverStage(null);
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            setDragOverStage(null);
+                            const leadId = e.dataTransfer.getData('text/plain') || draggingLeadId;
+                            if (leadId) {
+                              const allLeads = Object.values(boardData || {}).flatMap((s) => s.leads || s.cards || []);
+                              const lead = allLeads.find((l) => l._id === leadId);
+                              if (lead) {
+                                handleStageChange(lead, col.id);
+                              }
+                              setDraggingLeadId(null);
+                            }
+                          }}
+                          className={`w-[280px] shrink-0 snap-start flex flex-col gap-3 p-3.5 rounded-2xl border transition-all ${
+                            isDragTarget
+                              ? 'ring-2 ring-[#3FA396] bg-teal-100/60 scale-[1.01] border-teal-300'
+                              : 'bg-white/70 backdrop-blur-sm border-teal-100/80 shadow-2xs'
+                          }`}
+                        >
+                          {/* Sticky Column Header */}
+                          <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-xs py-2 px-3 rounded-xl border border-teal-100/80 shadow-2xs flex items-center justify-between mb-1">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span
+                                className="w-2.5 h-2.5 rounded-full shrink-0"
+                                style={{ backgroundColor: col.dotColor }}
+                              />
+                              <span className="font-headline text-xs font-bold uppercase tracking-wider text-[#0F292B] truncate">
+                                {col.title}
+                              </span>
+                            </div>
+                            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-teal-50 border border-teal-100 text-[#0D3B3E] font-mono shrink-0 ml-1">
+                              {stageData.count ?? leadsList.length}
+                            </span>
+                          </div>
+
+                          {/* Cards Container */}
+                          <div className="flex flex-col gap-2.5 min-h-[140px]">
+                            {leadsList.length === 0 ? (
+                              <div className="py-10 text-center text-xs text-[#4A6062]/70 border-2 border-dashed border-teal-200/50 rounded-xl bg-white/40">
+                                No leads in this stage
+                              </div>
+                            ) : (
+                              leadsList.map((lead) => renderLeadCard(lead))
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </div>
       )}
@@ -1112,7 +1223,7 @@ export function StaffLeadsPage() {
                       onChange={(e) => handleStageChange(selectedLead, e.target.value as LeadStage)}
                       className="w-full text-xs font-semibold"
                     >
-                      {STAGES.map((s) => (
+                      {stagesList.map((s) => (
                         <option key={s.id} value={s.id}>
                           {s.title}
                         </option>
@@ -1295,6 +1406,112 @@ export function StaffLeadsPage() {
               disabled={!taskTitle.trim() || !taskDueDate}
             >
               Save Task
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Add Custom Stage Modal */}
+      <Modal
+        isOpen={createStageOpen}
+        onClose={() => {
+          setCreateStageOpen(false);
+          setNewStageTitle('');
+          setNewStageColor('#3FA396');
+          setCreateStageError(null);
+        }}
+        title="Add Pipeline Stage"
+        size="sm"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!newStageTitle.trim()) {
+              setCreateStageError('Stage title is required');
+              return;
+            }
+            createStageMutation.mutate({
+              title: newStageTitle.trim(),
+              dotColor: newStageColor,
+            });
+          }}
+          className="flex flex-col gap-4"
+        >
+          <p className="text-xs text-[#4A6062]">
+            Create a custom stage for tracking inquiries across the intake and consultation pipeline.
+          </p>
+
+          {createStageError && (
+            <div className="p-2.5 rounded-xl bg-error-container/20 border border-error/30 text-xs text-error font-medium">
+              {createStageError}
+            </div>
+          )}
+
+          <div>
+            <label className="block text-xs font-bold text-[#0F292B] mb-1">Stage Title</label>
+            <Input
+              placeholder="e.g. Insurance Verification"
+              value={newStageTitle}
+              onChange={(e) => {
+                setNewStageTitle(e.target.value);
+                if (createStageError) setCreateStageError(null);
+              }}
+              autoFocus
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-[#0F292B] mb-2">Stage Color</label>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              {[
+                { color: '#3FA396', name: 'Mint' },
+                { color: '#0E7C86', name: 'Teal' },
+                { color: '#3B82F6', name: 'Blue' },
+                { color: '#8B5CF6', name: 'Purple' },
+                { color: '#EC4899', name: 'Pink' },
+                { color: '#F59E0B', name: 'Amber' },
+                { color: '#10B981', name: 'Emerald' },
+                { color: '#64748B', name: 'Slate' },
+              ].map((c) => (
+                <button
+                  key={c.color}
+                  type="button"
+                  onClick={() => setNewStageColor(c.color)}
+                  className={`w-7 h-7 rounded-full transition-transform cursor-pointer flex items-center justify-center ${
+                    newStageColor === c.color ? 'ring-2 ring-offset-2 ring-[#0D3B3E] scale-110' : 'hover:scale-105'
+                  }`}
+                  style={{ backgroundColor: c.color }}
+                  title={c.name}
+                >
+                  {newStageColor === c.color && (
+                    <span className="material-symbols-outlined text-white text-[14px]">check</span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-teal-100">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setCreateStageOpen(false);
+                setNewStageTitle('');
+                setNewStageColor('#3FA396');
+                setCreateStageError(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              disabled={createStageMutation.isPending || !newStageTitle.trim()}
+            >
+              {createStageMutation.isPending ? 'Creating...' : 'Create Stage'}
             </Button>
           </div>
         </form>

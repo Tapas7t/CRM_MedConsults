@@ -428,11 +428,11 @@ describe('Staff (Reception) Portal Integration Suite', () => {
     expect(tagsTrack).toBeInTheDocument();
     expect(screen.getByTestId('stage-tag-all')).toHaveTextContent('All');
     expect(screen.getByTestId('stage-tag-new')).toHaveTextContent('New');
+    expect(screen.getByTestId('add-stage-button')).toBeInTheDocument();
 
-    // Click 'New' stage tag -> Board filters to only New column
+    // Click 'New' stage tag -> Board filters directly to single-stage card grid without redundant banner
     fireEvent.click(screen.getByTestId('stage-tag-new'));
-    expect(await screen.findByText(/filtering board to/i)).toBeInTheDocument();
-    expect(screen.getByTestId('kanban-column-new')).toBeInTheDocument();
+    expect(await screen.findByTestId('stage-grid-new')).toBeInTheDocument();
     expect(screen.queryByTestId('kanban-column-contacted')).not.toBeInTheDocument();
 
     // Inquiry Search box is present and filters
@@ -441,9 +441,8 @@ describe('Staff (Reception) Portal Integration Suite', () => {
     await userEvent.type(searchInput, 'Ananya');
     expect(searchInput).toHaveValue('Ananya');
 
-    // Click 'View All 7 Stages' restores all columns
-    const showAllBtn = screen.getByRole('button', { name: /show all 7 stages/i });
-    fireEvent.click(showAllBtn);
+    // Click 'All' restores all columns
+    fireEvent.click(screen.getByTestId('stage-tag-all'));
     expect(screen.getByTestId('kanban-column-contacted')).toBeInTheDocument();
   });
 

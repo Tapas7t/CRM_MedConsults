@@ -1,5 +1,6 @@
 import { Types } from 'mongoose';
 import { Lead, type ILeadDocument } from './lead.model.js';
+import { LeadStageModel, type ILeadStageDocument } from './leadStage.model.js';
 import { Patient } from '../patient/patient.model.js';
 import { Activity } from '../activity/activity.model.js';
 import { AuditLog } from '../auditLog/auditLog.model.js';
@@ -8,16 +9,131 @@ import { normalizePhone } from '../../utils/phone.js';
 import { generatePatientCode } from '../../utils/patientCode.js';
 import { notify, notifyStaffMembers } from '../../services/notification.service.js';
 import { AppError } from '../../middleware/errorHandler.js';
-import { LEAD_STAGES } from '../../types/index.js';
+import { LEAD_STAGES, DEFAULT_LEAD_STAGES } from '../../types/index.js';
 import type {
   CreateLeadInput,
   UpdateLeadInput,
   ChangeLeadStageInput,
   GetLeadsQuery,
   PublicEnquiryInput,
+  CreateLeadStageInput,
+  UpdateLeadStageInput,
 } from './lead.schemas.js';
 
 export class LeadService {
+  /**
+   * Fetch active lead stages ordered by `order: 1`.
+   * Seeds default system stages if database is empty.
+   */
+  async getStages() {
+    const count = await LeadStageModel.countDocuments({ isDeleted: false });
+    if (count === 0) {
+      for (const s of DEFAULT_LEAD_STAGES) {
+        await LeadStageModel.updateOne(
+          { key: s.key },
+          { $setOnInsert: { ...s, isDeleted: false } },
+          { upsert: true }
+        );
+      }
+    }
+    return LeadStageModel.find({ isDeleted: false }).sort({ order: 1 });
+  }
+
+  /**
+   * Create a new custom lead stage.
+   */
+  async createStage(input: CreateLeadStageInput, actor: IUserDocument) {
+    const rawKey = input.title
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '');
+    const key = rawKey || `stage_${Date.now()}`;
+
+    const existing = await LeadStageModel.findOne({ key, isDeleted: false });
+    if (existing) {
+      throw new AppError(409, 'CONFLICT', `A stage with key "${key}" already exists.`);
+    }
+
+    const last = await LeadStageModel.findOne({ isDeleted: false }).sort({ order: -1 });
+    const order = last ? last.order + 1 : 0;
+
+    const stage = await LeadStageModel.create({
+      key,
+      title: input.title.trim(),
+      dotColor: input.dotColor || '#3FA396',
+      order,
+      isSystem: false,
+      isDeleted: false,
+    });
+
+    await Activity.create({
+      entityType: 'Lead',
+      entityId: stage._id.toString(),
+      type: 'LEAD_STAGE_CREATED',
+      actorId: actor._id,
+      meta: { key: stage.key, title: stage.title },
+      at: new Date(),
+    });
+
+    return stage;
+  }
+
+  /**
+   * Update stage title, dotColor, or order.
+   */
+  async updateStage(id: string, input: UpdateLeadStageInput, _actor: IUserDocument) {
+    const filter = Types.ObjectId.isValid(id) ? { _id: id, isDeleted: false } : { key: id, isDeleted: false };
+    const stage = await LeadStageModel.findOne(filter);
+    if (!stage) {
+      throw new AppError(404, 'NOT_FOUND', 'Lead stage not found.');
+    }
+
+    if (input.title !== undefined) stage.title = input.title.trim();
+    if (input.dotColor !== undefined) stage.dotColor = input.dotColor.trim();
+    if (input.order !== undefined) stage.order = input.order;
+
+    await stage.save();
+    return stage;
+  }
+
+  /**
+   * Delete a custom lead stage (system stages and stages with active leads are protected).
+   */
+  async deleteStage(id: string, actor: IUserDocument) {
+    const filter = Types.ObjectId.isValid(id) ? { _id: id, isDeleted: false } : { key: id, isDeleted: false };
+    const stage = await LeadStageModel.findOne(filter);
+    if (!stage) {
+      throw new AppError(404, 'NOT_FOUND', 'Lead stage not found.');
+    }
+
+    if (stage.isSystem) {
+      throw new AppError(400, 'INVALID_REQUEST', 'Default system stages cannot be deleted.');
+    }
+
+    const activeLeadCount = await Lead.countDocuments({ stage: stage.key, isDeleted: false });
+    if (activeLeadCount > 0) {
+      throw new AppError(
+        409,
+        'CONFLICT',
+        `Cannot delete stage "${stage.title}" because it contains ${activeLeadCount} active lead(s). Please move the leads first.`
+      );
+    }
+
+    stage.isDeleted = true;
+    await stage.save();
+
+    await Activity.create({
+      entityType: 'Lead',
+      entityId: stage._id.toString(),
+      type: 'LEAD_STAGE_DELETED',
+      actorId: actor._id,
+      meta: { key: stage.key, title: stage.title },
+      at: new Date(),
+    });
+
+    return { message: `Stage "${stage.title}" deleted successfully.` };
+  }
   /**
    * Staff/Admin: List leads with search, filters, date range and pagination.
    */
@@ -25,7 +141,14 @@ export class LeadService {
     const { stage, source, ownerId, q, from, to, page, limit } = query;
     const filter: Record<string, any> = { isDeleted: false };
 
-    if (stage) filter.stage = stage;
+    if (stage) {
+      const stageList = await this.getStages();
+      const valid = stageList.some((s) => s.key === stage) || LEAD_STAGES.includes(stage as any);
+      if (!valid) {
+        throw new AppError(400, 'VALIDATION_ERROR', `Invalid stage query filter: "${stage}".`);
+      }
+      filter.stage = stage;
+    }
     if (source) filter.source = source;
     if (ownerId) filter.ownerId = new Types.ObjectId(ownerId);
 
@@ -66,21 +189,22 @@ export class LeadService {
    * Staff/Admin: Kanban board grouped by stage with count per stage and 20 newest cards.
    */
   async getLeadsBoard() {
+    const stageList = await this.getStages();
     const board: Record<string, { total: number; count: number; leads: any[]; cards: any[] }> = {};
 
-    for (const stage of LEAD_STAGES) {
+    for (const st of stageList) {
       const [leads, total] = await Promise.all([
-        Lead.find({ stage, isDeleted: false })
+        Lead.find({ stage: st.key, isDeleted: false })
           .sort({ createdAt: -1 })
           .limit(20)
           .populate('ownerId', 'name email')
           .populate('patientId', 'name patientCode'),
-        Lead.countDocuments({ stage, isDeleted: false }),
+        Lead.countDocuments({ stage: st.key, isDeleted: false }),
       ]);
-      board[stage] = { total, count: total, leads, cards: leads };
+      board[st.key] = { total, count: total, leads, cards: leads };
     }
 
-    return { board, stages: board };
+    return { board, stages: board, stageList };
   }
 
   /**
@@ -178,6 +302,12 @@ export class LeadService {
     const lead = await Lead.findOne({ _id: id, isDeleted: false });
     if (!lead) {
       throw new AppError(404, 'NOT_FOUND', 'Lead not found.');
+    }
+
+    const stageList = await this.getStages();
+    const validStage = stageList.some((s) => s.key === input.stage) || LEAD_STAGES.includes(input.stage as any);
+    if (!validStage) {
+      throw new AppError(400, 'INVALID_REQUEST', `Stage "${input.stage}" does not exist in the pipeline.`);
     }
 
     const previousStage = lead.stage;

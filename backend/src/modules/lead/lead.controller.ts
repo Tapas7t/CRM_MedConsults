@@ -98,6 +98,54 @@ export class LeadController {
     }
   }
 
+  async getStages(_req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await leadService.getStages();
+      res.status(200).json({
+        success: true,
+        data: { stages: result },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async createStage(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await leadService.createStage(req.body, req.user!);
+      res.status(201).json({
+        success: true,
+        data: { stage: result },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async updateStage(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await leadService.updateStage(req.params.id as string, req.body, req.user!);
+      res.status(200).json({
+        success: true,
+        data: { stage: result },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async deleteStage(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await leadService.deleteStage(req.params.id as string, req.user!);
+      res.status(200).json({
+        success: true,
+        data: result,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
   async handlePublicEnquiry(req: Request, res: Response, next: NextFunction) {
     try {
       const result = await leadService.handlePublicEnquiry(req.body, req.ip);

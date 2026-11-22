@@ -885,7 +885,7 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
 ---
 
 ### 39. Get Leads Kanban Board (`GET /leads/board`)
-- **Description**: Grouped pipeline representation of leads across all 7 stages (`new`, `contacted`, `consultation_booked`, `consulted`, `follow_up`, `closed`, `lost`), providing count per stage and the 20 newest cards per column.
+- **Description**: Grouped pipeline representation of leads across all active pipeline stages (default 7 stages plus custom stages), providing count per stage, the 20 newest cards per column, and `stageList` metadata.
 - **Auth**: `Authorization: Bearer <accessToken>` (Staff or Admin)
 - **Responses**:
   - `200 OK`:
@@ -895,16 +895,77 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
       "data": {
         "stages": {
           "new": { "count": 12, "cards": [ ... ] },
-          "contacted": { "count": 8, "cards": [ ... ] },
-          "consultation_booked": { "count": 5, "cards": [ ... ] },
-          "consulted": { "count": 4, "cards": [ ... ] },
-          "follow_up": { "count": 3, "cards": [ ... ] },
-          "closed": { "count": 15, "cards": [ ... ] },
-          "lost": { "count": 2, "cards": [ ... ] }
-        }
+          "contacted": { "count": 8, "cards": [ ... ] }
+        },
+        "stageList": [
+          { "key": "new", "title": "New", "dotColor": "#3FA396", "order": 0, "isSystem": true }
+        ]
       }
     }
     ```
+
+---
+
+### 39a. List Pipeline Stages (`GET /leads/stages`)
+- **Description**: Lists all active lead pipeline stages (built-in and custom) sorted by display order.
+- **Auth**: `Authorization: Bearer <accessToken>` (Staff or Admin)
+- **Responses**:
+  - `200 OK`:
+    ```json
+    {
+      "success": true,
+      "data": {
+        "stages": [
+          { "_id": "...", "key": "new", "title": "New", "dotColor": "#3FA396", "order": 0, "isSystem": true },
+          { "_id": "...", "key": "contacted", "title": "Contacted", "dotColor": "#0E7C86", "order": 1, "isSystem": true }
+        ]
+      }
+    }
+    ```
+
+---
+
+### 39b. Create Custom Pipeline Stage (`POST /leads/stages`)
+- **Description**: Creates a new customizable stage in the leads pipeline.
+- **Auth**: `Authorization: Bearer <accessToken>` (Staff or Admin)
+- **Request Body**:
+```json
+{
+  "title": "Insurance Verification",
+  "dotColor": "#8B5CF6"
+}
+```
+- **Responses**:
+  - `201 Created`: Stage created.
+  - `400 Bad Request` (`VALIDATION_ERROR`): Missing or invalid title / color.
+  - `409 Conflict` (`CONFLICT`): A stage with this key already exists.
+
+---
+
+### 39c. Update Pipeline Stage (`PATCH /leads/stages/:id`)
+- **Description**: Updates stage title, dotColor, or display order.
+- **Auth**: `Authorization: Bearer <accessToken>` (Staff or Admin)
+- **Request Body**:
+```json
+{
+  "title": "Pre-consultation Review",
+  "dotColor": "#0D9488"
+}
+```
+- **Responses**:
+  - `200 OK`: Updated stage object.
+  - `404 Not Found` (`NOT_FOUND`): Stage does not exist.
+
+---
+
+### 39d. Delete Custom Pipeline Stage (`DELETE /leads/stages/:id`)
+- **Description**: Soft deletes a custom pipeline stage. System default stages cannot be deleted. Stages containing active leads cannot be deleted until leads are moved.
+- **Auth**: `Authorization: Bearer <accessToken>` (Staff or Admin)
+- **Responses**:
+  - `200 OK`: `{ "success": true, "data": { "message": "Stage deleted successfully." } }`
+  - `400 Bad Request` (`INVALID_REQUEST`): Attempted deletion of default system stage.
+  - `409 Conflict` (`CONFLICT`): Stage contains active leads.
+  - `404 Not Found` (`NOT_FOUND`): Stage does not exist.
 
 ---
 
