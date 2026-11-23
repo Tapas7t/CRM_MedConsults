@@ -2006,7 +2006,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"doctorId\": \"{{doctorId}}\",\n  \"name\": \"Ramesh Gupta\",\n  \"phone\": \"+919820334455\",\n  \"gender\": \"male\",\n  \"reason\": \"Acute fever and headache\"\n}"
+              "raw": "{\n  \"doctorId\": \"{{doctorId}}\",\n  \"start\": \"2026-11-23T11:30:00+05:30\",\n  \"name\": \"Ramesh Gupta\",\n  \"phone\": \"+919820334455\",\n  \"gender\": \"male\",\n  \"reason\": \"Acute fever and headache\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/appointments/walk-in",
@@ -2020,7 +2020,7 @@
                 "walk-in"
               ]
             },
-            "description": "Registers a walk-in patient at clinic reception. Issues next queue token without consuming calendar slots."
+            "description": "Registers a walk-in patient at clinic reception. Issues next queue token without consuming calendar slots. Optionally accepts a specific available start slot for today."
           }
         },
         {

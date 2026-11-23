@@ -97,8 +97,10 @@ export function StaffOverviewPage() {
       return res.data.data.appointment;
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['appointments'] });
       queryClient.invalidateQueries({ queryKey: ['appointments-today'] });
       queryClient.invalidateQueries({ queryKey: ['appointments-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['queue-today'] });
     },
     onError: (err: any) => {
       const apiErr = getApiError(err);
@@ -134,6 +136,8 @@ export function StaffOverviewPage() {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks', 'today'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks-due-today'] });
     },
   });
 
@@ -141,7 +145,7 @@ export function StaffOverviewPage() {
   const waitingWalkIns = todayAppointments.filter(
     (a) => a.isWalkIn && a.status === 'checked_in'
   ).length;
-  const followUpsDueCount = todayTasks.filter((t) => t.status === 'pending').length;
+  const followUpsDueCount = todayTasks.filter((t) => t.status !== 'completed').length;
   const newInquiriesCount = newLeadsData?.pagination?.total ?? 0;
 
   return (

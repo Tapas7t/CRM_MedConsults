@@ -1175,12 +1175,13 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
 ---
 
 ### 49. Walk-In Registration (`POST /appointments/walk-in`)
-- **Description**: Registers a walk-in patient at clinic reception. Finds existing patient by phone or creates one. Creates an appointment with `isWalkIn: true`, `start: now`, `status: checked_in`, and the next atomic token number. Walk-ins do not consume bookable calendar slots.
+- **Description**: Registers a walk-in patient at clinic reception. Finds existing patient by phone or creates one. Creates an appointment with `isWalkIn: true`, `start: input.start || now`, `status: checked_in`, and the next atomic token number. Supports optional `start` time to assign the patient to a specific available slot today. Walk-ins do not consume bookable calendar slots.
 - **Auth**: `Authorization: Bearer <accessToken>` (Staff or Admin)
 - **Request Body**:
 ```json
 {
   "doctorId": "673b22e18d6a36bc6ad50220",
+  "start": "2026-11-23T11:30:00+05:30",
   "name": "Ramesh Gupta",
   "phone": "+919820334455",
   "gender": "male",

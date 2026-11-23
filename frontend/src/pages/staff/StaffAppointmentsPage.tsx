@@ -278,7 +278,9 @@ export function StaffAppointmentsPage() {
       setCodeScanResult(null);
       setCodeScanInput('');
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
+      queryClient.invalidateQueries({ queryKey: ['appointments-today'] });
       queryClient.invalidateQueries({ queryKey: ['appointments-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['queue-today'] });
     } catch (err: any) {
       const apiErr = getApiError(err);
       setCodeScanError(apiErr.message);
@@ -295,7 +297,9 @@ export function StaffAppointmentsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
+      queryClient.invalidateQueries({ queryKey: ['appointments-today'] });
       queryClient.invalidateQueries({ queryKey: ['appointments-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['queue-today'] });
     },
     onError: (err: any) => {
       const apiErr = getApiError(err);
@@ -310,7 +314,9 @@ export function StaffAppointmentsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
+      queryClient.invalidateQueries({ queryKey: ['appointments-today'] });
       queryClient.invalidateQueries({ queryKey: ['appointments-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['queue-today'] });
     },
     onError: (err: any) => {
       const apiErr = getApiError(err);
@@ -328,7 +334,9 @@ export function StaffAppointmentsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
+      queryClient.invalidateQueries({ queryKey: ['appointments-today'] });
       queryClient.invalidateQueries({ queryKey: ['appointments-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['queue-today'] });
       setCancelModalOpen(false);
       setAppointmentToCancel(null);
       setCancelReason('');
@@ -351,6 +359,9 @@ export function StaffAppointmentsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
+      queryClient.invalidateQueries({ queryKey: ['appointments-today'] });
+      queryClient.invalidateQueries({ queryKey: ['appointments-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['queue-today'] });
       setRescheduleModalOpen(false);
       setAppointmentToReschedule(null);
       setRescheduleSlot(null);

@@ -159,6 +159,12 @@ All commands must be executed from the repository root:
 - 2026-11-21: Hero Scene Minimalist Polish: Borderless Clean Cutout with Seamless Glow Blend
   Removed artificial card outlines, borders, and cluttering badges around the doctors photo per user feedback. The clinicians transparent cutout now stands cleanly on an ambient radial mint glow with a gentle linear-gradient alpha mask dissolving the bottom edge into the hero background with zero hard borders or straight lines.
 
+- 2026-11-23: Front-Desk Reception Polish: Walk-In Available Slot Sync, Cancellation Cache Invalidation, and Tasks Count Calibration
+  - Walk-in slot timing sync: Extended `walkInAppointmentSchema` and `createWalkIn()` service with optional `start` parameter. In `WalkInModal.tsx`, dynamically fetches today's free consultation slots from `GET /doctors/:id/slots?date=today`, enabling reception staff to choose between an immediate walk-in token or picking a specific available consultation slot for today.
+  - Walk-in cancellation sync: Added `['appointments-today']` query invalidation across all appointment mutations in `StaffAppointmentsPage.tsx` and `StaffOverviewPage.tsx`, ensuring cancelled walk-ins immediately clear from "WALK-INS WAITING" and "Today's Appointments" stat counts.
+  - Task count sync: Corrected task status filter on `StaffOverviewPage.tsx` to `status !== 'completed'` (accounting for active MongoDB tasks having `status: 'open'`), synchronizing the "My Tasks Today" badge, "Tasks Due Today" stat card, and sidebar counter.
+  - Portal back button: Replaced bordered button styling with a clean, borderless arrow icon in `PortalLayout.tsx`.
+
 - 2026-11-21: Full-Height Hero Visual Cover, Green Glass Bubbles & Enhanced 3D Parallax Tilt
   Addressed visual feedback on the hero section on branch `experiment/theme-update`:
   - **Full Section Cover**: Calibrated desktop hero section padding (`lg:pb-0`) and right column alignment (`self-stretch items-end`) so the clinician visual covers the full section height (up to 700px) and anchors seamlessly to the bottom wave curve.

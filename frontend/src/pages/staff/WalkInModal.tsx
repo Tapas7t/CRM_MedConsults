@@ -9,7 +9,8 @@ import { FormField } from '../../components/ui/FormField';
 import { Avatar } from '../../components/ui/Avatar';
 import { Badge } from '../../components/ui/Badge';
 import { QueuePass } from '../../components/QueuePass';
-import type { DoctorPublic, Patient, ApiSuccessResponse, Appointment } from '../../types';
+import { getTodayKolkataString, formatKolkataTime } from '../../lib/date';
+import type { DoctorPublic, Patient, ApiSuccessResponse, Appointment, Slot, DoctorSlotsResponse } from '../../types';
 
 export interface WalkInModalProps {
   isOpen: boolean;
@@ -33,8 +34,11 @@ export function WalkInModal({ isOpen, onClose, onSuccess }: WalkInModalProps) {
 
   // Appointment fields
   const [doctorId, setDoctorId] = useState('');
+  const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
   const [reason, setReason] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+
+  const todayKolkata = getTodayKolkataString();
 
   // Success state with pass details
   const [confirmedData, setConfirmedData] = useState<{
@@ -44,6 +48,7 @@ export function WalkInModal({ isOpen, onClose, onSuccess }: WalkInModalProps) {
     specialty: string;
     clinicRoom: string;
     patientName: string;
+    slotTime?: string;
   } | null>(null);
 
   // Fetch approved doctors with online status
@@ -69,6 +74,21 @@ export function WalkInModal({ isOpen, onClose, onSuccess }: WalkInModalProps) {
     enabled: isOpen && patientMode === 'existing' && searchPhone.trim().length >= 4,
   });
 
+  // Fetch available slots for today for selected doctor
+  const { data: slotsData, isLoading: isSlotsLoading } = useQuery({
+    queryKey: ['doctor-slots', doctorId, todayKolkata],
+    queryFn: async () => {
+      if (!doctorId) return null;
+      const res = await api.get<ApiSuccessResponse<DoctorSlotsResponse>>(
+        `/doctors/${doctorId}/slots?date=${todayKolkata}`
+      );
+      return res.data.data;
+    },
+    enabled: isOpen && !!doctorId,
+  });
+
+  const availableSlots: Slot[] = slotsData?.slots || [];
+
   // Reset form on open/close
   useEffect(() => {
     if (!isOpen) {
@@ -80,11 +100,13 @@ export function WalkInModal({ isOpen, onClose, onSuccess }: WalkInModalProps) {
       setDob('');
       setGender('male');
       setDoctorId('');
+      setSelectedSlot(null);
       setReason('');
       setFormError(null);
       setConfirmedData(null);
     } else if (doctors.length > 0 && !doctorId) {
       setDoctorId(doctors[0]._id);
+      setSelectedSlot(null);
     }
   }, [isOpen, doctors]);
 
@@ -96,6 +118,10 @@ export function WalkInModal({ isOpen, onClose, onSuccess }: WalkInModalProps) {
         doctorId,
         reason: reason.trim() || undefined,
       };
+
+      if (selectedSlot) {
+        payload.start = selectedSlot.start;
+      }
 
       if (patientMode === 'existing' && selectedPatient) {
         payload.patientId = selectedPatient._id;
@@ -132,6 +158,7 @@ export function WalkInModal({ isOpen, onClose, onSuccess }: WalkInModalProps) {
         specialty: doc?.specialty || 'General OPD',
         clinicRoom: doc?.clinicRoom || 'Room 101',
         patientName,
+        slotTime: selectedSlot ? formatKolkataTime(selectedSlot.start) : 'Immediate Queue',
       });
 
       if (onSuccess) {
@@ -183,6 +210,7 @@ export function WalkInModal({ isOpen, onClose, onSuccess }: WalkInModalProps) {
 
             <div className="mt-4 pt-4 border-t border-teal-100/80 w-full flex items-center justify-around text-xs text-[#0D3B3E] font-medium">
               <span>Appointment Code: <strong className="font-mono">{confirmedData.appointmentCode}</strong></span>
+              <span>Time: <strong>{confirmedData.slotTime}</strong></span>
               <span>Payment: <strong>Pay at clinic</strong></span>
             </div>
           </div>
@@ -196,7 +224,7 @@ export function WalkInModal({ isOpen, onClose, onSuccess }: WalkInModalProps) {
               doctorName={confirmedData.doctorName}
               specialty={confirmedData.specialty}
               clinicRoom={confirmedData.clinicRoom}
-              estimatedWait="Queue position active"
+              estimatedWait={confirmedData.slotTime || 'Queue position active'}
               status="Checked In"
             />
           </div>
@@ -368,7 +396,10 @@ export function WalkInModal({ isOpen, onClose, onSuccess }: WalkInModalProps) {
             <Select
               id="walkin-doctor"
               value={doctorId}
-              onChange={(e) => setDoctorId(e.target.value)}
+              onChange={(e) => {
+                setDoctorId(e.target.value);
+                setSelectedSlot(null);
+              }}
               required
             >
               {doctors.map((doc) => (
@@ -378,6 +409,70 @@ export function WalkInModal({ isOpen, onClose, onSuccess }: WalkInModalProps) {
               ))}
             </Select>
           </FormField>
+
+          {/* 2.1 Consultation Slot / Timing Selection */}
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-[#0F292B] uppercase tracking-wider">
+                Slot Timing (Today)
+              </span>
+              <span className="text-[11px] text-[#4A6062]">
+                {availableSlots.length} available slot{availableSlots.length === 1 ? '' : 's'}
+              </span>
+            </div>
+
+            {/* Quick Option: Immediate Queue */}
+            <div className="flex items-center gap-2 mb-1">
+              <button
+                type="button"
+                onClick={() => setSelectedSlot(null)}
+                className={`flex-1 py-2 px-3 text-xs font-semibold rounded-xl border transition-all flex items-center justify-center gap-1.5 ${
+                  selectedSlot === null
+                    ? 'bg-[#0D3B3E] text-white border-[#0D3B3E] shadow-xs'
+                    : 'bg-white text-[#0F292B] border-teal-200/60 hover:bg-teal-50/40'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[16px]">bolt</span>
+                <span>Queue Now (Immediate Token)</span>
+              </button>
+            </div>
+
+            {/* Slots Grid */}
+            {isSlotsLoading ? (
+              <div className="p-3 text-xs text-[#4A6062] flex items-center justify-center gap-2 bg-teal-50/30 rounded-xl border border-teal-100/50">
+                <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
+                <span>Checking available slots for today...</span>
+              </div>
+            ) : availableSlots.length > 0 ? (
+              <div className="flex flex-col gap-1.5">
+                <span className="text-[11px] text-[#4A6062]">Or pick a specific available consultation slot:</span>
+                <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5 max-h-36 overflow-y-auto p-1.5 border border-teal-100 rounded-xl bg-teal-50/20">
+                  {availableSlots.map((slot) => {
+                    const isSelected = selectedSlot?.start === slot.start;
+                    return (
+                      <button
+                        key={slot.start}
+                        type="button"
+                        onClick={() => setSelectedSlot(slot)}
+                        className={`py-1.5 px-2 rounded-lg text-xs font-medium border text-center transition-all ${
+                          isSelected
+                            ? 'bg-[#3FA396] text-white border-[#3FA396] shadow-xs font-bold'
+                            : 'bg-white text-[#0D3B3E] border-teal-100 hover:border-teal-300 hover:bg-teal-50/50'
+                        }`}
+                      >
+                        {formatKolkataTime(slot.start)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-500 text-xs flex items-center gap-2">
+                <span className="material-symbols-outlined text-sm">info</span>
+                <span>No pre-scheduled bookable slots remaining today. Patient will be registered as an immediate OPD walk-in.</span>
+              </div>
+            )}
+          </div>
 
           {/* 3. Reason for Visit (Max 120 chars) */}
           <FormField

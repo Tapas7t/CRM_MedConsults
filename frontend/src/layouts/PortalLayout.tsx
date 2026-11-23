@@ -7,7 +7,7 @@ import { Avatar } from '../components/ui/Avatar';
 import { NotificationBell } from '../components/notifications/NotificationBell';
 import { RouteErrorBoundary } from '../components/RouteErrorBoundary';
 import { api } from '../lib/api';
-import type { UserRole, ApiSuccessResponse, DoctorPublic, AppointmentsSummaryData } from '../types';
+import type { UserRole, ApiSuccessResponse, DoctorPublic, AppointmentsSummaryData, TaskItem } from '../types';
 
 export interface NavItemConfig {
   label: string;
@@ -284,7 +284,9 @@ export function PortalLayout() {
   const { data: tasksData } = useQuery({
     queryKey: ['tasks-due-today', 'clinic-now'],
     queryFn: async () => {
-      const res = await api.get<ApiSuccessResponse<{ total?: number }>>('/tasks?tab=today');
+      const res = await api.get<ApiSuccessResponse<{ pagination?: { total?: number }; total?: number; tasks?: TaskItem[] }>>(
+        '/tasks?tab=today'
+      );
       return res.data.data;
     },
     refetchInterval: 30000,
@@ -332,7 +334,7 @@ export function PortalLayout() {
   const doctorsList = summaryDoctors?.list || doctors.slice(0, 4);
 
   const patientsWaiting = apptSummary?.counts?.checked_in ?? 0;
-  const tasksDueToday = tasksData?.total ?? 0;
+  const tasksDueToday = tasksData?.pagination?.total ?? tasksData?.total ?? tasksData?.tasks?.length ?? 0;
 
   const handleLogout = async () => {
     await logout();
@@ -974,15 +976,15 @@ export function PortalLayout() {
               <span className="material-symbols-outlined text-[22px] text-[#3FA396]">menu</span>
             </button>
 
-            {/* Back to previous screen button */}
+            {/* Back to previous screen button (Clean borderless arrow) */}
             <button
               type="button"
               onClick={() => navigate(-1)}
               title="Go back to previous screen"
               aria-label="Go back to previous screen"
-              className="p-1.5 rounded-xl text-[#4A6062] hover:text-[#0D3B3E] hover:bg-teal-50 transition-colors cursor-pointer flex items-center justify-center border border-teal-100/80 bg-white/80 shadow-2xs hover:shadow-xs active:scale-95"
+              className="p-1 text-[#3FA396] hover:text-[#0D3B3E] transition-all cursor-pointer flex items-center justify-center -ml-1 hover:-translate-x-0.5 active:scale-90"
             >
-              <span className="material-symbols-outlined text-[18px] text-[#3FA396]" aria-hidden="true">
+              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
                 arrow_back
               </span>
             </button>

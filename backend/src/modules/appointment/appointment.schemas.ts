@@ -24,6 +24,7 @@ export const cancelAppointmentSchema = z.object({
 export const walkInAppointmentSchema = z
   .object({
     doctorId: objectIdSchema,
+    start: z.string().datetime({ offset: true }).optional(),
     reason: z.string().trim().max(120, 'Reason cannot exceed 120 characters').optional(),
     patientId: objectIdSchema.optional(),
     name: z.string().trim().min(2).max(100).optional(),

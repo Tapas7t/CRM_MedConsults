@@ -1027,8 +1027,14 @@ export class AppointmentService {
     const tokenNumber = counter.value;
 
     const appointmentCode = generateAppointmentCode();
-    const startTime = new Date();
-    const endTime = new Date(Date.now() + (doctor.slotMinutes || 15) * 60 * 1000);
+    let startTime = new Date();
+    if (input.start) {
+      const parsedStart = new Date(input.start);
+      if (!isNaN(parsedStart.getTime()) && getKolkataDateString(parsedStart) === todayKolkata) {
+        startTime = parsedStart;
+      }
+    }
+    const endTime = new Date(startTime.getTime() + (doctor.slotMinutes || 15) * 60 * 1000);
 
     const appointment = await Appointment.create({
       appointmentCode,
