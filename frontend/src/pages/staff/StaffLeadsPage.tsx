@@ -783,10 +783,10 @@ export function StaffLeadsPage() {
         }
       />
 
-      {/* Stage Filter Tags Track (All in first place, followed by 7 stages with live counts) */}
+      {/* Stage Filter Tags Track (Visible horizontal scrollbar with drag-and-drop) */}
       <div
         data-testid="stage-filter-tags"
-        className="p-1 bg-teal-50/70 border border-teal-100/80 rounded-full shadow-inner flex items-center gap-1 overflow-x-auto max-w-full [scrollbar-width:none]"
+        className="p-1.5 pb-2.5 bg-teal-50/70 border border-teal-100/80 rounded-2xl shadow-inner flex items-center gap-1.5 overflow-x-auto max-w-full custom-horizontal-scrollbar"
       >
         <button
           type="button"
@@ -847,7 +847,6 @@ export function StaffLeadsPage() {
               }`}
               title={`Drag to reorder "${s.title}" or click to filter`}
             >
-              <span className="material-symbols-outlined text-[13px] opacity-40 -mr-1">drag_indicator</span>
               <span
                 className="w-2 h-2 rounded-full shrink-0"
                 style={{ backgroundColor: s.dotColor }}

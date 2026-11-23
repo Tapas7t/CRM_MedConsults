@@ -204,3 +204,24 @@ html {
   animation: fadeIn 0.15s ease-out forwards;
 }
 
+/* Custom horizontal scrollbar for stage filter track */
+.custom-horizontal-scrollbar::-webkit-scrollbar {
+  height: 6px;
+}
+.custom-horizontal-scrollbar::-webkit-scrollbar-track {
+  background: rgba(204, 237, 232, 0.4);
+  border-radius: 9999px;
+}
+.custom-horizontal-scrollbar::-webkit-scrollbar-thumb {
+  background: #7a9896;
+  border-radius: 9999px;
+}
+.custom-horizontal-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #3fa396;
+}
+.custom-horizontal-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #7a9896 rgba(204, 237, 232, 0.4);
+}
+
+

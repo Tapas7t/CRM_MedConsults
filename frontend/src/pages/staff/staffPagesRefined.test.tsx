@@ -243,7 +243,7 @@ describe('Staff Portal Refinements', () => {
       expect(noLeadsIndicators.length).toBeGreaterThanOrEqual(1);
     });
 
-    it('summary chips show counts with drag handles and Add Stage button', async () => {
+    it('summary chips show counts without 6-dot drag handles, with draggable pills, visible scrollbar, and Add Stage', async () => {
       (api.get as any).mockImplementation((url: string) => {
         if (url.includes('/leads/board')) {
           return Promise.resolve({
@@ -281,8 +281,14 @@ describe('Staff Portal Refinements', () => {
         expect(screen.getByText('Add Stage')).toBeInTheDocument();
       });
 
-      // Contains drag handle and Add Stage button
-      expect(screen.getAllByText('drag_indicator').length).toBeGreaterThanOrEqual(1);
+      // 6 dots (drag_indicator) removed
+      expect(screen.queryByText('drag_indicator')).not.toBeInTheDocument();
+
+      // Pills remain draggable
+      expect(screen.getByTestId('stage-tag-new')).toHaveAttribute('draggable', 'true');
+
+      // Scrollbar container has custom horizontal scrollbar class
+      expect(screen.getByTestId('stage-filter-tags')).toHaveClass('custom-horizontal-scrollbar');
     });
   });
 

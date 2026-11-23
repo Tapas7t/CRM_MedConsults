@@ -425,6 +425,8 @@ All commands must be executed from the repository root:
   - **Leads Pipeline Kanban (`/staff/leads`)**:
     - Restored dynamic pipeline stages: "Add Stage" button with color picker modal (`POST /api/v1/leads/stages`) and stage deletion with zero-lead guard (`DELETE /api/v1/leads/stages/:id`).
     - Restored HTML5 drag-and-drop on stage pills for instant pipeline reordering, persisted via `PUT /api/v1/leads/stages/reorder`.
+    - Removed the 6-dot (`drag_indicator`) handle icon from in front of each stage chip for a clean aesthetic while keeping stage pills draggable.
+    - Added a visible custom horizontal scrollbar below the stage filter track (`custom-horizontal-scrollbar` in `index.css`) with a rounded mint track (`rgba(204, 237, 232, 0.4)`) and teal thumb (`#7a9896` / `#3fa396`) for seamless horizontal scrolling across all stages.
     - Single-stage card grid and multi-column Kanban board with smooth scroll. Empty columns display `"No leads"` and accept card drops.
     - Full drag-and-drop of lead cards and card Move menu verified across all columns.
   - **Tasks Management (`/staff/tasks`)**:
