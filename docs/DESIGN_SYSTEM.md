@@ -167,3 +167,24 @@ Enhanced `StatCard` to support interactive filtering behavior across dashboards:
 - **Keyboard & Accessibility**: When `onClick` is provided, wraps the card content in an accessible `<button>` element with `type="button"`, `aria-pressed={isActive}`, and full keyboard navigation.
 - **Active State Tokens**: `border-[#3FA396] ring-2 ring-[#3FA396]/20 bg-[#F4FBF9]` with deep forest teal label styling for unambiguous visual affordance.
 
+---
+
+## 10. Consultation Notes Patterns & Editor Standards
+
+The Doctor Consultation Notes Editor (`DoctorNotesEditor.tsx`) follows strict portal design and accessibility standards:
+- **Strict Plain Text**: Plain text only with zero HTML rendering to guarantee complete protection against XSS injection. 5000 character limit with real-time countdown counter (`{body.length} / 5000`).
+- **Template Action Insertion**: Five rapid-insert buttons (`Complaint`, `Findings`, `Diagnosis`, `Plan`, `Follow-up`) styled with subtle surface containers (`bg-[#F0F7F5] text-[#0D3B3E] hover:bg-[#E6F4F1]`).
+- **Explicit Visibility Radio Chips**: Three distinct options with human-readable labels and dedicated helper text:
+  - "Private to me" (`clinical`) — Confidential physician assessment; inaccessible to patient, staff, or admin.
+  - "Shared with patient" (`shared`) — Visible to patient in their portal once finalised.
+  - "Internal: doctors and clinic staff" (`internal`) — Administrative clinical coordination note.
+- **Drafts, Autosave & Browser Guard**:
+  - Visible Draft status chip (`StatusChip` with amber warning variant).
+  - Manual "Save Draft" button.
+  - Automatic autosave triggered after 5 seconds of keyboard inactivity once a draft note is created.
+  - `beforeunload` event listener preventing accidental tab closure with unsaved changes.
+- **Finalise & Permanent Lock**: Finalising transitions the note to locked read-only state guarded by an accessible `ConfirmModal` detailing the irreversible nature of finalisation.
+- **Correction Addenda (`amends`)**: Locked notes feature an "Add correction" action creating a child note linked via `amends`, rendering bidirectional links ("Amends note from..." and "Amended by note from...") with date and author metadata.
+- **Self-Assigned Follow-up Task**: 1-click modal action creating a task self-assigned to the doctor and linked to the patient with a target due date.
+
+

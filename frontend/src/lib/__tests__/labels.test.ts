@@ -11,6 +11,7 @@ import {
   DOCTOR_APPROVAL_LABELS,
   GENDER_LABELS,
   USER_ROLE_LABELS,
+  NOTE_VISIBILITY_LABELS,
   formatAppointmentStatus,
   formatAppointmentType,
   formatLeadStage,
@@ -22,6 +23,7 @@ import {
   formatDoctorApproval,
   formatGender,
   formatRole,
+  formatNoteVisibility,
 } from '../labels';
 
 describe('Centralized Enum Labels and Formatters', () => {
@@ -37,6 +39,7 @@ describe('Centralized Enum Labels and Formatters', () => {
     { name: 'DOCTOR_APPROVAL_LABELS', dict: DOCTOR_APPROVAL_LABELS },
     { name: 'GENDER_LABELS', dict: GENDER_LABELS },
     { name: 'USER_ROLE_LABELS', dict: USER_ROLE_LABELS },
+    { name: 'NOTE_VISIBILITY_LABELS', dict: NOTE_VISIBILITY_LABELS },
   ];
 
   it('ensures no raw dictionary label contains an underscore', () => {
@@ -158,6 +161,12 @@ describe('Centralized Enum Labels and Formatters', () => {
       expect(formatRole('doctor')).toBe('Doctor');
       expect(formatRole('staff')).toBe('Reception Staff');
       expect(formatRole('admin')).toBe('Administrator');
+    });
+
+    it('formats note visibility options', () => {
+      expect(formatNoteVisibility('clinical')).toBe('Private to me');
+      expect(formatNoteVisibility('shared')).toBe('Shared with patient');
+      expect(formatNoteVisibility('internal')).toBe('Internal: doctors and clinic staff');
     });
   });
 });

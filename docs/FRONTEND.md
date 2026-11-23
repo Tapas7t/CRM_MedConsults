@@ -372,11 +372,38 @@ The Doctor Portal provides clinicians with a clinical workspace for consultation
 - **Editable Credentials**: Bio, qualifications (tags), languages (tags), consultation fee (₹ INR), clinic room (`PATCH /api/v1/doctors/me`), name and phone (`PATCH /api/v1/users/me`).
 - **Read-Only Verification**: Specialty, state medical council registration number, and approval status chip.
 
-### 6. Assigned Patients & Privacy Guard (`src/pages/doctor/DoctorPatientsPage.tsx` & `DoctorPatientDetailPage.tsx`)
+### 6. Assigned Patients & Patient Workspace (`src/pages/doctor/DoctorPatientsPage.tsx` & `DoctorPatientDetailPage.tsx`)
 - **Route**: `/doctor/patients` and `/doctor/patients/:id`
-- **Strict Privacy**: A doctor only sees patients who have appointments under their direct care. If an unauthorized patient ID is requested, the API returns 404 and the UI renders a friendly clinical not-found page with a link to return to assigned patients.
+- **Assigned Patients Directory (`/doctor/patients`)**:
+  - Fetches assigned patients via `GET /api/v1/doctors/me/patients` with search (`q`), pagination, and responsive layouts.
+  - Table columns on desktop: Patient Name & Code, Age & Gender (computed from DOB), Phone, Visit Count, Last Visit Date, Next Appointment, Actions ("Open Workspace").
+  - Mobile card view on `<768px` viewports displaying avatar, patient code, phone, visit count badge, last/next visits, and full-width "Open Workspace" button.
+- **Patient Workspace (`/doctor/patients/:id`)**:
+  - Clinician dossier header: Patient Name, Age from DOB, Gender, Phone, Patient Code, and Quick Action buttons ("New Note", "Create Task").
+  - Three dedicated tabs:
+    - **Overview**: Next scheduled consultation card, appointment history with this doctor, and open follow-up tasks checklist.
+    - **Consultation Notes**: Clinical note timeline, draft indicators, locked finalised notes, correction addenda with bidirectional amends links, and slide-out editor drawer.
+    - **Tasks**: Scoped patient follow-up tasks with optimistic checkbox completion and new task modal.
+  - **Strict Privacy**: A doctor only sees patients who have appointments under their direct care. If an unauthorized or unassigned patient ID is requested, the API returns 404 and the UI renders a friendly clinical not-found page with a link to return to assigned patients.
 
-### 7. Approval Gate (`src/pages/doctor/DoctorApprovalGate.tsx`)
+### 7. Clinical Consultation Notes & Editor (`src/pages/doctor/DoctorNotesPage.tsx` & `DoctorNotesEditor.tsx`)
+- **Doctor Notes Center (`/doctor/notes`)**:
+  - Scoped to notes authored by the logged-in doctor across all patients via `GET /api/v1/notes?author=me`.
+  - Comprehensive filters: Status (`all`, `draft`, `finalised`), Visibility (`all`, `clinical`, `shared`, `internal`), Patient selector, From/To creation date range, and pagination.
+  - Interactive cards rendering patient name, consultation timestamp, status chips, plain-text body preview, correction links, and direct edit drawer trigger.
+- **Doctor Notes Editor (`DoctorNotesEditor.tsx`)**:
+  - **Strict Plain Text**: Plain text only with zero HTML rendering to completely prevent XSS. 5000 character limit with live character counter.
+  - **Clinical Templates**: Five 1-click template insertion buttons (`Complaint`, `Findings`, `Diagnosis`, `Plan`, `Follow-up`).
+  - **Visibility Selector**: Explicit labels and one-line descriptions:
+    - "Private to me" (`clinical`) — Confidential physician assessment; inaccessible to patient, staff, or admin.
+    - "Shared with patient" (`shared`) — Visible to patient in their portal once finalised.
+    - "Internal: doctors and clinic staff" (`internal`) — Administrative clinical coordination note.
+  - **Drafts & Autosave**: Visible Draft chip, manual Save Draft, automatic autosave after 5 seconds of inactivity once a draft exists, and `beforeunload` unsaved changes warning.
+  - **Finalise Lock & Deletion**: Finalise locked permanently via `ConfirmModal`. Delete allowed strictly for drafts (guarded by `ConfirmModal`).
+  - **Correction Addenda**: Finalised notes feature an "Add correction" action creating a new note referencing the parent note via `amends`, displaying bidirectional links ("Amends note from..." and "Amended by note from...").
+  - **Follow-up Task**: 1-click action from any consultation note to create a follow-up task self-assigned to the doctor and linked to the patient with a target due date.
+
+### 8. Approval Gate (`src/pages/doctor/DoctorApprovalGate.tsx`)
 - When clinician `approvalStatus` is `pending` or `blocked`, all doctor pages except `Profile` and `Sign out` are restricted, rendering a clear status screen explaining the administration verification or restriction status.
 
 ---
@@ -384,7 +411,7 @@ The Doctor Portal provides clinicians with a clinical workspace for consultation
 ## 10. Testing & Quality Verification
 
 Run commands from the repository root:
-- `npm --prefix frontend test` — executes 136 Vitest unit and integration tests (23 test files) across components, UI primitives, labels, enum leak prevention, guards, tokenStore, API client, patient journey suite, and staff portal suite.
+- `npm --prefix frontend test` — executes 171 Vitest unit and integration tests (27 test files) across components, UI primitives, labels, enum leak prevention, guards, tokenStore, API client, patient journey suite, staff portal suite, doctor portal part 1 and part 2 suites.
 - `npm --prefix frontend run typecheck` — verifies TypeScript strict mode compilation (`tsc -b --noEmit`) with 0 errors.
 - `npm --prefix frontend run build` — produces optimized production assets with code splitting and debugging statements stripped.
 - `npm --prefix frontend audit` — checks for open npm security vulnerabilities (0 vulnerabilities).

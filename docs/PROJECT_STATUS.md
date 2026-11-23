@@ -15,7 +15,7 @@ This document tracks implementation progress, build phases, operational procedur
 | 6 | Frontend foundation: design tokens, layouts, auth, routing | Login works for all roles; 3D hero scene and QueuePass component live | Done |
 | 7 | Screens per role: Patient Journey (Discovery, Profile, Booking, Queue Pass, Patient Portal, Notifications) | All patient journey tests pass; end-to-end booking works | Done |
 | 8 | Screens per role: Staff (Reception) Portal (Overview, Leads Kanban, Patient Directory, Patient 360, Appointments & Fast-Track Check-in, Tasks, Reports, Walk-in & Intake Modals) | All staff portal tests pass; intake & desk operations functional | Done |
-| 9 | Screens per role: Doctor Portal Part 1 (Overview, Live Queue, Calendar & Drawer, Availability & Leave Manager, Tasks, Profile, Patients, Approval Gate) | All doctor portal and style lock tests pass; parity verified | Done |
+| 9 | Screens per role: Doctor Portal Complete (Overview, Live Queue, Calendar, Availability & Leave Manager, Tasks, Profile, Patients Directory, Patient Workspace, Consultation Notes & Editor, Notes Center, Approval Gate) | All doctor portal part 1 & part 2 tests pass; parity verified; browser verified | Done |
 | 10 | Screens per role: Admin Portal | Portals wired to domain APIs | Next |
 | 11 | Live OPD queue (Socket.io), reminders (cron) | Queue updates without refresh | Not started |
 | 12 | Cleanup pass, accessibility, SEO, privacy and terms pages | Cleanup list cleared | Not started |
@@ -113,6 +113,15 @@ All commands must be executed from the repository root:
 
 - 2026-11-20: Consultation Note Visibility Hierarchy and Immutable Finalisation
   Enforced a three-tier confidentiality hierarchy: `clinical` (strictly author doctor; returns 404 for patient, other doctors, staff, admin), `shared` (author doctor and shared patient once finalised; returns 404 while draft), and `internal` (doctors with patient appointment access, staff, admin). Doctors can only author notes for patients they have appointments with. Draft notes are mutable by the author; finalising locks the note permanently. Subsequent corrections require a new note referencing the original via `amends`. Reads, creates, finalises, and deletes of clinical and shared notes produce audit log records; shared and finalised notes create activity entries with note text stripped for privacy.
+
+- 2026-11-23: Doctor Portal Phase 2: Patients Directory, Patient Workspace & Consultation Notes
+  Completed the clinician consultation and records suite under `/doctor`:
+  1. Backend `author=me` query parameter on `GET /api/v1/notes` allowing doctors to filter their authored notes across patients by status, visibility, patient, and date range. Non-doctors requesting `author=me` receive 403 FORBIDDEN. Requests returning clinical or shared notes record exactly one audit log entry with the sensitive note count, omitting body text.
+  2. Doctor Patients Directory (`/doctor/patients`): Displays assigned patients with debounce search, age and gender calculation from DOB, visit counts, last visit, next appointment, desktop table and mobile card layout, and pagination.
+  3. Doctor Patient Workspace (`/doctor/patients/:id`): Patient demographic dossier with 3 tabs: Overview (next appointment card, appointment history with this doctor, and open tasks), Consultation Notes (chronological notes timeline with draft chips, locked finalised notes, correction addenda, and editor drawer trigger), and Tasks (scoped patient tasks with optimistic complete/reopen mutations). Access to patients not under the doctor's care strictly returns 404 with a friendly clinical not-found page.
+  4. Consultation Notes Editor (`DoctorNotesEditor.tsx`): Strict plain text editor (never rendered as HTML, preventing XSS), 5000 character limit with live counter, 5 heading template buttons (`Complaint`, `Findings`, `Diagnosis`, `Plan`, `Follow-up`), visibility selector with explicit labels and helper text ("Private to me", "Shared with patient", "Internal: doctors and clinic staff"), draft status chip, manual save draft, 5-second inactivity autosave, beforeunload unsaved changes protection, ConfirmModal for permanent finalisation lock and draft deletion, correction addenda linked via `amends` with bidirectional navigation, and 1-click self-assigned follow-up task creation.
+  5. Doctor Notes Center (`/doctor/notes`): Filterable view of all authored consultation notes across patients.
+  6. Verified complete privacy boundaries: Clinical notes are completely blocked from patient and staff views; finalised shared notes appear in patient portal; staff views contain zero clinical/shared note text; foreign patient IDs return 404. All responsive screenshots captured at 1440px and 390px.
 
 - 2026-11-23: Doctor Portal Phase 1 & Clinical Prestige Style Lock
   Implemented the doctor portal under `/doctor` matching the staff portal design system with 100% token, font, spacing, and component parity:

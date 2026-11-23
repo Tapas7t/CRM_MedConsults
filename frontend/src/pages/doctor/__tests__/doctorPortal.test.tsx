@@ -501,11 +501,13 @@ describe('Doctor Portal Unit & Integration Tests', () => {
 
     render(
       <QueryClientProvider client={queryClient}>
-        <MemoryRouter initialEntries={['/doctor/patients/foreign_p99']}>
-          <Routes>
-            <Route path="/doctor/patients/:id" element={<DoctorPatientDetailPage />} />
-          </Routes>
-        </MemoryRouter>
+        <ToastProvider>
+          <MemoryRouter initialEntries={['/doctor/patients/foreign_p99']}>
+            <Routes>
+              <Route path="/doctor/patients/:id" element={<DoctorPatientDetailPage />} />
+            </Routes>
+          </MemoryRouter>
+        </ToastProvider>
       </QueryClientProvider>
     );
 

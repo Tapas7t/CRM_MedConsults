@@ -1473,15 +1473,60 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
 
 ---
 
-### 62. List Notes for Patient (`GET /notes`)
-- **Description**: Role-scoped list of notes for a given patient. Clinical notes are visible strictly to the author doctor. Shared notes are visible to the author and patient (when finalised). Internal notes are visible to treating doctors, staff, and admin.
+### 62. List Notes (`GET /notes`)
+- **Description**: Role-scoped list of notes. Can list notes for a specific patient (`patientId`) or, for doctors, all notes authored by the logged-in doctor across patients (`author=me`).
+  - When `patientId` is provided: clinical notes are visible strictly to the author doctor; shared notes are visible to the author and patient (when finalised); internal notes are visible to treating doctors, staff, and admin.
+  - When `author=me` is provided (Doctor only): returns all notes authored by the doctor across patients with support for status, visibility, patient, and date range filters. Any list request that returns clinical or shared notes writes one audit log entry with the sensitive note count (omitting note body text). Other roles requesting `author=me` receive `403 FORBIDDEN`.
 - **Auth**: `Authorization: Bearer <accessToken>` (Authenticated)
 - **Query Parameters**:
-  - `patientId`: Patient ID (required)
+  - `patientId`: Patient ID (required if `author=me` is not used)
+  - `author`: `me` (Doctor only; lists doctor's authored notes across all patients)
+  - `status`: Filter by note state (`draft` or `finalised`)
+  - `visibility`: Filter by note visibility (`clinical`, `shared`, or `internal`)
+  - `from`: Start creation timestamp (ISO string or `YYYY-MM-DD`)
+  - `to`: End creation timestamp (ISO string or `YYYY-MM-DD`)
   - `page`: Page number (default: 1)
-  - `limit`: Items per page (default: 20)
+  - `limit`: Items per page (default: 20, max: 100)
 - **Responses**:
-  - `200 OK`: Paginated list of notes visible to caller.
+  - `200 OK`:
+    ```json
+    {
+      "success": true,
+      "data": {
+        "notes": [
+          {
+            "_id": "673b22e18d6a36bc6ad50601",
+            "patientId": {
+              "_id": "673b22e18d6a36bc6ad50101",
+              "name": "Aarav Sharma",
+              "patientCode": "PAT-2026-0001",
+              "dob": "1990-05-14T00:00:00.000Z",
+              "gender": "male",
+              "phone": "+919820112233"
+            },
+            "authorId": {
+              "_id": "673b22e18d6a36bc6ad50201",
+              "name": "Dr. Tapas",
+              "role": "doctor"
+            },
+            "body": "Complaint: Exertional fatigue.\nFindings: Blood pressure 128/82.\nDiagnosis: Stage 1 hypertension.\nPlan: Low sodium diet and 30m aerobic exercise daily.",
+            "visibility": "shared",
+            "isDraft": false,
+            "finalisedAt": "2026-11-23T11:00:00.000Z",
+            "createdAt": "2026-11-23T10:45:00.000Z"
+          }
+        ],
+        "pagination": {
+          "total": 1,
+          "page": 1,
+          "limit": 20,
+          "totalPages": 1
+        }
+      }
+    }
+    ```
+  - `400 Bad Request` (`VALIDATION_ERROR`): Neither `patientId` nor `author=me` provided, or invalid parameters.
+  - `403 Forbidden` (`FORBIDDEN`): Non-doctor caller attempting to use `author=me`.
 
 ---
 

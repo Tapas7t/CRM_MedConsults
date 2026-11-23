@@ -78,6 +78,18 @@ export const USER_ROLE_LABELS: Record<string, string> = {
   admin: 'Administrator',
 };
 
+export const NOTE_VISIBILITY_LABELS: Record<string, string> = {
+  clinical: 'Private to me',
+  shared: 'Shared with patient',
+  internal: 'Internal: doctors and clinic staff',
+};
+
+export const NOTE_VISIBILITY_DESCRIPTIONS: Record<string, string> = {
+  clinical: 'Only visible to you. Never shared with patient or clinic staff.',
+  shared: 'Visible to you and the patient in their portal once finalised.',
+  internal: 'Visible to treating doctors and clinic reception staff.',
+};
+
 /**
  * Universal formatter for fallback formatting when an unmapped key is provided.
  * Replaces underscores with spaces and capitalizes words cleanly.
@@ -148,4 +160,9 @@ export function formatGender(gender?: string | null): string {
 export function formatRole(role?: string | null): string {
   if (!role) return '';
   return USER_ROLE_LABELS[role.toLowerCase()] || cleanFallback(role);
+}
+
+export function formatNoteVisibility(vis?: string | null): string {
+  if (!vis) return '';
+  return NOTE_VISIBILITY_LABELS[vis.toLowerCase()] || cleanFallback(vis);
 }

@@ -217,8 +217,25 @@ export type Patient = PatientRecord;
 
 export interface ConsultationNote {
   _id: string;
-  patientId: string;
-  appointmentId?: string;
+  patientId:
+    | {
+        _id: string;
+        name: string;
+        patientCode?: string;
+        dob?: string;
+        gender?: string;
+        phone?: string;
+      }
+    | string;
+  appointmentId?:
+    | {
+        _id: string;
+        appointmentCode?: string;
+        start?: string;
+        end?: string;
+        status?: string;
+      }
+    | string;
   authorId:
     | {
         _id: string;
@@ -230,6 +247,15 @@ export interface ConsultationNote {
   visibility: 'clinical' | 'shared' | 'internal';
   isDraft: boolean;
   finalisedAt?: string;
+  amends?:
+    | {
+        _id: string;
+        createdAt?: string;
+        finalisedAt?: string;
+        isDraft?: boolean;
+        body?: string;
+      }
+    | string;
   createdAt: string;
   updatedAt: string;
 }

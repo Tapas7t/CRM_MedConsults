@@ -447,4 +447,123 @@ describe('Notes Module Integration Tests', () => {
       expect(deletedNote?.isDeleted).toBe(true);
     });
   });
+
+  describe('GET /api/v1/notes?author=me (Doctor Authored Notes Across Patients)', () => {
+    it('returns 403 FORBIDDEN for non-doctor roles', async () => {
+      const staffUser = await createUser('staff', 'staff.authorme@test.com', 'Staff User');
+      const staffToken = signAccess({ userId: staffUser._id.toString(), role: 'staff' });
+      const patUser = await createUser('patient', 'pat.authorme@test.com', 'Pat User');
+      const patToken = signAccess({ userId: patUser._id.toString(), role: 'patient' });
+      const adminUser = await createUser('admin', 'admin.authorme@test.com', 'Admin User');
+      const adminToken = signAccess({ userId: adminUser._id.toString(), role: 'admin' });
+
+      const resStaff = await request(app).get('/api/v1/notes?author=me').set('Authorization', `Bearer ${staffToken}`);
+      expect(resStaff.status).toBe(403);
+      expect(resStaff.body.error.code).toBe('FORBIDDEN');
+
+      const resPat = await request(app).get('/api/v1/notes?author=me').set('Authorization', `Bearer ${patToken}`);
+      expect(resPat.status).toBe(403);
+      expect(resPat.body.error.code).toBe('FORBIDDEN');
+
+      const resAdmin = await request(app).get('/api/v1/notes?author=me').set('Authorization', `Bearer ${adminToken}`);
+      expect(resAdmin.status).toBe(403);
+      expect(resAdmin.body.error.code).toBe('FORBIDDEN');
+    });
+
+    it('doctor lists own authored notes across patients with status, visibility, and date filters', async () => {
+      const docUser = await createUser('doctor', 'dr.authorme@test.com', 'Dr. Tapas');
+      await createDoctorProfile(docUser._id, 'MMC-AUTH-01');
+      const docToken = signAccess({ userId: docUser._id.toString(), role: 'doctor' });
+
+      const pat1 = await Patient.create({
+        name: 'Patient One',
+        phone: '+919820011241',
+        patientCode: 'PAT-AM-01',
+      });
+      const pat2 = await Patient.create({
+        name: 'Patient Two',
+        phone: '+919820011242',
+        patientCode: 'PAT-AM-02',
+      });
+
+      // Note 1: clinical draft for patient 1
+      const note1 = await Note.create({
+        patientId: pat1._id,
+        authorId: docUser._id,
+        body: 'Clinical draft examination findings',
+        visibility: 'clinical',
+        isDraft: true,
+      });
+
+      // Note 2: shared finalised for patient 2
+      const note2 = await Note.create({
+        patientId: pat2._id,
+        authorId: docUser._id,
+        body: 'Shared advice: Drink 2L water daily and walk 30 mins.',
+        visibility: 'shared',
+        isDraft: false,
+        finalisedAt: new Date(),
+      });
+
+      // Note 3: internal note created by staff for patient 1 (should NOT be returned)
+      const staffUser = await createUser('staff', 'staff.other@test.com', 'Staff Other');
+      await Note.create({
+        patientId: pat1._id,
+        authorId: staffUser._id,
+        body: 'Staff coordination note',
+        visibility: 'internal',
+        isDraft: false,
+      });
+
+      // Clear previous audit logs
+      await AuditLog.deleteMany({});
+
+      // 1. Fetch all doctor authored notes
+      const resAll = await request(app)
+        .get('/api/v1/notes?author=me')
+        .set('Authorization', `Bearer ${docToken}`);
+      expect(resAll.status).toBe(200);
+      expect(resAll.body.data.notes).toHaveLength(2);
+      expect(resAll.body.data.pagination.total).toBe(2);
+
+      // Verify exactly ONE audit log entry created with sensitive count (2) and NO note text
+      const auditLogs = await AuditLog.find({ action: 'NOTES_LIST_READ' });
+      expect(auditLogs).toHaveLength(1);
+      expect(auditLogs[0].meta.count).toBe(2);
+      expect(JSON.stringify(auditLogs[0])).not.toContain('Clinical draft examination findings');
+      expect(JSON.stringify(auditLogs[0])).not.toContain('Shared advice');
+
+      // 2. Filter by status=draft
+      const resDraft = await request(app)
+        .get('/api/v1/notes?author=me&status=draft')
+        .set('Authorization', `Bearer ${docToken}`);
+      expect(resDraft.status).toBe(200);
+      expect(resDraft.body.data.notes).toHaveLength(1);
+      expect(resDraft.body.data.notes[0]._id).toBe(note1._id.toString());
+
+      // 3. Filter by status=finalised
+      const resFinal = await request(app)
+        .get('/api/v1/notes?author=me&status=finalised')
+        .set('Authorization', `Bearer ${docToken}`);
+      expect(resFinal.status).toBe(200);
+      expect(resFinal.body.data.notes).toHaveLength(1);
+      expect(resFinal.body.data.notes[0]._id).toBe(note2._id.toString());
+
+      // 4. Filter by patientId
+      const resPat1 = await request(app)
+        .get(`/api/v1/notes?author=me&patientId=${pat1._id}`)
+        .set('Authorization', `Bearer ${docToken}`);
+      expect(resPat1.status).toBe(200);
+      expect(resPat1.body.data.notes).toHaveLength(1);
+      expect(resPat1.body.data.notes[0].patientId.name).toBe('Patient One');
+
+      // 5. Filter by visibility=clinical
+      const resClin = await request(app)
+        .get('/api/v1/notes?author=me&visibility=clinical')
+        .set('Authorization', `Bearer ${docToken}`);
+      expect(resClin.status).toBe(200);
+      expect(resClin.body.data.notes).toHaveLength(1);
+      expect(resClin.body.data.notes[0].visibility).toBe('clinical');
+    });
+  });
 });

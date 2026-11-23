@@ -2586,6 +2586,49 @@
           }
         },
         {
+          "name": "List Doctor Authored Notes (author=me)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notes?author=me&page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notes"
+              ],
+              "query": [
+                {
+                  "key": "author",
+                  "value": "me"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Doctor-only endpoint to list authored consultation notes across all patients with status, visibility, and date filters."
+          }
+        },
+        {
           "name": "Get Own Shared Notes (Patient)",
           "request": {
             "auth": {
