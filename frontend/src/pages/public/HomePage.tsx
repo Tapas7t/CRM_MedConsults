@@ -335,112 +335,176 @@ export function HomePage() {
       {/* 2. Four-Point Trust Strip */}
       <section
         aria-labelledby="trust-strip-heading"
-        className="py-16 sm:py-20 bg-[#F4FBF9] border-b border-teal-100/60"
+        className="py-14 sm:py-20 bg-[#F4FBF9] border-b border-teal-100/60"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mb-10 sm:mb-12 text-center max-w-2xl mx-auto">
-            <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-teal-50 border border-teal-200/60 text-[#0D3B3E] text-xs font-bold uppercase tracking-wider mb-2.5">
-              <span className="material-symbols-outlined text-sm text-[#3FA396]">verified</span>
-              <span>Our Principles</span>
+          {/* Architectural Dark Container Box */}
+          <div className="rounded-[28px] sm:rounded-[36px] bg-[#0A2527] architectural-grid border border-white/10 shadow-2xl p-6 sm:p-10 lg:p-12 relative overflow-hidden text-white">
+            {/* Soft Ambient Corner Glow */}
+            <div
+              aria-hidden="true"
+              className="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-teal-500/10 blur-[90px] pointer-events-none"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-emerald-500/10 blur-[90px] pointer-events-none"
+            />
+
+            {/* Centered Heading Block Inside the Box */}
+            <div className="mb-10 sm:mb-12 text-center max-w-2xl mx-auto relative z-10">
+              <h2
+                id="trust-strip-heading"
+                className="font-display text-3xl sm:text-4xl lg:text-5xl font-semibold text-white tracking-tight"
+              >
+                Why Choose Us?
+              </h2>
+              <p className="mt-3 text-sm sm:text-base text-white/70 leading-relaxed">
+                Transparent doctor consultations, confirmed token reservations, and digital queue passes without hidden fees.
+              </p>
             </div>
-            <h2
-              id="trust-strip-heading"
-              className="font-display text-3xl sm:text-4xl lg:text-5xl font-semibold text-[#0F292B] tracking-tight"
-            >
-              Why Choose Us?
-            </h2>
-            <p className="mt-2.5 text-sm sm:text-base text-[#4A6062] leading-relaxed">
-              Transparent doctor consultations, confirmed token reservations, and digital queue passes without hidden fees.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-            {/* 1. Pay at the clinic */}
-            <Card variant="default" padding="none" className="overflow-hidden group hover:shadow-md hover:border-teal-200 transition-all flex flex-col">
-              <div className="relative w-full aspect-[16/10] overflow-hidden bg-teal-50">
-                <img
-                  src="/trust/pay-at-clinic.jpg"
-                  alt="Doctor desk with clinic receipt and stethoscope"
-                  width={640}
-                  height={384}
-                  loading="lazy"
-                  className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
-                />
-              </div>
-              <div className="p-4 flex flex-col gap-1.5 flex-1">
-                <h3 className="font-headline text-sm sm:text-base font-bold text-[#0F292B] group-hover:text-[#3FA396] transition-colors">
-                  Pay at the clinic
-                </h3>
-                <p className="text-xs text-[#4A6062] leading-relaxed">
-                  Direct doctor standard pricing. Zero booking fees and no advance payment barriers. Settle directly at reception.
-                </p>
-              </div>
-            </Card>
 
-            {/* 2. Slot locking */}
-            <Card variant="default" padding="none" className="overflow-hidden group hover:shadow-md hover:border-teal-200 transition-all flex flex-col">
-              <div className="relative w-full aspect-[16/10] overflow-hidden bg-teal-50">
-                <img
-                  src="/trust/slot-locking.jpg"
-                  alt="Patient smartphone showing confirmed appointment slot"
-                  width={640}
-                  height={384}
-                  loading="lazy"
-                  className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
-                />
+            {/* 4 Cards Grid inside the Architectural Box */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 relative z-10">
+              {/* 1. Pay at the clinic */}
+              <div className="rounded-2xl bg-white/[0.04] backdrop-blur-md border border-white/10 hover:border-[#3FA396]/60 hover:bg-white/[0.07] transition-all duration-300 overflow-hidden flex flex-col group hover:-translate-y-1 hover:shadow-xl">
+                <div className="relative w-full aspect-[16/10] overflow-hidden bg-teal-950/40">
+                  <img
+                    src="/trust/pay-at-clinic.jpg"
+                    alt="Doctor desk with clinic receipt and stethoscope"
+                    width={640}
+                    height={384}
+                    loading="lazy"
+                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0A2527]/90 via-[#0A2527]/20 to-transparent" />
+                  {/* Floating Badges */}
+                  <div className="absolute top-3 left-3 w-7 h-7 rounded-lg bg-black/50 backdrop-blur-md border border-white/20 flex items-center justify-center text-teal-300 shadow-xs">
+                    <span className="material-symbols-outlined text-[15px]">payments</span>
+                  </div>
+                  <div className="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-black/50 backdrop-blur-md border border-white/20 text-[9px] font-mono tracking-wider text-white/90 uppercase">
+                    Zero Advance
+                  </div>
+                </div>
+                <div className="p-4 sm:p-5 flex flex-col gap-2 flex-1 justify-between">
+                  <div>
+                    <span className="font-display text-2xl font-light text-[#3FA396] block mb-1">
+                      01
+                    </span>
+                    <h3 className="font-display text-base sm:text-lg font-semibold text-white tracking-tight group-hover:text-[#3FA396] transition-colors">
+                      Pay At The Clinic
+                    </h3>
+                  </div>
+                  <p className="text-xs text-white/70 leading-relaxed mt-1">
+                    Direct doctor standard pricing. Zero booking fees and no advance payment barriers. Settle directly at reception.
+                  </p>
+                </div>
               </div>
-              <div className="p-4 flex flex-col gap-1.5 flex-1">
-                <h3 className="font-headline text-sm sm:text-base font-bold text-[#0F292B] group-hover:text-[#3FA396] transition-colors">
-                  Slot locking
-                </h3>
-                <p className="text-xs text-[#4A6062] leading-relaxed">
-                  Instant confirmed token reservation. No prepayment required so nobody double-books your preferred time.
-                </p>
-              </div>
-            </Card>
 
-            {/* 3. Digital OPD queue pass */}
-            <Card variant="default" padding="none" className="overflow-hidden group hover:shadow-md hover:border-teal-200 transition-all flex flex-col">
-              <div className="relative w-full aspect-[16/10] overflow-hidden bg-teal-50">
-                <img
-                  src="/trust/queue-pass.jpg"
-                  alt="Modern clinic waiting lounge with digital queue monitor"
-                  width={640}
-                  height={384}
-                  loading="lazy"
-                  className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
-                />
+              {/* 2. Slot locking */}
+              <div className="rounded-2xl bg-white/[0.04] backdrop-blur-md border border-white/10 hover:border-[#3FA396]/60 hover:bg-white/[0.07] transition-all duration-300 overflow-hidden flex flex-col group hover:-translate-y-1 hover:shadow-xl">
+                <div className="relative w-full aspect-[16/10] overflow-hidden bg-teal-950/40">
+                  <img
+                    src="/trust/slot-locking.jpg"
+                    alt="Patient smartphone showing confirmed appointment slot"
+                    width={640}
+                    height={384}
+                    loading="lazy"
+                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0A2527]/90 via-[#0A2527]/20 to-transparent" />
+                  {/* Floating Badges */}
+                  <div className="absolute top-3 left-3 w-7 h-7 rounded-lg bg-black/50 backdrop-blur-md border border-white/20 flex items-center justify-center text-teal-300 shadow-xs">
+                    <span className="material-symbols-outlined text-[15px]">lock_clock</span>
+                  </div>
+                  <div className="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-black/50 backdrop-blur-md border border-white/20 text-[9px] font-mono tracking-wider text-white/90 uppercase">
+                    Guaranteed Slot
+                  </div>
+                </div>
+                <div className="p-4 sm:p-5 flex flex-col gap-2 flex-1 justify-between">
+                  <div>
+                    <span className="font-display text-2xl font-light text-[#3FA396] block mb-1">
+                      02
+                    </span>
+                    <h3 className="font-display text-base sm:text-lg font-semibold text-white tracking-tight group-hover:text-[#3FA396] transition-colors">
+                      Slot Locking
+                    </h3>
+                  </div>
+                  <p className="text-xs text-white/70 leading-relaxed mt-1">
+                    Instant confirmed token reservation. No prepayment required so nobody double-books your preferred time.
+                  </p>
+                </div>
               </div>
-              <div className="p-4 flex flex-col gap-1.5 flex-1">
-                <h3 className="font-headline text-sm sm:text-base font-bold text-[#0F292B] group-hover:text-[#3FA396] transition-colors">
-                  Digital OPD queue pass
-                </h3>
-                <p className="text-xs text-[#4A6062] leading-relaxed">
-                  Receive a sequential daily token with estimated wait times directly on your mobile device.
-                </p>
-              </div>
-            </Card>
 
-            {/* 4. In-clinic care only */}
-            <Card variant="default" padding="none" className="overflow-hidden group hover:shadow-md hover:border-teal-200 transition-all flex flex-col">
-              <div className="relative w-full aspect-[16/10] overflow-hidden bg-teal-50">
-                <img
-                  src="/trust/in-clinic-care.jpg"
-                  alt="Doctor consulting in-person with patient at consultation desk"
-                  width={640}
-                  height={384}
-                  loading="lazy"
-                  className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
-                />
+              {/* 3. Digital OPD queue pass */}
+              <div className="rounded-2xl bg-white/[0.04] backdrop-blur-md border border-white/10 hover:border-[#3FA396]/60 hover:bg-white/[0.07] transition-all duration-300 overflow-hidden flex flex-col group hover:-translate-y-1 hover:shadow-xl">
+                <div className="relative w-full aspect-[16/10] overflow-hidden bg-teal-950/40">
+                  <img
+                    src="/trust/queue-pass.jpg"
+                    alt="Modern clinic waiting lounge with digital queue monitor"
+                    width={640}
+                    height={384}
+                    loading="lazy"
+                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0A2527]/90 via-[#0A2527]/20 to-transparent" />
+                  {/* Floating Badges */}
+                  <div className="absolute top-3 left-3 w-7 h-7 rounded-lg bg-black/50 backdrop-blur-md border border-white/20 flex items-center justify-center text-teal-300 shadow-xs">
+                    <span className="material-symbols-outlined text-[15px]">qr_code_2</span>
+                  </div>
+                  <div className="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-black/50 backdrop-blur-md border border-white/20 text-[9px] font-mono tracking-wider text-white/90 uppercase">
+                    Live Token
+                  </div>
+                </div>
+                <div className="p-4 sm:p-5 flex flex-col gap-2 flex-1 justify-between">
+                  <div>
+                    <span className="font-display text-2xl font-light text-[#3FA396] block mb-1">
+                      03
+                    </span>
+                    <h3 className="font-display text-base sm:text-lg font-semibold text-white tracking-tight group-hover:text-[#3FA396] transition-colors">
+                      Digital OPD Queue Pass
+                    </h3>
+                  </div>
+                  <p className="text-xs text-white/70 leading-relaxed mt-1">
+                    Receive a sequential daily token with estimated wait times directly on your mobile device.
+                  </p>
+                </div>
               </div>
-              <div className="p-4 flex flex-col gap-1.5 flex-1">
-                <h3 className="font-headline text-sm sm:text-base font-bold text-[#0F292B] group-hover:text-[#3FA396] transition-colors">
-                  In-clinic care only
-                </h3>
-                <p className="text-xs text-[#4A6062] leading-relaxed">
-                  Dedicated in-person physical clinical examinations, vital health checks, and direct doctor continuity.
-                </p>
+
+              {/* 4. In-clinic care only */}
+              <div className="rounded-2xl bg-white/[0.04] backdrop-blur-md border border-white/10 hover:border-[#3FA396]/60 hover:bg-white/[0.07] transition-all duration-300 overflow-hidden flex flex-col group hover:-translate-y-1 hover:shadow-xl">
+                <div className="relative w-full aspect-[16/10] overflow-hidden bg-teal-950/40">
+                  <img
+                    src="/trust/in-clinic-care.jpg"
+                    alt="Doctor consulting in-person with patient at consultation desk"
+                    width={640}
+                    height={384}
+                    loading="lazy"
+                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0A2527]/90 via-[#0A2527]/20 to-transparent" />
+                  {/* Floating Badges */}
+                  <div className="absolute top-3 left-3 w-7 h-7 rounded-lg bg-black/50 backdrop-blur-md border border-white/20 flex items-center justify-center text-teal-300 shadow-xs">
+                    <span className="material-symbols-outlined text-[15px]">stethoscope</span>
+                  </div>
+                  <div className="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-black/50 backdrop-blur-md border border-white/20 text-[9px] font-mono tracking-wider text-white/90 uppercase">
+                    In-Person
+                  </div>
+                </div>
+                <div className="p-4 sm:p-5 flex flex-col gap-2 flex-1 justify-between">
+                  <div>
+                    <span className="font-display text-2xl font-light text-[#3FA396] block mb-1">
+                      04
+                    </span>
+                    <h3 className="font-display text-base sm:text-lg font-semibold text-white tracking-tight group-hover:text-[#3FA396] transition-colors">
+                      In-Clinic Care Only
+                    </h3>
+                  </div>
+                  <p className="text-xs text-white/70 leading-relaxed mt-1">
+                    Dedicated in-person physical clinical examinations, vital health checks, and direct doctor continuity.
+                  </p>
+                </div>
               </div>
-            </Card>
+            </div>
           </div>
         </div>
       </section>

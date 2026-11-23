@@ -449,8 +449,10 @@ All commands must be executed from the repository root:
     - Enlarged signed-out header action buttons to 40px height (`h-10 text-sm font-semibold`), giving "Sign in" and "Book appointment" balanced visual weight and comfortable touch targets.
     - Added subtle calendar icon to "Book appointment" with primary teal gradient and shadow elevation.
     - Upgraded desktop navigation capsule typography from `text-xs` to `text-sm font-semibold` with balanced padding (`px-4.5 py-2`) and frosted glass aesthetic.
-  - **Trust Strip "Why Choose Us?" Section Header (`HomePage.tsx`)**:
-    - Added visible header block above the 4 core trust cards with kicker tag ("Our Principles"), prominent Cormorant Garamond title ("Why Choose Us?"), and descriptive subtitle.
+  - **Trust Strip "Why Choose Us?" Architectural Box (`HomePage.tsx` & `index.css`)**:
+    - Created a dark architectural container (`#0A2527`) with a custom 36px blueprint grid line pattern (`.architectural-grid`), rounded corners (`rounded-[36px]`), soft ambient glow, and high-contrast styling.
+    - Integrated the centered "Why Choose Us?" Cormorant Garamond display title and subtitle inside the top of the dark container.
+    - Designed 4 frosted glass cards inside the box retaining the clinical photos, with floating icon badges, category pills (`Zero Advance`, `Guaranteed Slot`, `Live Token`, `In-Person`), large Cormorant Garamond numerals (`01`, `02`, `03`, `04`), and Title Case titles (`Pay At The Clinic`, `Slot Locking`, `Digital OPD Queue Pass`, `In-Clinic Care Only`).
   - **Verification**:
     - All 24 frontend test suites (142 tests) passing.
     - 0 TypeScript compiler errors.
