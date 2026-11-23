@@ -96,36 +96,36 @@ export function PublicLayout() {
           {/* Centre: Main Navigation Links (Desktop Frosted Glass Capsule) */}
           <nav
             aria-label="Main Navigation"
-            className="hidden lg:flex items-center gap-1.5 bg-gradient-to-b from-white/90 via-white/60 to-white/35 backdrop-blur-xl border border-white/90 shadow-[inset_0_1px_2px_0_rgba(255,255,255,1),0_4px_20px_-2px_rgba(13,59,62,0.08),0_1px_3px_0_rgba(13,59,62,0.04)] ring-1 ring-teal-200/50 p-1.5 rounded-full hover:shadow-[inset_0_1px_2px_0_rgba(255,255,255,1),0_8px_24px_-2px_rgba(13,59,62,0.12)] hover:ring-teal-300/70 transition-all duration-300"
+            className="hidden lg:flex items-center gap-1 bg-white/70 backdrop-blur-xl border border-teal-100/90 shadow-[0_2px_12px_rgba(13,59,62,0.05)] p-1.5 rounded-full"
           >
             <Link
               to="/doctors"
-              className="text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white/80 hover:backdrop-blur-md hover:shadow-[0_2px_8px_rgba(13,59,62,0.06),inset_0_1px_1px_rgba(255,255,255,0.9)] hover:border-white/80 hover:-translate-y-0.5 active:translate-y-0 border border-transparent text-xs font-semibold px-4 py-1.5 rounded-full transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396]"
+              className="text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white text-sm font-semibold px-4.5 py-2 rounded-full transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396]"
             >
               Find Doctors
             </Link>
             <a
               href="/#specialties"
-              className="text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white/80 hover:backdrop-blur-md hover:shadow-[0_2px_8px_rgba(13,59,62,0.06),inset_0_1px_1px_rgba(255,255,255,0.9)] hover:border-white/80 hover:-translate-y-0.5 active:translate-y-0 border border-transparent text-xs font-semibold px-4 py-1.5 rounded-full transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396]"
+              className="text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white text-sm font-semibold px-4.5 py-2 rounded-full transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396]"
             >
               Specialties
             </a>
             <a
               href="/#how-it-works"
-              className="text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white/80 hover:backdrop-blur-md hover:shadow-[0_2px_8px_rgba(13,59,62,0.06),inset_0_1px_1px_rgba(255,255,255,0.9)] hover:border-white/80 hover:-translate-y-0.5 active:translate-y-0 border border-transparent text-xs font-semibold px-4 py-1.5 rounded-full transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396]"
+              className="text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white text-sm font-semibold px-4.5 py-2 rounded-full transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396]"
             >
               How it works
             </a>
             <a
               href="/#clinic-info"
-              className="text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white/80 hover:backdrop-blur-md hover:shadow-[0_2px_8px_rgba(13,59,62,0.06),inset_0_1px_1px_rgba(255,255,255,0.9)] hover:border-white/80 hover:-translate-y-0.5 active:translate-y-0 border border-transparent text-xs font-semibold px-4 py-1.5 rounded-full transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396]"
+              className="text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white text-sm font-semibold px-4.5 py-2 rounded-full transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396]"
             >
               Contact
             </a>
           </nav>
 
           {/* Right: Actions / Auth State */}
-          <div className="hidden sm:flex items-center gap-2 md:gap-3">
+          <div className="hidden sm:flex items-center gap-2.5 md:gap-3">
             {/* Optional Demo Menu */}
             {demoEnabled && <DemoMenu demoEnabled={demoEnabled} variant="dropdown" />}
 
@@ -195,26 +195,23 @@ export function PublicLayout() {
               </div>
             ) : (
               /* Signed Out: Sign In + Book Appointment */
-              <>
-                <Link to="/sign-in">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="rounded-full text-[#0F292B] hover:text-[#0D3B3E] hover:bg-teal-50/80 border border-slate-200/90 font-semibold px-4 py-1.5 text-xs transition-all"
-                  >
-                    Sign in
-                  </Button>
+              <div className="flex items-center gap-2.5">
+                <Link
+                  to="/sign-in"
+                  className="inline-flex items-center justify-center h-10 px-5 rounded-full text-sm font-semibold text-[#0F292B] hover:text-[#0D3B3E] bg-white hover:bg-teal-50/80 border border-teal-200/80 shadow-2xs hover:shadow-xs transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396]"
+                >
+                  Sign in
                 </Link>
-                <Link to="/doctors">
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    className="rounded-full bg-[#0D3B3E] hover:bg-[#08282A] text-white px-5 py-1.5 text-xs font-bold shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all"
-                  >
-                    Book appointment
-                  </Button>
+                <Link
+                  to="/doctors"
+                  className="inline-flex items-center justify-center gap-2 h-10 px-5.5 rounded-full text-sm font-bold text-white bg-gradient-to-r from-[#0D3B3E] to-[#124b4f] hover:from-[#08282A] hover:to-[#0D3B3E] shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396]"
+                >
+                  <span className="material-symbols-outlined text-[17px] text-[#3FA396]" aria-hidden="true">
+                    calendar_today
+                  </span>
+                  <span>Book appointment</span>
                 </Link>
-              </>
+              </div>
             )}
           </div>
 

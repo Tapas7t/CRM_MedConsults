@@ -441,6 +441,22 @@ All commands must be executed from the repository root:
     - Dedicated test suites verifying no-show timing visibility, action sets, lead stage drag-and-drop reordering, custom stage deletion, task counts, and patient chips.
     - All 24 frontend test suites (142 tests) and 31 backend test suites (246 tests) passing, 0 TypeScript errors, 0 npm audit vulnerabilities. Production build passing in 529ms.
 
+- 2026-11-23: Cormorant Garamond Typography Integration, Public Navbar Polish & "Why Choose Us?" Section Header
+  - **Typography Styling**:
+    - Integrated `@fontsource/cormorant-garamond` (weights 500, 600, 700, and 600-italic) into the design system tokens (`--font-display` and `--font-editorial`).
+    - Applied Cormorant Garamond in standard title-case across all primary landing page headings: Hero headline (`Healthcare, made simpler. Care that connects.`), "Why Choose Us?", "Doctors available this week", "Explore by Specialty", "How MedConsults Works", and "Visit Our Clinic".
+  - **Public Navbar Polish (`PublicLayout.tsx`)**:
+    - Enlarged signed-out header action buttons to 40px height (`h-10 text-sm font-semibold`), giving "Sign in" and "Book appointment" balanced visual weight and comfortable touch targets.
+    - Added subtle calendar icon to "Book appointment" with primary teal gradient and shadow elevation.
+    - Upgraded desktop navigation capsule typography from `text-xs` to `text-sm font-semibold` with balanced padding (`px-4.5 py-2`) and frosted glass aesthetic.
+  - **Trust Strip "Why Choose Us?" Section Header (`HomePage.tsx`)**:
+    - Added visible header block above the 4 core trust cards with kicker tag ("Our Principles"), prominent Cormorant Garamond title ("Why Choose Us?"), and descriptive subtitle.
+  - **Verification**:
+    - All 24 frontend test suites (142 tests) passing.
+    - 0 TypeScript compiler errors.
+    - Production Vite bundle built cleanly in 626ms.
+    - 0 npm audit vulnerabilities in frontend and backend.
+
 ## 4. Open Items, Decisions & Backlog
 
 - Optional Features Backlog: Detailed breakdown of deferred nice-to-have features and explicit out-of-scope boundaries are tracked in [docs/OPTIONAL_FEATURES.md](OPTIONAL_FEATURES.md).

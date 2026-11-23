@@ -248,11 +248,11 @@ export function HomePage() {
               {/* Headline */}
               <h1
                 id="hero-heading"
-                className="font-headline text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#0F292B] leading-tight"
+                className="font-display text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-[#0F292B] leading-[1.12]"
               >
                 Healthcare, made simpler.
                 <br />
-                <span className="font-editorial italic text-[#3FA396]">
+                <span className="italic text-[#3FA396]">
                   Care that connects.
                 </span>
               </h1>
@@ -335,12 +335,24 @@ export function HomePage() {
       {/* 2. Four-Point Trust Strip */}
       <section
         aria-labelledby="trust-strip-heading"
-        className="py-12 bg-[#F4FBF9] border-b border-teal-100/60"
+        className="py-16 sm:py-20 bg-[#F4FBF9] border-b border-teal-100/60"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 id="trust-strip-heading" className="sr-only">
-            Core Clinic Principles
-          </h2>
+          <div className="mb-10 sm:mb-12 text-center max-w-2xl mx-auto">
+            <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-teal-50 border border-teal-200/60 text-[#0D3B3E] text-xs font-bold uppercase tracking-wider mb-2.5">
+              <span className="material-symbols-outlined text-sm text-[#3FA396]">verified</span>
+              <span>Our Principles</span>
+            </div>
+            <h2
+              id="trust-strip-heading"
+              className="font-display text-3xl sm:text-4xl lg:text-5xl font-semibold text-[#0F292B] tracking-tight"
+            >
+              Why Choose Us?
+            </h2>
+            <p className="mt-2.5 text-sm sm:text-base text-[#4A6062] leading-relaxed">
+              Transparent doctor consultations, confirmed token reservations, and digital queue passes without hidden fees.
+            </p>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
             {/* 1. Pay at the clinic */}
             <Card variant="default" padding="none" className="overflow-hidden group hover:shadow-md hover:border-teal-200 transition-all flex flex-col">
@@ -448,7 +460,7 @@ export function HomePage() {
               </div>
               <h2
                 id="available-doctors-heading"
-                className="font-headline text-2xl sm:text-3xl font-bold text-[#0F292B] tracking-tight"
+                className="font-display text-3xl sm:text-4xl font-semibold text-[#0F292B] tracking-tight"
               >
                 Doctors available this week
               </h2>
@@ -625,7 +637,7 @@ export function HomePage() {
             </span>
             <h2
               id="specialties-heading"
-              className="font-headline text-2xl sm:text-3xl font-bold text-[#0F292B] tracking-tight mt-1"
+              className="font-display text-3xl sm:text-4xl font-semibold text-[#0F292B] tracking-tight mt-1.5"
             >
               Explore by Specialty
             </h2>
@@ -693,7 +705,7 @@ export function HomePage() {
             </span>
             <h2
               id="how-it-works-heading"
-              className="font-headline text-2xl sm:text-3xl font-bold text-[#0F292B] tracking-tight mt-1"
+              className="font-display text-3xl sm:text-4xl font-semibold text-[#0F292B] tracking-tight mt-1.5"
             >
               How MedConsults Works
             </h2>
@@ -954,7 +966,7 @@ export function HomePage() {
               </div>
               <h2
                 id="clinic-info-heading"
-                className="font-headline text-2xl sm:text-3xl font-bold text-[#0F292B] tracking-tight"
+                className="font-display text-3xl sm:text-4xl font-semibold text-[#0F292B] tracking-tight"
               >
                 {clinicName}
               </h2>
