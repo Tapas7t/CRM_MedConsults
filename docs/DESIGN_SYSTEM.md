@@ -122,3 +122,38 @@ The portal top bar provides a minimal, calm context header:
 - **Right**: Clean clinic name `"Bandra West Clinic"` with **no "Live" text** and no pulsing dot.
 - **Cleanliness**: Duplicate notification bell, user avatar chip, and sign out button are strictly removed from the top bar to avoid redundancy.
 - **Mobile Drawer**: On viewports `< 1024px`, the hamburger opens a slide-out drawer containing identical sections and actions.
+
+---
+
+## 7. Doctor Portal Shell & Status Patterns
+
+The Doctor Portal under `/doctor` uses `PortalLayout` with the clinical glass sidebar configured for clinicians:
+
+1. **Brand Header**: Monogram `MC` and title `"Doctor"`.
+2. **Workspace Section**:
+   - `Overview` (`/doctor`, icon `space_dashboard`): Stat cards, live OPD queue with single-consultation state machine, "My Statistics" with 7/30/90-day intervals.
+   - `Calendar` (`/doctor/calendar`, icon `calendar_month`): Week, Day, Month, and Agenda views with availability shading, blocked dates, and appointment detail `Drawer`.
+   - `Availability` (`/doctor/availability`, icon `schedule`): Recurring weekly session editor, slot duration selector (10, 15, 20, 30 min), planned leave manager, slot preview, and unsaved changes guard.
+   - `Tasks` (`/doctor/tasks`, icon `task_alt`): Personal clinical tasks restricted to doctor's assigned patients.
+3. **People Section**:
+   - `Patients` (`/doctor/patients`, icon `group`): Directory of patients with appointments under this doctor.
+   - `Notes` (`/doctor/notes`, icon `description`): Clinical and shared consultation records.
+4. **Inbox Section**:
+   - `Notifications` (`/notifications`, icon `notifications`): Notification center with unread badge.
+5. **Doctor "My Status" Card**:
+   - Compact glass card collapsed to two rows by default and never clipped:
+     - Row 1: "My Status" label with online toggle button (`PATCH /doctors/me/online`) and pulsing status dot.
+     - Row 2: Three compact metrics: Waiting, In Consult, Done today.
+   - Heartbeat transmitted every 60 seconds while the browser tab is visible and doctor is online.
+6. **Approval Gate**:
+   - When clinician `approvalStatus` is `pending` or `blocked`, all doctor pages except `Profile` and `Sign out` are guarded, rendering a reassuring clinical status screen.
+
+---
+
+## 8. Shared Component: Drawer (`src/components/ui/Drawer.tsx`)
+
+A keyboard-accessible slide-out side sheet adhering strictly to portal design tokens:
+- **Structure**: Semi-transparent backdrop (`bg-slate-900/40 backdrop-blur-sm`), sliding panel (`bg-white border-l border-teal-100/80 shadow-2xl`).
+- **Sizes**: `sm` (max-w-sm), `md` (max-w-md), `lg` (max-w-lg).
+- **Accessibility**: `role="dialog"`, `aria-modal="true"`, `aria-label`, Escape key listener, body overflow lock while active, close icon button.
+- **Slots**: `title`, `description`, `children`, `footer`.

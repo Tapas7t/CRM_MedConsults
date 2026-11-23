@@ -1,14 +1,23 @@
 import { useState, useEffect, useRef, Fragment } from 'react';
 import { createPortal } from 'react-dom';
 import { NavLink, Outlet, useLocation, useNavigate, Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../auth/AuthContext';
 import { Avatar } from '../components/ui/Avatar';
 import { Icon } from '../components/ui/Icon';
 import { NotificationBell } from '../components/notifications/NotificationBell';
 import { RouteErrorBoundary } from '../components/RouteErrorBoundary';
+import { DoctorApprovalGate } from '../pages/doctor/DoctorApprovalGate';
 import { api } from '../lib/api';
-import type { UserRole, ApiSuccessResponse, DoctorPublic, AppointmentsSummaryData, TaskItem } from '../types';
+import type {
+  UserRole,
+  ApiSuccessResponse,
+  DoctorPublic,
+  DoctorProfile,
+  TodayQueueData,
+  AppointmentsSummaryData,
+  TaskItem,
+} from '../types';
 
 export interface NavItemConfig {
   label: string;
@@ -26,6 +35,7 @@ export interface NavSectionConfig {
 export interface RolePortalConfig {
   title: string;
   hasClinicNow?: boolean;
+  hasMyStatus?: boolean;
   sections: NavSectionConfig[];
   pinnedItems?: NavItemConfig[];
 }
@@ -86,16 +96,23 @@ export const ROLE_NAV_CONFIG: Record<UserRole, RolePortalConfig> = {
     ],
   },
   doctor: {
-    title: 'Doctor Suite',
+    title: 'Doctor',
     hasClinicNow: false,
+    hasMyStatus: true,
     sections: [
       {
-        label: 'CLINICAL',
+        label: 'WORKSPACE',
         items: [
           { label: 'Overview', path: '/doctor', icon: 'space_dashboard' },
           { label: 'Calendar', path: '/doctor/calendar', icon: 'calendar_month' },
-          { label: 'Patients', path: '/doctor/patients', icon: 'group' },
           { label: 'Availability', path: '/doctor/availability', icon: 'schedule' },
+          { label: 'Tasks', path: '/doctor/tasks', icon: 'task_alt' },
+        ],
+      },
+      {
+        label: 'PEOPLE',
+        items: [
+          { label: 'Patients', path: '/doctor/patients', icon: 'group' },
           { label: 'Notes', path: '/doctor/notes', icon: 'description' },
         ],
       },
@@ -179,8 +196,9 @@ function getPortalBreadcrumbs(pathname: string, role: string): { breadcrumbs: Br
   // Doctor portal
   if (pathname === '/doctor') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Overview' }] };
   if (pathname === '/doctor/calendar') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Calendar' }] };
-  if (pathname === '/doctor/patients') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Patients' }] };
   if (pathname === '/doctor/availability') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Availability' }] };
+  if (pathname === '/doctor/tasks') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Tasks' }] };
+  if (pathname === '/doctor/patients') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Patients' }] };
   if (pathname === '/doctor/notes') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Notes' }] };
   if (pathname === '/doctor/profile') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Profile' }] };
 
@@ -321,6 +339,59 @@ export function PortalLayout() {
     refetchInterval: 30000,
     enabled: isStaff,
   });
+
+  // Doctor queries and status management
+  const isDoctor = user?.role === 'doctor';
+  const queryClient = useQueryClient();
+
+  const { data: doctorProfile } = useQuery({
+    queryKey: ['doctor-me'],
+    queryFn: async () => {
+      const res = await api.get<ApiSuccessResponse<DoctorProfile>>('/doctors/me');
+      return res.data.data;
+    },
+    enabled: isDoctor,
+  });
+
+  const toggleOnlineMutation = useMutation({
+    mutationFn: async (nextOnline: boolean) => {
+      const res = await api.patch<ApiSuccessResponse<{ isOnline: boolean }>>('/doctors/me/online', {
+        isOnline: nextOnline,
+      });
+      return res.data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['doctor-me'] });
+      queryClient.invalidateQueries({ queryKey: ['queue-today'] });
+    },
+  });
+
+  const { data: doctorQueueData } = useQuery({
+    queryKey: ['queue-today', 'doctor-sidebar'],
+    queryFn: async () => {
+      const res = await api.get<ApiSuccessResponse<TodayQueueData>>('/queue/today');
+      return res.data.data;
+    },
+    enabled: isDoctor,
+    refetchInterval: () => (typeof document !== 'undefined' && document.visibilityState === 'visible' ? 15000 : false),
+  });
+
+  // Heartbeat every 60s while visible and doctor is online
+  useEffect(() => {
+    if (!isDoctor || !doctorProfile?.isOnline) return;
+
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        api.post('/doctors/me/heartbeat').catch(() => {});
+      }
+    }, 60000);
+
+    return () => clearInterval(interval);
+  }, [isDoctor, doctorProfile?.isOnline]);
+
+  const queueWaiting = doctorQueueData?.counts?.waiting ?? 0;
+  const queueInConsult = doctorQueueData?.counts?.inConsultation ?? 0;
+  const queueDone = doctorQueueData?.counts?.done ?? 0;
 
   // Close doctors popover on outside click or Escape
   useEffect(() => {
@@ -668,6 +739,93 @@ export function PortalLayout() {
               )}
             </div>
           )}
+
+          {/* Doctor "My Status" Compact Glass Card */}
+          {navConfig.hasMyStatus && (
+            <div className="mt-auto mb-2 relative">
+              {isCollapsed ? (
+                <div
+                  className="flex justify-center px-2 py-1"
+                  title={`My status: ${doctorProfile?.isOnline ? 'Online' : 'Offline'} • ${queueWaiting} waiting, ${queueInConsult} in consultation, ${queueDone} done today`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleOnlineMutation.mutate(!doctorProfile?.isOnline)}
+                    disabled={toggleOnlineMutation.isPending}
+                    className={`p-2.5 rounded-xl border flex items-center justify-center relative focus-visible:ring-2 focus-visible:ring-secondary outline-none cursor-pointer transition-colors ${
+                      doctorProfile?.isOnline
+                        ? 'bg-emerald-50/80 border-emerald-300 text-emerald-700'
+                        : 'bg-white/60 border-teal-200/50 text-[#4A6062]'
+                    }`}
+                    aria-label={`Toggle online status (currently ${doctorProfile?.isOnline ? 'Online' : 'Offline'})`}
+                  >
+                    <Icon name="stethoscope" size="sm" />
+                    <span
+                      className={`absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full border border-white ${
+                        doctorProfile?.isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'
+                      }`}
+                    />
+                  </button>
+                </div>
+              ) : (
+                <div
+                  data-testid="doctor-status-card"
+                  className="mx-3 p-3 rounded-xl bg-white/55 border border-teal-200/50 shadow-xs backdrop-blur-sm flex flex-col gap-2"
+                >
+                  {/* Row 1: Status header with Online/Offline toggle */}
+                  <div className="flex items-center justify-between px-1">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className={`w-2 h-2 rounded-full shrink-0 ${
+                          doctorProfile?.isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span className="text-[11px] font-semibold text-[#5A7577] uppercase tracking-wider truncate">
+                        My Status
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      data-testid="doctor-online-toggle"
+                      onClick={() => toggleOnlineMutation.mutate(!doctorProfile?.isOnline)}
+                      disabled={toggleOnlineMutation.isPending}
+                      aria-label={`Toggle online status (currently ${doctorProfile?.isOnline ? 'Online' : 'Offline'})`}
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold transition-all cursor-pointer ${
+                        doctorProfile?.isOnline
+                          ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 hover:bg-emerald-200'
+                          : 'bg-slate-100 text-[#4A6062] border border-slate-200 hover:bg-slate-200'
+                      }`}
+                    >
+                      <span>{doctorProfile?.isOnline ? 'Online' : 'Offline'}</span>
+                    </button>
+                  </div>
+
+                  {/* Row 2: Three compact metrics (Waiting, In Consultation, Done) */}
+                  <div className="grid grid-cols-3 gap-1.5 pt-1 border-t border-teal-100/60 text-center">
+                    <div className="flex flex-col items-center p-1 rounded-lg bg-teal-50/50">
+                      <span className="text-[10px] text-[#4A6062] font-medium leading-none">Waiting</span>
+                      <span className="font-mono font-bold text-xs text-[#0D3B3E] mt-1 leading-none">
+                        {queueWaiting}
+                      </span>
+                    </div>
+                    <div className="flex flex-col items-center p-1 rounded-lg bg-teal-50/50">
+                      <span className="text-[10px] text-[#4A6062] font-medium leading-none">In Consult</span>
+                      <span className="font-mono font-bold text-xs text-[#0D3B3E] mt-1 leading-none">
+                        {queueInConsult}
+                      </span>
+                    </div>
+                    <div className="flex flex-col items-center p-1 rounded-lg bg-teal-50/50">
+                      <span className="text-[10px] text-[#4A6062] font-medium leading-none">Done</span>
+                      <span className="font-mono font-bold text-xs text-[#0D3B3E] mt-1 leading-none">
+                        {queueDone}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Doctors Online Popover (Rendered via React Portal to avoid sidebar overflow clipping) */}
@@ -950,6 +1108,62 @@ export function PortalLayout() {
                   )}
                 </div>
               )}
+
+              {/* Doctor "My Status" in mobile drawer */}
+              {navConfig.hasMyStatus && (
+                <div
+                  data-testid="mobile-doctor-status-card"
+                  className="mx-3 my-2 p-3 rounded-xl bg-white/55 border border-teal-200/50 shadow-xs flex flex-col gap-2"
+                >
+                  <div className="flex items-center justify-between px-1">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className={`w-2 h-2 rounded-full shrink-0 ${
+                          doctorProfile?.isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span className="text-[11px] font-semibold text-[#5A7577] uppercase tracking-wider truncate">
+                        My Status
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => toggleOnlineMutation.mutate(!doctorProfile?.isOnline)}
+                      disabled={toggleOnlineMutation.isPending}
+                      aria-label={`Toggle online status (currently ${doctorProfile?.isOnline ? 'Online' : 'Offline'})`}
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold transition-all cursor-pointer ${
+                        doctorProfile?.isOnline
+                          ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 hover:bg-emerald-200'
+                          : 'bg-slate-100 text-[#4A6062] border border-slate-200 hover:bg-slate-200'
+                      }`}
+                    >
+                      <span>{doctorProfile?.isOnline ? 'Online' : 'Offline'}</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-1.5 pt-1 border-t border-teal-100/60 text-center">
+                    <div className="flex flex-col items-center p-1 rounded-lg bg-teal-50/50">
+                      <span className="text-[10px] text-[#4A6062] font-medium leading-none">Waiting</span>
+                      <span className="font-mono font-bold text-xs text-[#0D3B3E] mt-1 leading-none">
+                        {queueWaiting}
+                      </span>
+                    </div>
+                    <div className="flex flex-col items-center p-1 rounded-lg bg-teal-50/50">
+                      <span className="text-[10px] text-[#4A6062] font-medium leading-none">In Consult</span>
+                      <span className="font-mono font-bold text-xs text-[#0D3B3E] mt-1 leading-none">
+                        {queueInConsult}
+                      </span>
+                    </div>
+                    <div className="flex flex-col items-center p-1 rounded-lg bg-teal-50/50">
+                      <span className="text-[10px] text-[#4A6062] font-medium leading-none">Done</span>
+                      <span className="font-mono font-bold text-xs text-[#0D3B3E] mt-1 leading-none">
+                        {queueDone}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Bottom Pinned Reports & User Card in Mobile Drawer */}
@@ -1054,7 +1268,13 @@ export function PortalLayout() {
         {/* Content Viewport with strict spacing tokens: 24px (32px from 1280px up), 24px gap */}
         <main className="flex-1 p-6 xl:p-8 max-w-7xl mx-auto w-full min-w-0 overflow-x-hidden [scrollbar-gutter:stable]">
           <RouteErrorBoundary locationKey={location.pathname}>
-            <Outlet />
+            {isDoctor && doctorProfile && doctorProfile.approvalStatus !== 'approved' && location.pathname !== '/doctor/profile' ? (
+              <DoctorApprovalGate status={doctorProfile.approvalStatus}>
+                <Outlet />
+              </DoctorApprovalGate>
+            ) : (
+              <Outlet />
+            )}
           </RouteErrorBoundary>
         </main>
       </div>

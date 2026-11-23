@@ -21,7 +21,15 @@ MedConsults CRM is a single-clinic customer relationship management (CRM) and ou
   - Staff Tasks & Follow-ups (`/staff/tasks`): Filterable task tabs (Today, Upcoming, Overdue, Completed) with optimistic completion and priority badging.
   - Clinic Performance Reports (`/staff/reports`): Summary metrics with previous period percentage comparison, leads by source bar chart with accessible tabular alternative, pipeline funnel step chart, and date range picker with 366-day limit enforcement.
   - Quick Desk Modals: Reusable `WalkInModal` with patient lookup/registration, doctor selection, and printable token slip, and `NewLeadModal` with consent-only WhatsApp updates checkbox.
-- **Next Phase**: Doctor and Admin portals wired to domain APIs.
+- **Frontend (Doctor Portal Part 1 Complete & Live)**: Full clinician suite implemented under `/doctor` matching the staff portal design system with 100% token, font, spacing, and component parity:
+  - Doctor Overview (`/doctor`): 4 KPI cards (today's patients, waiting, in consultation, completed), live OPD queue with single-consultation state machine enforcement (disabling Call In when consultation in progress, 409 handling, no-show slot start timing guard), visibility-aware 15-second polling, and tabbed personal statistics (7, 30, and 90 days).
+  - Appointments Calendar (`/doctor/calendar`): Week (default), Day, Month, and Agenda views with availability shading, blocked leave markers, and accessible appointment detail `Drawer`.
+  - Availability & Leave Manager (`/doctor/availability`): Recurring weekly session intervals, slot duration selector (10, 15, 20, 30 min), planned leave manager, real-time slot preview generator, client overlap validator, and unsaved changes protection.
+  - Doctor Tasks (`/doctor/tasks`): Filterable task tabs (Today, Upcoming, Overdue, Completed) scoped to the doctor's own patients with optimistic completion.
+  - Doctor Profile (`/doctor/profile`): Editable bio, qualifications, languages, consultation fee, clinic room (`PATCH /doctors/me`), name and phone (`PATCH /users/me`), with read-only specialty, registration number, and approval status chip.
+  - Assigned Patients (`/doctor/patients` & `/doctor/patients/:id`): Patients directory with strict privacy guard returning a friendly clinical not-found page when accessing a patient not treated by this doctor.
+  - Doctor Approval Gate (`DoctorApprovalGate`): Reassuring status screen when approvalStatus is pending or blocked, restricting access to other doctor pages while keeping Profile and Sign out available.
+- **Next Phase**: Admin portal wired to domain APIs.
 
 ## Planned Features
 

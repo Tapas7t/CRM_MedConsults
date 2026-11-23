@@ -28,6 +28,55 @@ export interface DoctorProfile {
   approvalStatus: DoctorApprovalStatus;
   isOnline: boolean;
   slotMinutes: number;
+  weeklyAvailability?: Array<{
+    dayOfWeek: number;
+    slots: Array<{ start: string; end: string }>;
+  }>;
+  blockedDates?: Array<{
+    date: string;
+    reason?: string;
+  }>;
+}
+
+export interface DoctorWeeklyAvailabilityDay {
+  dayOfWeek: number;
+  slots: Array<{ start: string; end: string }>;
+}
+
+export interface DoctorBlockedDate {
+  date: string;
+  reason?: string;
+}
+
+export interface QueueItem extends Appointment {
+  estimatedWaitMinutes?: number;
+}
+
+export interface TodayQueueData {
+  doctorId: string;
+  date: string;
+  counts: {
+    waiting: number;
+    inConsultation: number;
+    done: number;
+    noShow: number;
+    total: number;
+  };
+  nowServing: number | null;
+  next: number | null;
+  averageConsultationMinutes: number;
+  queue: QueueItem[];
+}
+
+export interface DoctorMySummaryData {
+  period: { from: string; to: string };
+  totalAppointments: number;
+  completed: number;
+  noShows: number;
+  cancelled: number;
+  noShowRate: number;
+  cancellationRate: number;
+  avgConsultationMinutes: number;
 }
 
 export interface DoctorPublic {

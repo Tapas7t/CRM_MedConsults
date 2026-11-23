@@ -15,10 +15,11 @@ This document tracks implementation progress, build phases, operational procedur
 | 6 | Frontend foundation: design tokens, layouts, auth, routing | Login works for all roles; 3D hero scene and QueuePass component live | Done |
 | 7 | Screens per role: Patient Journey (Discovery, Profile, Booking, Queue Pass, Patient Portal, Notifications) | All patient journey tests pass; end-to-end booking works | Done |
 | 8 | Screens per role: Staff (Reception) Portal (Overview, Leads Kanban, Patient Directory, Patient 360, Appointments & Fast-Track Check-in, Tasks, Reports, Walk-in & Intake Modals) | All staff portal tests pass; intake & desk operations functional | Done |
-| 9 | Screens per role: Doctor and Admin portals | Portals wired to domain APIs | Next |
-| 10 | Live OPD queue (Socket.io), reminders (cron) | Queue updates without refresh | Not started |
-| 11 | Cleanup pass, accessibility, SEO, privacy and terms pages | Cleanup list cleared | Not started |
-| 12 | Deploy and final end-to-end test | Live demo works | Not started |
+| 9 | Screens per role: Doctor Portal Part 1 (Overview, Live Queue, Calendar & Drawer, Availability & Leave Manager, Tasks, Profile, Patients, Approval Gate) | All doctor portal and style lock tests pass; parity verified | Done |
+| 10 | Screens per role: Admin Portal | Portals wired to domain APIs | Next |
+| 11 | Live OPD queue (Socket.io), reminders (cron) | Queue updates without refresh | Not started |
+| 12 | Cleanup pass, accessibility, SEO, privacy and terms pages | Cleanup list cleared | Not started |
+| 13 | Deploy and final end-to-end test | Live demo works | Not started |
 
 ## 2. How to Run
 
@@ -112,6 +113,16 @@ All commands must be executed from the repository root:
 
 - 2026-11-20: Consultation Note Visibility Hierarchy and Immutable Finalisation
   Enforced a three-tier confidentiality hierarchy: `clinical` (strictly author doctor; returns 404 for patient, other doctors, staff, admin), `shared` (author doctor and shared patient once finalised; returns 404 while draft), and `internal` (doctors with patient appointment access, staff, admin). Doctors can only author notes for patients they have appointments with. Draft notes are mutable by the author; finalising locks the note permanently. Subsequent corrections require a new note referencing the original via `amends`. Reads, creates, finalises, and deletes of clinical and shared notes produce audit log records; shared and finalised notes create activity entries with note text stripped for privacy.
+
+- 2026-11-23: Doctor Portal Phase 1 & Clinical Prestige Style Lock
+  Implemented the doctor portal under `/doctor` matching the staff portal design system with 100% token, font, spacing, and component parity:
+  1. PortalLayout glass sidebar configured with Doctor workspace (Overview, Calendar, Availability, Tasks), People (Patients, Notes), Notifications, and compact "My status" glass card collapsed to two rows by default with online toggle and heartbeat.
+  2. DoctorApprovalGate providing a status screen when approvalStatus is pending or blocked, restricting all doctor pages except Profile and Sign out.
+  3. DoctorOverviewPage with today's KPI metrics, live OPD queue with single-consultation state machine enforcement (disabling Call In when consultation in progress, 409 handling, no-show slot start time guard), visibility-aware 15s polling, and tabbed personal statistics (7d, 30d, 90d).
+  4. DoctorCalendarPage supporting Week, Day, Month, and Agenda views with availability shading, blocked dates, and appointment detail Drawer.
+  5. DoctorAvailabilityPage featuring recurring weekly session intervals, slot duration selector (10, 15, 20, 30 min), planned leave manager, slot preview generator, client overlap validator, and unsaved changes protection.
+  6. DoctorTasksPage and DoctorProfilePage supporting personal follow-up workflows and profile credential management.
+  7. Automated test suite in `doctorPortal.test.tsx` verifying approval gate, queue ordering, 409 conflict, no-show timing, heartbeat, calendar views, availability validation, profile edits, route guards, patient 404 isolation, zero raw enums, zero banned phrases, and a Style Lock Scanner.
 
 - 2026-11-20: Task Scoping, Asia/Kolkata Midnight Boundary, and Self-Assignment Enforcement
   Tasks support tabs (`today`, `upcoming`, `overdue`, `completed`) computed against the start of today in Asia/Kolkata (`YYYY-MM-DDT00:00:00+05:30`). Overdue tasks are open tasks with `dueDate` prior to today's start. Doctors may only assign tasks to themselves for their own patients, whereas staff and admin may assign tasks to any staff, admin, or doctor. Completing and reopening tasks write activity entries on associated patients or leads.

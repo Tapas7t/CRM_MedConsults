@@ -21,3 +21,4 @@ export * from './Icon';
 export * from './StatusChip';
 export * from './ConfirmModal';
 export * from './RowActions';
+export * from './Drawer';

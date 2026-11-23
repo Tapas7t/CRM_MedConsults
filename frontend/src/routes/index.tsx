@@ -79,11 +79,17 @@ const DoctorOverviewPage = lazy(() =>
 const DoctorCalendarPage = lazy(() =>
   import('../pages/doctor/DoctorPages').then((m) => ({ default: m.DoctorCalendarPage }))
 );
+const DoctorAvailabilityPage = lazy(() =>
+  import('../pages/doctor/DoctorPages').then((m) => ({ default: m.DoctorAvailabilityPage }))
+);
+const DoctorTasksPage = lazy(() =>
+  import('../pages/doctor/DoctorPages').then((m) => ({ default: m.DoctorTasksPage }))
+);
 const DoctorPatientsPage = lazy(() =>
   import('../pages/doctor/DoctorPages').then((m) => ({ default: m.DoctorPatientsPage }))
 );
-const DoctorAvailabilityPage = lazy(() =>
-  import('../pages/doctor/DoctorPages').then((m) => ({ default: m.DoctorAvailabilityPage }))
+const DoctorPatientDetailPage = lazy(() =>
+  import('../pages/doctor/DoctorPages').then((m) => ({ default: m.DoctorPatientDetailPage }))
 );
 const DoctorNotesPage = lazy(() =>
   import('../pages/doctor/DoctorPages').then((m) => ({ default: m.DoctorNotesPage }))
@@ -164,7 +170,7 @@ function LeadsRedirect() {
 function TasksRedirect() {
   const location = useLocation();
   const { user } = useAuth();
-  const target = user?.role === 'doctor' ? '/doctor' : `/staff/tasks${location.search}`;
+  const target = user?.role === 'doctor' ? `/doctor/tasks${location.search}` : `/staff/tasks${location.search}`;
   return <Navigate to={target} replace />;
 }
 
@@ -238,8 +244,10 @@ export function AppRoutes() {
             <Route element={<PortalLayout />}>
               <Route path="/doctor" element={<DoctorOverviewPage />} />
               <Route path="/doctor/calendar" element={<DoctorCalendarPage />} />
-              <Route path="/doctor/patients" element={<DoctorPatientsPage />} />
               <Route path="/doctor/availability" element={<DoctorAvailabilityPage />} />
+              <Route path="/doctor/tasks" element={<DoctorTasksPage />} />
+              <Route path="/doctor/patients" element={<DoctorPatientsPage />} />
+              <Route path="/doctor/patients/:id" element={<DoctorPatientDetailPage />} />
               <Route path="/doctor/notes" element={<DoctorNotesPage />} />
               <Route path="/doctor/profile" element={<DoctorProfilePage />} />
             </Route>

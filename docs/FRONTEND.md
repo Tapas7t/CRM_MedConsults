@@ -318,7 +318,62 @@ The Staff Portal provides reception and front-desk personnel with an operational
 
 ---
 
-## 9. Testing & Quality Verification
+## 9. Doctor Portal (`src/pages/doctor/`)
+
+The Doctor Portal provides clinicians with a clinical workspace for consultation queue management, weekly timetable scheduling, personal clinical tasks, patient directory, and professional profile management.
+
+### 1. Doctor Overview & Live Queue (`src/pages/doctor/DoctorOverviewPage.tsx`)
+- **Route**: `/doctor`
+- **Stat Cards**: Today's Patients, Waiting, In Consultation, and Completed today.
+- **OPD Queue Coordination**:
+  - Main consultation block hydrated from `GET /api/v1/queue/today?doctorId=...`.
+  - Polled every 15 seconds only while document is visible (`visibilitychange` listener).
+  - **Now Serving**: Prominent consultation card with patient name, token number, start time, reason, and "Complete" button (`POST /api/v1/appointments/:id/complete`).
+  - **Waiting Queue**: Sequentially sorted by token number ascending with estimated wait times (`apt.estimatedWaitMinutes`).
+  - **State Machine Enforcement**: "Call in" (`POST /api/v1/appointments/:id/start`) is proactively disabled when an active consultation is in progress, displaying clear guidance ("Complete current consultation before calling the next patient") and graceful 409 handling.
+  - **No-Show Timing Guard**: "Mark no-show" (`POST /api/v1/appointments/:id/no-show`) is enabled only after the scheduled slot start time has passed.
+  - **Not-Arrived (Booked)**: Muted section for booked patients awaiting arrival.
+  - **Cancelled & No-Show Accordion**: Expandable toggle preserving queue clarity.
+- **My Statistics**: Tabbed performance metrics (7, 30, and 90 day ranges) hydrated from `GET /api/v1/reports/my-summary` showing consultations, average turnaround duration, completion rate, and no-show percentage.
+- **Online / Offline Toggle & Heartbeat**: Header toggle button calling `PATCH /api/v1/doctors/me/online` paired with automated 60-second heartbeat pings (`POST /api/v1/doctors/me/heartbeat`) while visible.
+
+### 2. Appointments Calendar (`src/pages/doctor/DoctorCalendarPage.tsx`)
+- **Route**: `/doctor/calendar`
+- **Views**: Week (default), Day, Month, and Agenda list.
+- **Visual Timetable**: Shaded working hours derived from doctor's availability, marked blocked leave dates, today marker, and status tokens with text labels.
+- **Appointment Detail Drawer**: Accessible slide-out `Drawer` displaying patient name, age, reason, token, appointmentCode, scheduled slot, and allowed state machine actions.
+
+### 3. Availability & Leave Manager (`src/pages/doctor/DoctorAvailabilityPage.tsx`)
+- **Route**: `/doctor/availability`
+- **Slot Length**: Configurable duration selector (10, 15, 20, 30 minutes).
+- **Weekly Schedule Editor**: Monday through Sunday active toggles, multiple daily sessions with add/remove, and "Copy day to other days" modal.
+- **Planned Leave Manager**: Add/remove blocked dates with reason tags and confirmation dialog.
+- **Client Overlap Validation**: Prohibits overlapping sessions or end time <= start time.
+- **Interactive Slot Preview**: Real-time generation of bookable slots for any selected preview date.
+- **Unsaved Changes Guard**: Dirty state detection and `beforeunload` browser warnings.
+- **Save Action**: Persisted via `PUT /api/v1/doctors/me/availability` with API error banners.
+
+### 4. Doctor Tasks (`src/pages/doctor/DoctorTasksPage.tsx`)
+- **Route**: `/doctor/tasks`
+- **Tabs**: Today, Upcoming, Overdue, Completed with tab count badges.
+- **Doctor Scoping**: Assignee is fixed to the logged-in doctor. Task creation requires selecting a patient under the doctor's care (`GET /api/v1/doctors/me/patients`).
+- **Actions**: Optimistic checkbox complete/reopen, edit modal, delete with `ConfirmModal`.
+
+### 5. Doctor Profile (`src/pages/doctor/DoctorProfilePage.tsx`)
+- **Route**: `/doctor/profile`
+- **Editable Credentials**: Bio, qualifications (tags), languages (tags), consultation fee (₹ INR), clinic room (`PATCH /api/v1/doctors/me`), name and phone (`PATCH /api/v1/users/me`).
+- **Read-Only Verification**: Specialty, state medical council registration number, and approval status chip.
+
+### 6. Assigned Patients & Privacy Guard (`src/pages/doctor/DoctorPatientsPage.tsx` & `DoctorPatientDetailPage.tsx`)
+- **Route**: `/doctor/patients` and `/doctor/patients/:id`
+- **Strict Privacy**: A doctor only sees patients who have appointments under their direct care. If an unauthorized patient ID is requested, the API returns 404 and the UI renders a friendly clinical not-found page with a link to return to assigned patients.
+
+### 7. Approval Gate (`src/pages/doctor/DoctorApprovalGate.tsx`)
+- When clinician `approvalStatus` is `pending` or `blocked`, all doctor pages except `Profile` and `Sign out` are restricted, rendering a clear status screen explaining the administration verification or restriction status.
+
+---
+
+## 10. Testing & Quality Verification
 
 Run commands from the repository root:
 - `npm --prefix frontend test` — executes 136 Vitest unit and integration tests (23 test files) across components, UI primitives, labels, enum leak prevention, guards, tokenStore, API client, patient journey suite, and staff portal suite.
