@@ -218,8 +218,25 @@ export async function runSeed(options: SeedOptions = {}) {
     await staff1.save();
   }
 
-  // 3. Seed 7 Approved Doctors
+  // 3. Seed Approved Doctors
   const approvedDoctorsData = [
+    {
+      loginId: 'dr1_gmail',
+      name: 'Dr. Rajesh Kulkarni',
+      email: 'dr1@gmail.com',
+      phone: '+919820100001',
+      specialty: 'Cardiology',
+      qualifications: ['MBBS', 'MD (Medicine)', 'DM (Cardiology)'],
+      registrationNo: 'MMC-DEMO-2010-001',
+      experienceYears: 15,
+      languages: ['English', 'Hindi', 'Marathi'],
+      consultationFee: 1200,
+      clinicRoom: 'Room 101',
+      bio: 'Senior Cardiologist specializing in preventive cardiac interventions and hypertension.',
+      slotMinutes: 15,
+      isOnline: true,
+      customPassword: 'Tapas@123',
+    },
     {
       loginId: 'dr1',
       name: 'Dr. Rajesh Kulkarni',
@@ -335,13 +352,17 @@ export async function runSeed(options: SeedOptions = {}) {
   ];
 
   for (const docData of approvedDoctorsData) {
+    const docPasswordHash = (docData as any).customPassword
+      ? await hashPassword((docData as any).customPassword)
+      : passwordHash;
+
     let user = await UserModel.findOne({ email: docData.email });
     if (!user) {
       user = await UserModel.create({
         name: docData.name,
         email: docData.email,
         phone: docData.phone,
-        passwordHash,
+        passwordHash: docPasswordHash,
         role: 'doctor',
         status: 'active',
         emailVerified: true,
@@ -351,7 +372,7 @@ export async function runSeed(options: SeedOptions = {}) {
     } else {
       user.name = docData.name;
       user.phone = docData.phone;
-      user.passwordHash = passwordHash;
+      user.passwordHash = docPasswordHash;
       user.status = 'active';
       user.emailVerified = true;
       await user.save();

@@ -30,8 +30,8 @@ export function DoctorProfilePage() {
   const { data: doctorProfile, isLoading: isDoctorLoading } = useQuery({
     queryKey: ['doctor-me'],
     queryFn: async () => {
-      const res = await api.get<ApiSuccessResponse<DoctorProfile>>('/doctors/me');
-      return res.data.data;
+      const res = await api.get<ApiSuccessResponse<any>>('/doctors/me');
+      return (res.data.data?.doctor || res.data.data) as DoctorProfile;
     },
   });
 

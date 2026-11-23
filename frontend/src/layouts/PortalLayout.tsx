@@ -347,8 +347,8 @@ export function PortalLayout() {
   const { data: doctorProfile } = useQuery({
     queryKey: ['doctor-me'],
     queryFn: async () => {
-      const res = await api.get<ApiSuccessResponse<DoctorProfile>>('/doctors/me');
-      return res.data.data;
+      const res = await api.get<ApiSuccessResponse<any>>('/doctors/me');
+      return (res.data.data?.doctor || res.data.data) as DoctorProfile;
     },
     enabled: isDoctor,
   });
@@ -1268,7 +1268,7 @@ export function PortalLayout() {
         {/* Content Viewport with strict spacing tokens: 24px (32px from 1280px up), 24px gap */}
         <main className="flex-1 p-6 xl:p-8 max-w-7xl mx-auto w-full min-w-0 overflow-x-hidden [scrollbar-gutter:stable]">
           <RouteErrorBoundary locationKey={location.pathname}>
-            {isDoctor && doctorProfile && doctorProfile.approvalStatus !== 'approved' && location.pathname !== '/doctor/profile' ? (
+            {isDoctor && doctorProfile && ['pending', 'blocked', 'rejected'].includes(doctorProfile.approvalStatus) && location.pathname !== '/doctor/profile' ? (
               <DoctorApprovalGate status={doctorProfile.approvalStatus}>
                 <Outlet />
               </DoctorApprovalGate>

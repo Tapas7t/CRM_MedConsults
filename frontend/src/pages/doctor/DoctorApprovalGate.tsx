@@ -16,7 +16,7 @@ export function DoctorApprovalGate({ status, children }: DoctorApprovalGateProps
   const { logout } = useAuth();
   const navigate = useNavigate();
 
-  if (status === 'approved') {
+  if (!status || status === 'approved') {
     return <>{children}</>;
   }
 
