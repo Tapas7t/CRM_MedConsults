@@ -31,10 +31,18 @@ async function main() {
   const password = 'Tapas@123';
   const passwordHash = await hashPassword(password);
 
+  // Remove legacy seed duplicate if present
+  const oldSeedUser = await UserModel.findOne({ email: 'dr1@medconsults.example' });
+  if (oldSeedUser) {
+    await Doctor.deleteMany({ userId: oldSeedUser._id });
+    await UserModel.deleteOne({ _id: oldSeedUser._id });
+    console.log('Removed duplicate dr1@medconsults.example from database');
+  }
+
   let user = await UserModel.findOne({ email });
   if (!user) {
     user = await UserModel.create({
-      name: 'Dr. Rajesh Kulkarni',
+      name: 'Dr. Tapas',
       email,
       phone: '+919820100001',
       passwordHash,
@@ -46,7 +54,7 @@ async function main() {
     });
     console.log(`Created User for ${email} with ID: ${user._id}`);
   } else {
-    user.name = 'Dr. Rajesh Kulkarni';
+    user.name = 'Dr. Tapas';
     user.passwordHash = passwordHash;
     user.role = 'doctor';
     user.status = 'active';

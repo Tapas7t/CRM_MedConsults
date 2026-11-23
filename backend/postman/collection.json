@@ -583,6 +583,45 @@
       "name": "Doctors",
       "item": [
         {
+          "name": "List Clinicians Directory (Staff/Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staffAccessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/doctors/directory?status=&specialty=&q=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "doctors",
+                "directory"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "key": "specialty",
+                  "value": ""
+                },
+                {
+                  "key": "q",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Protected clinical directory of approved doctors for reception staff and admin, populated with direct contact details (phone, email), assigned clinic room, standard fee, and today's on-duty shift schedule."
+          }
+        },
+        {
           "name": "List Approved Doctors (Public)",
           "request": {
             "method": "GET",

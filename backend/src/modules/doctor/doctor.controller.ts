@@ -111,6 +111,18 @@ export class DoctorController {
     }
   }
 
+  async getDoctorsDirectory(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await doctorService.getDoctorsDirectory(req.query as any);
+      res.status(200).json({
+        success: true,
+        data: result,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
   async getDoctorsAdmin(req: Request, res: Response, next: NextFunction) {
     try {
       const result = await doctorService.getDoctorsAdmin(req.query as any);

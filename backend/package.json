@@ -18,7 +18,8 @@
     "db:indexes": "tsx scripts/syncIndexes.ts",
     "db:seed": "tsx scripts/seed.ts",
     "db:seed:reset": "tsx scripts/seed.ts --reset",
-    "db:doctor": "tsx scripts/createDoctorAccount.ts"
+    "db:doctor": "tsx scripts/createDoctorAccount.ts",
+    "db:rename-tapas": "tsx scripts/updateDrTapas.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

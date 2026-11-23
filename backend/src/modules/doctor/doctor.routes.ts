@@ -95,6 +95,13 @@ doctorRouter.post(
 // 2. Admin Doctor Management Routes (/admin) - MUST BE BEFORE /:id
 // -------------------------------------------------------------
 doctorRouter.get(
+  '/directory',
+  requireAuth,
+  roleGuard('staff', 'admin'),
+  doctorController.getDoctorsDirectory
+);
+
+doctorRouter.get(
   '/admin/list',
   requireAuth,
   roleGuard('admin'),

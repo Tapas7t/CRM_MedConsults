@@ -416,6 +416,117 @@ export class DoctorService {
   }
 
   /**
+   * Staff & Admin: Directory of all approved specialists with live online status,
+   * contact phone/email, assigned room, and today's shift schedule.
+   */
+  async getDoctorsDirectory(query: { q?: string; status?: string; specialty?: string }) {
+    const { q, status, specialty } = query;
+    const filter: Record<string, any> = {
+      approvalStatus: 'approved',
+      isDeleted: false,
+    };
+
+    if (specialty) {
+      filter.specialty = new RegExp(`^${specialty.trim()}$`, 'i');
+    }
+
+    if (q) {
+      const regex = new RegExp(q.trim(), 'i');
+      const matchedUsers = await UserModel.find({
+        role: 'doctor',
+        $or: [{ name: regex }, { email: regex }, { phone: regex }],
+        isDeleted: false,
+      }).select('_id');
+      const userIds = matchedUsers.map((u) => u._id);
+
+      filter.$or = [
+        { specialty: regex },
+        { clinicRoom: regex },
+        { registrationNo: regex },
+        { userId: { $in: userIds } },
+      ];
+    }
+
+    const docs = await Doctor.find(filter)
+      .sort({ experienceYears: -1 })
+      .populate('userId', 'name email phone status');
+
+    const now = new Date();
+    const kolkataDayName = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Kolkata',
+      weekday: 'short',
+    }).format(now);
+    const todayDayOfWeek = DAY_NAME_TO_INT[kolkataDayName] ?? 0;
+
+    let onlineCount = 0;
+    let onDutyCount = 0;
+
+    const doctors = docs.map((doc) => {
+      const userObj = doc.userId as any;
+      const isOnline =
+        doc.isOnline ||
+        (doc.lastSeenAt
+          ? Date.now() - new Date(doc.lastSeenAt).getTime() < 2 * 60 * 1000
+          : false);
+
+      if (isOnline) onlineCount++;
+
+      // Check if scheduled on duty today
+      const todayAvailability = doc.weeklyAvailability?.find(
+        (a: any) => a.dayOfWeek === todayDayOfWeek && a.slots?.length > 0
+      );
+      const onDutyToday = Boolean(todayAvailability);
+      if (onDutyToday) onDutyCount++;
+
+      const shiftHours =
+        todayAvailability?.slots
+          ?.map((s: any) => `${s.start} - ${s.end}`)
+          .join(', ') || 'No scheduled shift today';
+
+      return {
+        _id: doc._id.toString(),
+        userId: userObj?._id?.toString(),
+        name: userObj?.name || 'Dr. Medical Consultant',
+        email: userObj?.email || '',
+        phone: userObj?.phone || '',
+        specialty: doc.specialty,
+        qualifications: doc.qualifications || [],
+        registrationNo: doc.registrationNo,
+        experienceYears: doc.experienceYears,
+        languages: doc.languages || [],
+        consultationFee: doc.consultationFee,
+        clinicRoom: doc.clinicRoom || 'Room 101',
+        bio: doc.bio || '',
+        isOnline,
+        lastSeenAt: doc.lastSeenAt,
+        onDutyToday,
+        shiftHours,
+        slotMinutes: doc.slotMinutes,
+        weeklyAvailability: doc.weeklyAvailability,
+      };
+    });
+
+    let filteredDoctors = doctors;
+    if (status === 'online') {
+      filteredDoctors = doctors.filter((d) => d.isOnline);
+    } else if (status === 'on_duty') {
+      filteredDoctors = doctors.filter((d) => d.onDutyToday);
+    } else if (status === 'offline') {
+      filteredDoctors = doctors.filter((d) => !d.isOnline);
+    }
+
+    return {
+      doctors: filteredDoctors,
+      stats: {
+        total: doctors.length,
+        onlineCount,
+        onDutyCount,
+        offDutyCount: Math.max(0, doctors.length - onDutyCount),
+      },
+    };
+  }
+
+  /**
    * Admin: List all doctors with status filters and search.
    */
   async getDoctorsAdmin(query: GetDoctorsAdminQuery) {

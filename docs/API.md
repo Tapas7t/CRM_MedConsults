@@ -615,6 +615,51 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
 
 ---
 
+### 24b. Clinicians Directory for Staff and Admin (`GET /doctors/directory`)
+- **Description**: Clinical directory of all approved specialists with live online status, direct phone and email contact details, assigned clinic room, consultation fee, and today's on-duty shift schedule.
+- **Auth**: `Authorization: Bearer <accessToken>` (Staff or Admin)
+- **Query Parameters**:
+  - `status`: Optional filter by presence status (`online`, `on_duty`, `offline`)
+  - `specialty`: Optional filter by medical specialty
+  - `q`: Search query matching doctor name, phone, email, room, or registration number
+- **Responses**:
+  - `200 OK`:
+    ```json
+    {
+      "success": true,
+      "data": {
+        "doctors": [
+          {
+            "_id": "673b22e18d6a36bc6ad5021a",
+            "name": "Dr. Tapas",
+            "email": "dr1@gmail.com",
+            "phone": "+919820100001",
+            "specialty": "Cardiology",
+            "qualifications": ["MBBS", "MD (Medicine)", "DM (Cardiology)"],
+            "registrationNo": "MMC-DEMO-2010-001",
+            "experienceYears": 15,
+            "languages": ["English", "Hindi", "Marathi"],
+            "consultationFee": 1200,
+            "clinicRoom": "Room 101",
+            "isOnline": true,
+            "onDutyToday": true,
+            "shiftHours": "09:00 - 13:00, 16:00 - 20:00"
+          }
+        ],
+        "stats": {
+          "total": 7,
+          "onlineCount": 5,
+          "onDutyCount": 7,
+          "offDutyCount": 0
+        }
+      }
+    }
+    ```
+  - `401 Unauthorized` (`UNAUTHORIZED`): Missing or invalid token.
+  - `403 Forbidden` (`FORBIDDEN`): Requester is not staff or admin.
+
+---
+
 ### 25. List All Doctors for Administration (`GET /doctors/admin/list`)
 - **Description**: Admin directory of all doctors across all approval statuses (`pending`, `approved`, `blocked`), populated with linked user credentials.
 - **Auth**: `Authorization: Bearer <accessToken>` (Admin only)

@@ -58,6 +58,7 @@ export const ROLE_NAV_CONFIG: Record<UserRole, RolePortalConfig> = {
         items: [
           { label: 'Leads', path: '/staff/leads', icon: 'filter_alt' },
           { label: 'Patients', path: '/staff/patients', icon: 'group' },
+          { label: 'Doctors', path: '/staff/doctors', icon: 'stethoscope' },
         ],
       },
       {
@@ -182,6 +183,7 @@ function getPortalBreadcrumbs(pathname: string, role: string): { breadcrumbs: Br
   if (pathname === '/staff/appointments') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Appointments' }] };
   if (pathname === '/staff/leads') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Leads' }] };
   if (pathname === '/staff/patients') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Patients' }] };
+  if (pathname === '/staff/doctors') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Doctors' }] };
   if (pathname === '/staff/tasks') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Tasks' }] };
   if (pathname === '/staff/reports') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Reports' }] };
   if (pathname.startsWith('/notifications')) return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Notifications' }] };
@@ -248,7 +250,6 @@ export function PortalLayout() {
   // Live queries for "Clinic now" glass card (staff only)
   const isStaff = user?.role === 'staff';
   const [doctorsPopoverOpen, setDoctorsPopoverOpen] = useState(false);
-  const [mobileDoctorsOpen, setMobileDoctorsOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
   const popoverTriggerRef = useRef<HTMLButtonElement>(null);
 
@@ -308,13 +309,40 @@ export function PortalLayout() {
     };
   }, [doctorsPopoverOpen]);
 
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        popoverRef.current &&
+        !popoverRef.current.contains(event.target as Node) &&
+        popoverTriggerRef.current &&
+        !popoverTriggerRef.current.contains(event.target as Node)
+      ) {
+        setDoctorsPopoverOpen(false);
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setDoctorsPopoverOpen(false);
+        popoverTriggerRef.current?.focus();
+      }
+    }
+    if (doctorsPopoverOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleKeyDown);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [doctorsPopoverOpen]);
+
   const { data: doctors = [] } = useQuery({
     queryKey: ['doctors', 'clinic-now'],
     queryFn: async () => {
       const res = await api.get<ApiSuccessResponse<{ doctors: DoctorPublic[] }>>('/doctors');
       return res.data.data.doctors || [];
     },
-    refetchInterval: 30000,
+    refetchInterval: 4000,
     enabled: isStaff,
   });
 
@@ -363,6 +391,8 @@ export function PortalLayout() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['doctor-me'] });
       queryClient.invalidateQueries({ queryKey: ['queue-today'] });
+      queryClient.invalidateQueries({ queryKey: ['doctors'] });
+      queryClient.invalidateQueries({ queryKey: ['doctors-directory'] });
     },
   });
 
@@ -392,34 +422,6 @@ export function PortalLayout() {
   const queueWaiting = doctorQueueData?.counts?.waiting ?? 0;
   const queueInConsult = doctorQueueData?.counts?.inConsultation ?? 0;
   const queueDone = doctorQueueData?.counts?.done ?? 0;
-
-  // Close doctors popover on outside click or Escape
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        popoverRef.current &&
-        !popoverRef.current.contains(event.target as Node) &&
-        popoverTriggerRef.current &&
-        !popoverTriggerRef.current.contains(event.target as Node)
-      ) {
-        setDoctorsPopoverOpen(false);
-      }
-    }
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setDoctorsPopoverOpen(false);
-        popoverTriggerRef.current?.focus();
-      }
-    }
-    if (doctorsPopoverOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-      document.addEventListener('keydown', handleKeyDown);
-    }
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [doctorsPopoverOpen]);
 
   if (!user) return null;
 
@@ -639,22 +641,17 @@ export function PortalLayout() {
                   className="flex justify-center px-2 py-1"
                   title={`Clinic now: ${onlineDoctors}/${totalDoctors} doctors online, ${patientsWaiting} waiting, ${tasksDueToday} tasks today`}
                 >
-                  <button
-                    ref={popoverTriggerRef}
-                    onClick={() => {
-                      updatePopoverPosition();
-                      setDoctorsPopoverOpen((v) => !v);
-                    }}
-                    className="p-2.5 rounded-xl bg-white/60 border border-teal-200/50 text-[#0F292B] hover:bg-white hover:shadow-xs transition-colors flex items-center justify-center relative focus-visible:ring-2 focus-visible:ring-secondary outline-none cursor-pointer"
+                  <Link
+                    to="/staff/doctors"
+                    className="p-2.5 rounded-xl bg-white/60 border border-teal-200/50 text-[#0F292B] hover:bg-white hover:shadow-xs transition-colors flex items-center justify-center relative focus-visible:ring-2 focus-visible:ring-secondary outline-none"
                     aria-label={`Clinic now: ${onlineDoctors}/${totalDoctors} doctors online, ${patientsWaiting} waiting, ${tasksDueToday} tasks today`}
-                    aria-expanded={doctorsPopoverOpen}
-                    aria-haspopup="dialog"
+                    title={`Clinicians: ${onlineDoctors}/${totalDoctors} online`}
                   >
                     <span className="material-symbols-outlined text-[16px] text-[#3FA396]" aria-hidden="true">monitoring</span>
-                    {patientsWaiting > 0 && (
+                    {onlineDoctors > 0 && (
                       <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-500 border border-white animate-pulse" />
                     )}
-                  </button>
+                  </Link>
                 </div>
               ) : (
                 <div
@@ -905,6 +902,19 @@ export function PortalLayout() {
                   ))
                 )}
               </div>
+
+              {/* Link to Full Clinicians Directory Page */}
+              <Link
+                to="/staff/doctors"
+                onClick={() => setDoctorsPopoverOpen(false)}
+                className="mt-1 flex items-center justify-between px-3 py-2 rounded-xl bg-teal-50 border border-teal-200/80 text-xs font-semibold text-[#0D3B3E] hover:bg-teal-100/60 transition-colors"
+              >
+                <span className="flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[15px] text-[#3FA396]">manage_accounts</span>
+                  Full Specialists Directory
+                </span>
+                <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
+              </Link>
             </div>,
             document.body
           )}
@@ -1037,11 +1047,10 @@ export function PortalLayout() {
                   </button>
                   {openSections['CLINIC NOW'] !== false && (
                     <div className="flex flex-col gap-1 text-xs">
-                      <button
-                        type="button"
-                        onClick={() => setMobileDoctorsOpen((v) => !v)}
-                        aria-expanded={mobileDoctorsOpen}
-                        className="flex items-center justify-between px-2 py-1 rounded-lg text-[#0F292B] hover:bg-teal-100/40 transition-colors w-full text-left cursor-pointer font-medium"
+                      <Link
+                        to="/staff/doctors"
+                        onClick={() => setMobileDrawerOpen(false)}
+                        className="flex items-center justify-between px-2 py-1.5 rounded-lg text-[#0F292B] hover:bg-teal-100/40 transition-colors w-full font-medium"
                       >
                         <span className="flex items-center gap-1.5">
                           <span className="material-symbols-outlined text-[15px] text-[#3FA396]" aria-hidden="true">
@@ -1050,34 +1059,7 @@ export function PortalLayout() {
                           Doctors online
                         </span>
                         <span className="font-mono font-bold text-[#0D3B3E]">{onlineDoctors}/{totalDoctors}</span>
-                      </button>
-                      {mobileDoctorsOpen && (
-                        <div className="flex flex-col gap-1 p-2 rounded-xl bg-teal-50 border border-teal-100 my-1">
-                          {doctorsList.length === 0 ? (
-                            <p className="text-[11px] text-[#4A6062] italic text-center py-1">No doctors scheduled on duty.</p>
-                          ) : (
-                            doctorsList.map((doc: any) => (
-                              <div key={doc._id} className="flex items-center justify-between py-1 text-[11px]">
-                                <div className="flex items-center gap-2 truncate">
-                                  <span
-                                    className={`w-2 h-2 rounded-full shrink-0 ${
-                                      doc.isOnline ? 'bg-emerald-500' : 'bg-slate-300'
-                                    }`}
-                                  />
-                                  <span className="text-[#0F292B] truncate font-medium">{doc.name}</span>
-                                </div>
-                                <span
-                                  className={`text-[9px] px-1.5 py-0.5 rounded-full ${
-                                    doc.isOnline ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-[#4A6062] border border-slate-200'
-                                  }`}
-                                >
-                                  {doc.isOnline ? 'Online' : 'Offline'}
-                                </span>
-                              </div>
-                            ))
-                          )}
-                        </div>
-                      )}
+                      </Link>
                       <Link
                         to="/staff/appointments"
                         onClick={() => setMobileDrawerOpen(false)}

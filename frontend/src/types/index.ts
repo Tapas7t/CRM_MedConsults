@@ -98,6 +98,42 @@ export interface DoctorPublic {
   }>;
 }
 
+export interface DoctorDirectoryItem {
+  _id: string;
+  userId?: string;
+  name: string;
+  email: string;
+  phone: string;
+  specialty: string;
+  qualifications: string[];
+  registrationNo: string;
+  experienceYears: number;
+  languages: string[];
+  consultationFee: number;
+  clinicRoom: string;
+  bio?: string;
+  isOnline: boolean;
+  lastSeenAt?: string;
+  onDutyToday: boolean;
+  shiftHours: string;
+  slotMinutes: number;
+  weeklyAvailability?: Array<{
+    dayOfWeek: number;
+    slots: Array<{ start: string; end: string }>;
+  }>;
+}
+
+export interface DoctorsDirectoryResponse {
+  doctors: DoctorDirectoryItem[];
+  stats: {
+    total: number;
+    onlineCount: number;
+    onDutyCount: number;
+    offDutyCount: number;
+  };
+}
+
+
 export interface Slot {
   start: string;
   end: string;

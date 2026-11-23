@@ -472,6 +472,28 @@ All commands must be executed from the repository root:
     - Production Vite bundle built cleanly in 626ms.
     - 0 npm audit vulnerabilities in frontend and backend.
 
+- 2026-11-23: Staff Clinicians Directory Page (`/staff/doctors`), Live Status Sync & Dr. Tapas Account Renaming
+  - **Account & Seed Reconciliation**:
+    - Renamed primary doctor account `dr1@gmail.com` to "Dr. Tapas" (Cardiology, Room 101, fee ₹1200) with password `Tapas@123`.
+    - Cleaned up legacy demo `dr1@medconsults.example` duplicate and re-assigned its clinical appointments directly to Dr. Tapas.
+    - Updated `seed.ts` and `createDoctorAccount.ts` so future seeds maintain Dr. Tapas without duplicate entries.
+  - **Backend Protected Directory Endpoint (`GET /api/v1/doctors/directory`)**:
+    - Restricted to authenticated `staff` and `admin` roles, preserving doctor privacy from the public website.
+    - Returns full specialist profiles with direct phone and email contact details, assigned clinic room, consultation fee, live presence status (`isOnline`), today's on-duty shift hours, and aggregate stats (`total`, `onlineCount`, `onDutyCount`, `offDutyCount`).
+    - Supports status filtering (`status=online`, `on_duty`, `offline`) and text search (`q=...`).
+  - **Staff Clinicians Directory Screen (`/staff/doctors`)**:
+    - Added dedicated `/staff/doctors` route and sidebar navigation link under `PEOPLE` -> `Doctors`.
+    - Integrated with **fast 3-second visibility-aware polling** (`refetchInterval: 3000`) and `refetchOnWindowFocus: true` for instant status synchronization when doctors toggle online/offline.
+    - Added manual "Sync Live" button with animated spinning indicator.
+    - Designed responsive specialist cards with initials avatar, pulsing online/offline badge, click-to-call phone (`tel:...`), click-to-email (`mailto:...`), clinic room, standard fee, and today's shift hours.
+    - Added quick links to view appointments calendar and register walk-ins.
+    - Updated sidebar's "Clinic Now" compact card to link directly to `/staff/doctors` from the popover footer and mobile drawer.
+  - **Verification**:
+    - 32 backend test suites (250 tests) passing with 0 failures.
+    - 26 frontend test suites (159 tests) passing with 0 failures.
+    - 0 TypeScript errors across both frontend and backend projects.
+    - 0 npm audit vulnerabilities.
+
 ## 4. Open Items, Decisions & Backlog
 
 - Optional Features Backlog: Detailed breakdown of deferred nice-to-have features and explicit out-of-scope boundaries are tracked in [docs/OPTIONAL_FEATURES.md](OPTIONAL_FEATURES.md).

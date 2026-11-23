@@ -1,6 +1,7 @@
 export { StaffOverviewPage } from './StaffOverviewPage';
 export { StaffLeadsPage } from './StaffLeadsPage';
 export { StaffPatientsPage } from './StaffPatientsPage';
+export { StaffDoctorsPage } from './StaffDoctorsPage';
 export { Patient360Page } from './Patient360Page';
 export { StaffAppointmentsPage } from './StaffAppointmentsPage';
 export { StaffTasksPage } from './StaffTasksPage';

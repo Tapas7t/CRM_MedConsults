@@ -108,6 +108,9 @@ const StaffLeadsPage = lazy(() =>
 const StaffPatientsPage = lazy(() =>
   import('../pages/staff/StaffPages').then((m) => ({ default: m.StaffPatientsPage }))
 );
+const StaffDoctorsPage = lazy(() =>
+  import('../pages/staff/StaffPages').then((m) => ({ default: m.StaffDoctorsPage }))
+);
 const Patient360Page = lazy(() =>
   import('../pages/staff/StaffPages').then((m) => ({ default: m.Patient360Page }))
 );
@@ -260,6 +263,7 @@ export function AppRoutes() {
               <Route path="/staff/leads" element={<StaffLeadsPage />} />
               <Route path="/staff/patients" element={<StaffPatientsPage />} />
               <Route path="/staff/patients/:id" element={<Patient360Page />} />
+              <Route path="/staff/doctors" element={<StaffDoctorsPage />} />
               <Route path="/staff/appointments" element={<StaffAppointmentsPage />} />
               <Route path="/staff/tasks" element={<StaffTasksPage />} />
               <Route path="/staff/reports" element={<StaffReportsPage />} />

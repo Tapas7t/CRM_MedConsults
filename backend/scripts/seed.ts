@@ -221,8 +221,8 @@ export async function runSeed(options: SeedOptions = {}) {
   // 3. Seed Approved Doctors
   const approvedDoctorsData = [
     {
-      loginId: 'dr1_gmail',
-      name: 'Dr. Rajesh Kulkarni',
+      loginId: 'dr1',
+      name: 'Dr. Tapas',
       email: 'dr1@gmail.com',
       phone: '+919820100001',
       specialty: 'Cardiology',
@@ -236,22 +236,6 @@ export async function runSeed(options: SeedOptions = {}) {
       slotMinutes: 15,
       isOnline: true,
       customPassword: 'Tapas@123',
-    },
-    {
-      loginId: 'dr1',
-      name: 'Dr. Rajesh Kulkarni',
-      email: 'dr1@medconsults.example',
-      phone: '+919820100001',
-      specialty: 'Cardiology',
-      qualifications: ['MBBS', 'MD (Medicine)', 'DM (Cardiology)'],
-      registrationNo: 'MMC-DEMO-2010-001',
-      experienceYears: 15,
-      languages: ['English', 'Hindi', 'Marathi'],
-      consultationFee: 1200,
-      clinicRoom: 'Room 101',
-      bio: 'Senior Cardiologist specializing in preventive cardiac interventions and hypertension.',
-      slotMinutes: 15,
-      isOnline: true,
     },
     {
       loginId: 'dr2',
@@ -670,7 +654,7 @@ export async function runSeed(options: SeedOptions = {}) {
       console.log('Appointments already exist; skipped appointment seeding.');
     }
   } else {
-    const docUser1 = await UserModel.findOne({ email: 'dr1@medconsults.example' });
+    const docUser1 = await UserModel.findOne({ email: 'dr1@gmail.com' });
     const doc1 = await Doctor.findOne({ userId: docUser1?._id });
     const docUser2 = await UserModel.findOne({ email: 'dr2@medconsults.example' });
     const doc2 = await Doctor.findOne({ userId: docUser2?._id });
