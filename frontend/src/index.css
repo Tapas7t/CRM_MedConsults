@@ -229,12 +229,4 @@ html {
   scrollbar-color: #7a9896 rgba(204, 237, 232, 0.4);
 }
 
-/* Architectural blueprint grid texture */
-.architectural-grid {
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-  background-size: 36px 36px;
-}
-
 
