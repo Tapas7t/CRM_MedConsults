@@ -9,7 +9,6 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
 import { Card } from '../../components/ui/Card';
-import { Badge } from '../../components/ui/Badge';
 import { Avatar } from '../../components/ui/Avatar';
 import { Modal } from '../../components/ui/Modal';
 import { FormField } from '../../components/ui/FormField';
@@ -17,6 +16,10 @@ import { Checkbox } from '../../components/ui/Checkbox';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Pagination } from '../../components/ui/Pagination';
+import { StatusChip } from '../../components/ui/StatusChip';
+import { RowActions } from '../../components/ui/RowActions';
+import { Icon } from '../../components/ui/Icon';
+import { formatPatientStatus, formatGender } from '../../lib/labels';
 import type { Patient, ApiSuccessResponse } from '../../types';
 
 export function StaffPatientsPage() {
@@ -94,13 +97,13 @@ export function StaffPatientsPage() {
   return (
     <div className="flex flex-col gap-6 pb-12">
       <PageHeader
-        title="Patient Directory"
+        title="Patients"
         subtitle="Clinic patient database, contact details, and visit dossiers."
         actions={
           <Button
             variant="primary"
             onClick={() => setNewPatientOpen(true)}
-            leftIcon={<span className="material-symbols-outlined text-[16px]">person_add</span>}
+            leftIcon={<Icon name="person_add" size="sm" />}
           >
             New Patient
           </Button>
@@ -162,13 +165,13 @@ export function StaffPatientsPage() {
             <table className="w-full text-left text-xs">
               <thead className="bg-teal-50/50 border-b border-teal-100 text-[#4A6062] uppercase tracking-wider font-semibold">
                 <tr>
-                  <th className="py-3 px-4">Patient</th>
-                  <th className="py-3 px-4">Patient Code</th>
-                  <th className="py-3 px-4">Phone</th>
-                  <th className="py-3 px-4">Gender</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4">Registered</th>
-                  <th className="py-3 px-4 text-right">Action</th>
+                  <th className="py-2.5 px-4">Patient</th>
+                  <th className="py-2.5 px-4">Patient Code</th>
+                  <th className="py-2.5 px-4">Phone</th>
+                  <th className="py-2.5 px-4">Gender</th>
+                  <th className="py-2.5 px-4">Status</th>
+                  <th className="py-2.5 px-4">Registered</th>
+                  <th className="py-2.5 px-4 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-teal-50">
@@ -176,9 +179,9 @@ export function StaffPatientsPage() {
                   <tr
                     key={p._id}
                     onClick={() => navigate(`/staff/patients/${p._id}`)}
-                    className="hover:bg-teal-50/40 transition-colors cursor-pointer"
+                    className="h-14 hover:bg-teal-50/40 transition-colors cursor-pointer"
                   >
-                    <td className="py-3 px-4">
+                    <td className="py-2.5 px-4">
                       <div className="flex items-center gap-2.5">
                         <Avatar name={p.name} size="sm" />
                         <div>
@@ -187,31 +190,31 @@ export function StaffPatientsPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="py-3 px-4 font-mono font-bold text-[#0D3B3E]">
+                    <td className="py-2.5 px-4 font-mono font-bold text-[#0D3B3E]">
                       {p.patientCode}
                     </td>
-                    <td className="py-3 px-4 text-[#4A6062]">{p.phone}</td>
-                    <td className="py-3 px-4 capitalize text-[#4A6062]">{p.gender || '—'}</td>
-                    <td className="py-3 px-4">
-                      <Badge variant={p.status === 'active' ? 'success' : 'neutral'} size="sm">
-                        {p.status}
-                      </Badge>
+                    <td className="py-2.5 px-4 text-[#4A6062]">{p.phone}</td>
+                    <td className="py-2.5 px-4 text-[#4A6062]">{formatGender(p.gender)}</td>
+                    <td className="py-2.5 px-4">
+                      <StatusChip
+                        label={formatPatientStatus(p.status)}
+                        variant={p.status === 'active' ? 'success' : 'neutral'}
+                        size="sm"
+                      />
                     </td>
-                    <td className="py-3 px-4 text-[#4A6062]">
+                    <td className="py-2.5 px-4 text-[#4A6062]">
                       {formatKolkataDate(p.createdAt, { day: 'numeric', month: 'short', year: 'numeric' })}
                     </td>
-                    <td className="py-3 px-4 text-right">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/staff/patients/${p._id}`);
+                    <td className="py-2.5 px-4 text-right" onClick={(e) => e.stopPropagation()}>
+                      <RowActions
+                        primaryAction={{
+                          label: 'Patient 360',
+                          onClick: () => navigate(`/staff/patients/${p._id}`),
+                          variant: 'ghost',
+                          icon: 'arrow_forward',
                         }}
-                        rightIcon={<span className="material-symbols-outlined text-[16px]">arrow_forward</span>}
-                      >
-                        Patient 360
-                      </Button>
+                        moreAriaLabel={`Actions for patient ${p.name}`}
+                      />
                     </td>
                   </tr>
                 ))}

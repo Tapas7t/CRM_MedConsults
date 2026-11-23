@@ -228,8 +228,12 @@ describe('PortalLayout & Glass Sidebar Shell', () => {
 
     const topbar = screen.getByTestId('portal-topbar');
 
-    // Page title
-    expect(within(topbar).getByText('Appointments Schedule')).toBeInTheDocument();
+    // Breadcrumb navigation in topbar shows breadcrumb segments (e.g. Staff / Appointments)
+    expect(within(topbar).getByText('Staff')).toBeInTheDocument();
+    expect(within(topbar).getByText('Appointments')).toBeInTheDocument();
+
+    // Back to previous screen button is present in topbar
+    expect(within(topbar).getByRole('button', { name: /go back to previous screen/i })).toBeInTheDocument();
 
     // Clinic name on right with NO "Live" text
     expect(within(topbar).getByText('Bandra West Clinic')).toBeInTheDocument();

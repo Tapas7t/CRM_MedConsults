@@ -738,7 +738,7 @@ export function StaffLeadsPage() {
       </div>
 
       <PageHeader
-        title="Leads Pipeline"
+        title="Leads"
         subtitle="Manage prospective patient inquiries, follow-up calls, and conversion stages."
         actions={
           <div className="flex items-center gap-3">
@@ -1118,7 +1118,7 @@ export function StaffLeadsPage() {
                           <div className="flex flex-col gap-2.5 min-h-[140px]">
                             {leadsList.length === 0 ? (
                               <div className="py-10 text-center text-xs text-[#4A6062]/70 border-2 border-dashed border-teal-200/50 rounded-xl bg-white/40">
-                                No leads in this stage
+                                No leads
                               </div>
                             ) : (
                               leadsList.map((lead) => renderLeadCard(lead))

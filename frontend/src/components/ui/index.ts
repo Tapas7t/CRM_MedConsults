@@ -17,3 +17,7 @@ export * from './Spinner';
 export * from './Avatar';
 export * from './StatCard';
 export * from './PageHeader';
+export * from './Icon';
+export * from './StatusChip';
+export * from './ConfirmModal';
+export * from './RowActions';

@@ -9,6 +9,7 @@ import { Card } from '../../components/ui/Card';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { formatLeadSource, formatLeadStage } from '../../lib/labels';
 import type {
   ReportsSummaryData,
   LeadsBySourceData,
@@ -162,8 +163,8 @@ export function StaffReportsPage() {
   return (
     <div className="flex flex-col gap-6 pb-12">
       <PageHeader
-        title="Reception & Intake Reports"
-        subtitle="Clinic performance telemetry, lead conversions, and patient intake distribution."
+        title="Reports"
+        subtitle="Clinic volume metrics, lead acquisition sources, and workload analytics."
       />
 
       {/* Date Range Selection Bar */}
@@ -399,8 +400,8 @@ export function StaffReportsPage() {
                 {sourcesList.map((s) => (
                   <div key={s.source} className="flex flex-col gap-1">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-[#0F292B] capitalize">
-                        {s.source.replace(/_/g, ' ')}
+                      <span className="font-bold text-[#0F292B]">
+                        {formatLeadSource(s.source)}
                       </span>
                       <span className="text-[#4A6062] font-mono">
                         {s.count} ({s.percentage}%)
@@ -412,7 +413,7 @@ export function StaffReportsPage() {
                       aria-valuenow={s.percentage}
                       aria-valuemin={0}
                       aria-valuemax={100}
-                      aria-label={`${s.source} lead percentage`}
+                      aria-label={`${formatLeadSource(s.source)} lead percentage`}
                       className="w-full h-3 bg-teal-50 rounded-full overflow-hidden border border-teal-100"
                     >
                       <div
@@ -439,7 +440,7 @@ export function StaffReportsPage() {
                     <tbody className="divide-y divide-teal-50">
                       {sourcesList.map((s) => (
                         <tr key={s.source}>
-                          <td className="p-2 capitalize">{s.source.replace(/_/g, ' ')}</td>
+                          <td className="p-2">{formatLeadSource(s.source)}</td>
                           <td className="p-2 font-mono">{s.count}</td>
                           <td className="p-2 font-mono">{s.percentage}%</td>
                         </tr>
@@ -491,8 +492,8 @@ export function StaffReportsPage() {
                   return (
                     <div key={stage.stage} className="flex flex-col gap-1">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-[#0F292B] capitalize">
-                          {idx + 1}. {stage.stage.replace(/_/g, ' ')}
+                        <span className="font-bold text-[#0F292B]">
+                          {idx + 1}. {formatLeadStage(stage.stage)}
                         </span>
                         <span className="text-[#4A6062] font-mono">
                           {stage.count} leads ({stageRate}%)
@@ -505,7 +506,7 @@ export function StaffReportsPage() {
                         aria-valuenow={stageRate}
                         aria-valuemin={0}
                         aria-valuemax={100}
-                        aria-label={`${stage.stage} conversion rate`}
+                        aria-label={`${formatLeadStage(stage.stage)} conversion rate`}
                         className="w-full h-3 bg-teal-50 rounded-full overflow-hidden border border-teal-100"
                       >
                         <div
@@ -540,7 +541,7 @@ export function StaffReportsPage() {
                             : 0;
                         return (
                           <tr key={f.stage}>
-                            <td className="p-2 capitalize">{f.stage.replace(/_/g, ' ')}</td>
+                            <td className="p-2">{formatLeadStage(f.stage)}</td>
                             <td className="p-2 font-mono">{f.count}</td>
                             <td className="p-2 font-mono">{stageRate}%</td>
                           </tr>

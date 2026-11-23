@@ -21,6 +21,15 @@ import { Modal } from '../../components/ui/Modal';
 import { FormField } from '../../components/ui/FormField';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { StatusChip, getAppointmentStatusVariant, getTaskPriorityVariant } from '../../components/ui/StatusChip';
+import { ConfirmModal } from '../../components/ui/ConfirmModal';
+import {
+  formatPatientStatus,
+  formatAppointmentStatus,
+  formatAppointmentType,
+  formatTaskPriority,
+  formatGender,
+} from '../../lib/labels';
 import { QueuePass } from '../../components/QueuePass';
 import type {
   Patient,
@@ -395,15 +404,17 @@ export function Patient360Page() {
               <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded-full bg-teal-100/70 text-[#0D3B3E] border border-teal-200">
                 {patient.patientCode}
               </span>
-              <Badge variant={patient.status === 'active' ? 'success' : 'neutral'} size="sm">
-                {patient.status}
-              </Badge>
+              <StatusChip
+                label={formatPatientStatus(patient.status)}
+                variant={patient.status === 'active' ? 'success' : 'neutral'}
+                size="sm"
+              />
             </div>
 
             <div className="flex flex-wrap items-center gap-y-1 gap-x-3 text-xs text-[#4A6062]">
               {patientAge !== null && (
                 <span>
-                  <strong>{patientAge} yrs</strong> • <span className="capitalize">{patient.gender}</span>
+                  <strong>{patientAge} yrs</strong> • <span>{formatGender(patient.gender)}</span>
                 </span>
               )}
               <span>•</span>
@@ -659,14 +670,18 @@ export function Patient360Page() {
                         </td>
                         <td className="py-3 px-4 text-[#0F292B] font-medium">{docName}</td>
                         <td className="py-3 px-4">
-                          <Badge variant={a.isWalkIn ? 'warning' : 'teal'} size="sm">
-                            {a.isWalkIn ? 'Walk-in' : 'Booked'}
-                          </Badge>
+                          <StatusChip
+                            label={formatAppointmentType(a.isWalkIn)}
+                            variant="neutral"
+                            size="sm"
+                          />
                         </td>
                         <td className="py-3 px-4">
-                          <Badge variant={a.status === 'completed' ? 'success' : a.status === 'cancelled' ? 'error' : 'info'} size="sm">
-                            {a.status.replace('_', ' ')}
-                          </Badge>
+                          <StatusChip
+                            label={formatAppointmentStatus(a.status)}
+                            variant={getAppointmentStatusVariant(a.status)}
+                            size="sm"
+                          />
                         </td>
                         <td className="py-3 px-4 text-right">
                           <Button
@@ -800,9 +815,11 @@ export function Patient360Page() {
                         </div>
                       </label>
                       <div className="flex items-center gap-2">
-                        <Badge variant={t.priority === 'high' ? 'error' : t.priority === 'medium' ? 'warning' : 'neutral'} size="sm">
-                          {t.priority}
-                        </Badge>
+                        <StatusChip
+                          label={formatTaskPriority(t.priority)}
+                          variant={getTaskPriorityVariant(t.priority)}
+                          size="sm"
+                        />
                         <button
                           type="button"
                           onClick={() => setTaskToDelete(t)}
@@ -1155,59 +1172,38 @@ export function Patient360Page() {
         </Modal>
       )}
       {/* Delete Internal Note Confirmation Modal */}
-      {noteToDelete && (
-        <Modal
-          isOpen={Boolean(noteToDelete)}
-          onClose={() => setNoteToDelete(null)}
-          title="Delete Internal Note"
-          description="Are you sure you want to permanently delete this internal administrative note?"
-          size="sm"
-        >
-          <div className="flex flex-col gap-3 py-2">
-            <p className="text-xs text-[#4A6062] bg-teal-50/50 p-2.5 rounded-lg border border-teal-100 italic line-clamp-3">
-              "{noteToDelete.body}"
-            </p>
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <Button variant="ghost" onClick={() => setNoteToDelete(null)}>
-                Cancel
-              </Button>
-              <Button
-                variant="danger"
-                isLoading={deleteNoteMutation.isPending}
-                onClick={() => deleteNoteMutation.mutate(noteToDelete._id)}
-                leftIcon={<span className="material-symbols-outlined text-[16px]">delete</span>}
-              >
-                Delete Note
-              </Button>
-            </div>
-          </div>
-        </Modal>
-      )}
+      <ConfirmModal
+        isOpen={Boolean(noteToDelete)}
+        onClose={() => setNoteToDelete(null)}
+        onConfirm={() => {
+          if (noteToDelete) deleteNoteMutation.mutate(noteToDelete._id);
+        }}
+        title="Delete Internal Note"
+        description="Are you sure you want to permanently delete this internal administrative note?"
+        confirmLabel="Delete Note"
+        confirmVariant="danger"
+        isLoading={deleteNoteMutation.isPending}
+      >
+        {noteToDelete && (
+          <p className="text-xs text-[#4A6062] bg-teal-50/50 p-2.5 rounded-lg border border-teal-100 italic line-clamp-3">
+            &ldquo;{noteToDelete.body}&rdquo;
+          </p>
+        )}
+      </ConfirmModal>
 
       {/* Delete Task Confirmation Modal */}
-      {taskToDelete && (
-        <Modal
-          isOpen={Boolean(taskToDelete)}
-          onClose={() => setTaskToDelete(null)}
-          title="Delete Follow-up Task"
-          description={`Are you sure you want to delete "${taskToDelete.title}"? This task will be removed from this patient and the clinic tasks list.`}
-          size="sm"
-        >
-          <div className="flex items-center justify-end gap-3 pt-4">
-            <Button variant="ghost" onClick={() => setTaskToDelete(null)}>
-              Cancel
-            </Button>
-            <Button
-              variant="danger"
-              isLoading={deleteTaskMutation.isPending}
-              onClick={() => deleteTaskMutation.mutate(taskToDelete._id)}
-              leftIcon={<span className="material-symbols-outlined text-[16px]">delete</span>}
-            >
-              Delete Task
-            </Button>
-          </div>
-        </Modal>
-      )}
+      <ConfirmModal
+        isOpen={Boolean(taskToDelete)}
+        onClose={() => setTaskToDelete(null)}
+        onConfirm={() => {
+          if (taskToDelete) deleteTaskMutation.mutate(taskToDelete._id);
+        }}
+        title="Delete Follow-up Task"
+        description={`Are you sure you want to delete "${taskToDelete?.title}"? This task will be removed from this patient and the clinic tasks list.`}
+        confirmLabel="Delete Task"
+        confirmVariant="danger"
+        isLoading={deleteTaskMutation.isPending}
+      />
     </div>
   );
 }

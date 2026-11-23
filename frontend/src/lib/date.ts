@@ -37,9 +37,9 @@ export function formatKolkataTime(dateInput: string | Date | number): string {
   try {
     const d = typeof dateInput === 'string' || typeof dateInput === 'number' ? new Date(dateInput) : dateInput;
     if (isNaN(d.getTime())) return '';
-    return new Intl.DateTimeFormat('en-IN', {
+    return new Intl.DateTimeFormat('en-US', {
       timeZone: 'Asia/Kolkata',
-      hour: '2-digit',
+      hour: 'numeric',
       minute: '2-digit',
       hour12: true,
     }).format(d);

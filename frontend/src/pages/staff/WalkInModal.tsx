@@ -146,6 +146,7 @@ export function WalkInModal({ isOpen, onClose, onSuccess }: WalkInModalProps) {
       queryClient.invalidateQueries({ queryKey: ['appointments-summary'] });
       queryClient.invalidateQueries({ queryKey: ['queue-today'] });
       queryClient.invalidateQueries({ queryKey: ['patients'] });
+      queryClient.invalidateQueries({ queryKey: ['doctor-slots'] });
 
       const doc = doctors.find((d) => d._id === doctorId);
       const patientName =

@@ -1,9 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, Fragment } from 'react';
 import { createPortal } from 'react-dom';
 import { NavLink, Outlet, useLocation, useNavigate, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../auth/AuthContext';
 import { Avatar } from '../components/ui/Avatar';
+import { Icon } from '../components/ui/Icon';
 import { NotificationBell } from '../components/notifications/NotificationBell';
 import { RouteErrorBoundary } from '../components/RouteErrorBoundary';
 import { api } from '../lib/api';
@@ -137,34 +138,62 @@ export const ROLE_NAV_CONFIG: Record<UserRole, RolePortalConfig> = {
   },
 };
 
-function getPageTitle(pathname: string, defaultTitle: string): string {
-  if (pathname === '/staff') return 'Reception Overview';
-  if (pathname.startsWith('/staff/appointments')) return 'Appointments Schedule';
-  if (pathname.startsWith('/staff/tasks')) return 'Staff Tasks & Follow-ups';
-  if (pathname.startsWith('/staff/leads')) return 'Leads Pipeline';
-  if (pathname.startsWith('/staff/patients')) return 'Patients Directory';
-  if (pathname.startsWith('/staff/reports')) return 'Reception & Intake Reports';
-  if (pathname.startsWith('/notifications')) return 'Notifications Center';
-  if (pathname === '/patient') return 'Patient Overview';
-  if (pathname.startsWith('/patient/appointments')) return 'My Appointments';
-  if (pathname.startsWith('/patient/opd-passes') || pathname.startsWith('/patient/passes')) return 'Digital OPD Passes';
-  if (pathname.startsWith('/patient/notes')) return 'Consultation Notes';
-  if (pathname.startsWith('/patient/profile')) return 'Patient Profile';
-  if (pathname === '/doctor') return 'Doctor Suite Overview';
-  if (pathname.startsWith('/doctor/calendar')) return 'Clinical Calendar';
-  if (pathname.startsWith('/doctor/patients')) return 'Assigned Patients';
-  if (pathname.startsWith('/doctor/availability')) return 'Schedule & Availability';
-  if (pathname.startsWith('/doctor/notes')) return 'Clinical Notes';
-  if (pathname.startsWith('/doctor/profile')) return 'Doctor Profile';
-  if (pathname === '/admin') return 'Admin Overview';
-  if (pathname.startsWith('/admin/approvals')) return 'Doctor Approvals';
-  if (pathname.startsWith('/admin/doctors')) return 'Doctor Directory';
-  if (pathname.startsWith('/admin/users')) return 'User Management';
-  if (pathname.startsWith('/admin/appointments')) return 'Clinic Appointments';
-  if (pathname.startsWith('/admin/reports')) return 'Administrative Reports';
-  if (pathname.startsWith('/admin/settings')) return 'Clinic Settings';
+interface BreadcrumbItem {
+  label: string;
+  href?: string;
+}
 
-  return defaultTitle;
+function getPortalBreadcrumbs(pathname: string, role: string): { breadcrumbs: BreadcrumbItem[]; isSubPage: boolean } {
+  const roleName = role ? role.charAt(0).toUpperCase() + role.slice(1) : 'Staff';
+  const roleBase = role === 'staff' ? '/staff' : `/${role}`;
+  const baseCrumb: BreadcrumbItem = { label: roleName, href: roleBase };
+
+  // Sub-pages (sub-navigation under main tabs)
+  if (pathname.startsWith('/staff/patients/') && pathname !== '/staff/patients') {
+    return {
+      isSubPage: true,
+      breadcrumbs: [
+        baseCrumb,
+        { label: 'Patients', href: '/staff/patients' },
+        { label: 'Patient 360' },
+      ],
+    };
+  }
+
+  // Top level pages (not sub-pages -> no back arrow)
+  if (pathname === '/staff') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Overview' }] };
+  if (pathname === '/staff/appointments') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Appointments' }] };
+  if (pathname === '/staff/leads') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Leads' }] };
+  if (pathname === '/staff/patients') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Patients' }] };
+  if (pathname === '/staff/tasks') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Tasks' }] };
+  if (pathname === '/staff/reports') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Reports' }] };
+  if (pathname.startsWith('/notifications')) return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Notifications' }] };
+
+  // Patient portal
+  if (pathname === '/patient') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Overview' }] };
+  if (pathname === '/patient/appointments') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Appointments' }] };
+  if (pathname === '/patient/opd-passes' || pathname === '/patient/passes') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Passes' }] };
+  if (pathname === '/patient/notes') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Notes' }] };
+  if (pathname === '/patient/profile') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Profile' }] };
+
+  // Doctor portal
+  if (pathname === '/doctor') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Overview' }] };
+  if (pathname === '/doctor/calendar') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Calendar' }] };
+  if (pathname === '/doctor/patients') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Patients' }] };
+  if (pathname === '/doctor/availability') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Availability' }] };
+  if (pathname === '/doctor/notes') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Notes' }] };
+  if (pathname === '/doctor/profile') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Profile' }] };
+
+  // Admin portal
+  if (pathname === '/admin') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Overview' }] };
+  if (pathname === '/admin/approvals') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Approvals' }] };
+  if (pathname === '/admin/doctors') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Doctors' }] };
+  if (pathname === '/admin/users') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Users' }] };
+  if (pathname === '/admin/appointments') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Appointments' }] };
+  if (pathname === '/admin/reports') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Reports' }] };
+  if (pathname === '/admin/settings') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Settings' }] };
+
+  return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Overview' }] };
 }
 
 export function PortalLayout() {
@@ -325,7 +354,7 @@ export function PortalLayout() {
 
   const currentRole = user.role;
   const navConfig = ROLE_NAV_CONFIG[currentRole] || ROLE_NAV_CONFIG.staff;
-  const pageTitle = getPageTitle(location.pathname, navConfig.title);
+  const { breadcrumbs } = getPortalBreadcrumbs(location.pathname, user.role);
 
   // Doctors on duty: only count online doctors among those scheduled on duty
   const summaryDoctors = apptSummary?.doctors;
@@ -417,33 +446,40 @@ export function PortalLayout() {
     );
   };
 
-  // Navigation Sections Renderer with collapsible dropdowns
+  // Navigation Sections Renderer with collapsible dropdowns (Inbox is strictly non-collapsible)
   const renderNavSections = (collapsed: boolean, onItemClick?: () => void) => (
     <div className="flex flex-col gap-3 px-3 py-2">
       {navConfig.sections.map((section, idx) => {
         const sectionKey = section.label || String(idx);
-        const isOpen = openSections[sectionKey] !== false;
+        const isInbox = section.label === 'INBOX';
+        const isOpen = isInbox || openSections[sectionKey] !== false;
 
         return (
           <div key={sectionKey} className="flex flex-col gap-1">
             {section.label && !collapsed && (
-              <button
-                type="button"
-                onClick={() => toggleSection(sectionKey)}
-                aria-expanded={isOpen}
-                aria-label={`Toggle ${section.label} section`}
-                className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#5A7577] hover:text-[#0D3B3E] transition-colors rounded-lg group select-none cursor-pointer"
-              >
-                <span>{section.label}</span>
-                <span
-                  className={`material-symbols-outlined text-[14px] text-[#5A7577] group-hover:text-[#0D3B3E] transition-transform duration-200 ${
-                    isOpen ? 'rotate-180' : 'rotate-0'
-                  }`}
-                  aria-hidden="true"
+              isInbox ? (
+                <div className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#5A7577] select-none">
+                  {section.label}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => toggleSection(sectionKey)}
+                  aria-expanded={isOpen}
+                  aria-label={`Toggle ${section.label} section`}
+                  className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#5A7577] hover:text-[#0D3B3E] transition-colors rounded-lg group select-none cursor-pointer"
                 >
-                  expand_more
-                </span>
-              </button>
+                  <span>{section.label}</span>
+                  <span
+                    className={`material-symbols-outlined text-[14px] text-[#5A7577] group-hover:text-[#0D3B3E] transition-transform duration-200 ${
+                      isOpen ? 'rotate-180' : 'rotate-0'
+                    }`}
+                    aria-hidden="true"
+                  >
+                    expand_more
+                  </span>
+                </button>
+              )
             )}
             {(collapsed || isOpen) && (
               <div className="flex flex-col gap-1">
@@ -457,7 +493,7 @@ export function PortalLayout() {
   );
 
   return (
-    <div className="min-h-screen flex bg-[#F6FCFA] font-sans text-[#0F292B] relative">
+    <div className="min-h-screen flex bg-[#F6FCFA] font-sans text-[#0F292B] relative overflow-x-hidden [scrollbar-gutter:stable]">
       {/* Subtle soft mint-teal ambient gradient blobs/glows behind the sidebar layer */}
       <div className="fixed top-0 left-0 w-80 h-96 bg-teal-300/25 rounded-full blur-3xl pointer-events-none -z-10" />
       <div className="fixed top-1/3 left-6 w-72 h-80 bg-[#3FA396]/15 rounded-full blur-3xl pointer-events-none -z-10" />
@@ -522,7 +558,7 @@ export function PortalLayout() {
           {renderNavSections(isCollapsed)}
 
           {/* Flexible Spacer */}
-          <div className="flex-1 min-h-4" />
+          <div className="flex-1" />
 
           {/* "Clinic Now" Compact Glass Card */}
           {navConfig.hasClinicNow && (
@@ -959,8 +995,8 @@ export function PortalLayout() {
       {/* ========================================================
           MAIN CONTENT VIEWPORT & CALM TOP BAR
           ======================================================== */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Bar (Clean white translucent bar with Bandra West Clinic) */}
+      <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden [scrollbar-gutter:stable]">
+        {/* Top Bar (Breadcrumbs and clinic name only - NO redundant page H1) */}
         <header
           data-testid="portal-topbar"
           className="h-16 bg-white/85 backdrop-blur-md border-b border-teal-100/80 px-6 xl:px-8 flex items-center justify-between sticky top-0 z-30 shadow-xs"
@@ -973,10 +1009,10 @@ export function PortalLayout() {
               className="lg:hidden p-2 rounded-xl text-[#0F292B] hover:bg-teal-50 transition-colors focus-visible:ring-2 focus-visible:ring-secondary outline-none cursor-pointer"
               aria-label="Open navigation menu"
             >
-              <span className="material-symbols-outlined text-[22px] text-[#3FA396]">menu</span>
+              <Icon name="menu" size="lg" className="text-[#3FA396]" />
             </button>
 
-            {/* Back to previous screen button (Clean borderless arrow) */}
+            {/* Back to previous screen button (Clean borderless arrow on all portal screens) */}
             <button
               type="button"
               onClick={() => navigate(-1)}
@@ -984,17 +1020,27 @@ export function PortalLayout() {
               aria-label="Go back to previous screen"
               className="p-1 text-[#3FA396] hover:text-[#0D3B3E] transition-all cursor-pointer flex items-center justify-center -ml-1 hover:-translate-x-0.5 active:scale-90"
             >
-              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
-                arrow_back
-              </span>
+              <Icon name="arrow_back" size="lg" />
             </button>
 
-            {/* Page Title / Location Indicator */}
-            <div className="flex items-center gap-2">
-              <h1 className="font-headline text-base sm:text-lg font-bold text-[#0F292B] tracking-tight">
-                {pageTitle}
-              </h1>
-            </div>
+            {/* Breadcrumb Navigation */}
+            <nav aria-label="Breadcrumbs" className="flex items-center gap-1.5 text-xs text-[#4A6062]">
+              {breadcrumbs.map((crumb, idx) => (
+                <Fragment key={crumb.label}>
+                  {idx > 0 && <span className="text-teal-300 font-semibold" aria-hidden="true">/</span>}
+                  {crumb.href && idx < breadcrumbs.length - 1 ? (
+                    <Link
+                      to={crumb.href}
+                      className="hover:text-[#0D3B3E] hover:underline transition-colors font-medium"
+                    >
+                      {crumb.label}
+                    </Link>
+                  ) : (
+                    <span className="font-bold text-[#0F292B]">{crumb.label}</span>
+                  )}
+                </Fragment>
+              ))}
+            </nav>
           </div>
 
           {/* Right: Clinic Name with NO "Live" wording */}
@@ -1006,7 +1052,7 @@ export function PortalLayout() {
         </header>
 
         {/* Content Viewport with strict spacing tokens: 24px (32px from 1280px up), 24px gap */}
-        <main className="flex-1 p-6 xl:p-8 max-w-7xl mx-auto w-full">
+        <main className="flex-1 p-6 xl:p-8 max-w-7xl mx-auto w-full min-w-0 overflow-x-hidden [scrollbar-gutter:stable]">
           <RouteErrorBoundary locationKey={location.pathname}>
             <Outlet />
           </RouteErrorBoundary>

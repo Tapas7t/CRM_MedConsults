@@ -11,9 +11,11 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { StatCard } from '../../components/ui/StatCard';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
-import { Badge } from '../../components/ui/Badge';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { StatusChip, getAppointmentStatusVariant, getTaskPriorityVariant } from '../../components/ui/StatusChip';
+import { Icon } from '../../components/ui/Icon';
+import { formatAppointmentStatus, formatTaskPriority } from '../../lib/labels';
 import { WalkInModal } from './WalkInModal';
 import { NewLeadModal } from './NewLeadModal';
 import type {
@@ -142,31 +144,42 @@ export function StaffOverviewPage() {
   });
 
   // Calculated stats
+  const activeAppointmentsToday = todayAppointments.filter(
+    (a) => a.status !== 'cancelled' && a.status !== 'no_show'
+  );
   const waitingWalkIns = todayAppointments.filter(
     (a) => a.isWalkIn && a.status === 'checked_in'
   ).length;
   const followUpsDueCount = todayTasks.filter((t) => t.status !== 'completed').length;
   const newInquiriesCount = newLeadsData?.pagination?.total ?? 0;
 
+  // Sort appointments: active first, then cancelled & no_show at the bottom
+  const sortedTodayAppointments = [...todayAppointments].sort((a, b) => {
+    const isInactiveA = a.status === 'cancelled' || a.status === 'no_show';
+    const isInactiveB = b.status === 'cancelled' || b.status === 'no_show';
+    if (isInactiveA !== isInactiveB) return isInactiveA ? 1 : -1;
+    return new Date(a.start).getTime() - new Date(b.start).getTime();
+  });
+
   return (
     <div className="flex flex-col gap-6 pb-12">
       {/* Page Header with Action Buttons */}
       <PageHeader
-        title="Reception Desk Overview"
+        title="Overview"
         subtitle="Today's appointments, walk-ins and front-desk tasks"
         actions={
           <div className="flex items-center gap-3">
             <Button
               variant="outline"
               onClick={() => setNewLeadOpen(true)}
-              leftIcon={<span className="material-symbols-outlined text-[16px] text-[#3FA396]">person_add</span>}
+              leftIcon={<Icon name="person_add" size="sm" className="text-[#3FA396]" />}
             >
               New Lead
             </Button>
             <Button
               variant="primary"
               onClick={() => setWalkInOpen(true)}
-              leftIcon={<span className="material-symbols-outlined text-[16px]">confirmation_number</span>}
+              leftIcon={<Icon name="confirmation_number" size="sm" />}
             >
               Register Walk-in
             </Button>
@@ -193,7 +206,7 @@ export function StaffOverviewPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           title="Appointments Today"
-          value={isApptsLoading ? <Skeleton variant="text" width="48px" height="28px" /> : todayAppointments.length}
+          value={isApptsLoading ? <Skeleton variant="text" width="48px" height="28px" /> : activeAppointmentsToday.length}
           icon="event"
           to="/staff/appointments?view=today"
         />
@@ -227,7 +240,7 @@ export function StaffOverviewPage() {
                 Today&apos;s Appointments
               </h2>
               <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-100 text-[#0D3B3E]">
-                {todayAppointments.length} scheduled
+                {activeAppointmentsToday.length} scheduled
               </span>
             </div>
             <Link
@@ -273,55 +286,55 @@ export function StaffOverviewPage() {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-teal-50/50 border-b border-teal-100/60 text-[#4A6062] uppercase tracking-wider font-semibold">
                     <tr>
-                      <th className="py-3 px-4">Time</th>
-                      <th className="py-3 px-4">Token</th>
-                      <th className="py-3 px-4">Patient</th>
-                      <th className="py-3 px-4">Doctor</th>
-                      <th className="py-3 px-4">Status</th>
-                      <th className="py-3 px-4 text-right">Action</th>
+                      <th className="py-2.5 px-4">Time</th>
+                      <th className="py-2.5 px-4">Token</th>
+                      <th className="py-2.5 px-4">Patient</th>
+                      <th className="py-2.5 px-4">Doctor</th>
+                      <th className="py-2.5 px-4">Status</th>
+                      <th className="py-2.5 px-4 text-right">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-teal-50">
-                    {todayAppointments.map((appt) => {
+                    {sortedTodayAppointments.map((appt) => {
                       const patientObj = typeof appt.patientId === 'object' ? appt.patientId : null;
                       const doctorObj = typeof appt.doctorId === 'object' ? appt.doctorId : null;
                       const patientName = patientObj?.name || 'Patient';
                       const doctorName = (doctorObj as any)?.userId?.name || (doctorObj as any)?.name || 'Doctor';
                       const room = doctorObj?.clinicRoom || 'Room 101';
-
-                      const statusVariants: Record<string, 'success' | 'warning' | 'info' | 'neutral' | 'error' | 'teal'> = {
-                        booked: 'info',
-                        checked_in: 'success',
-                        in_consultation: 'teal',
-                        completed: 'neutral',
-                        cancelled: 'error',
-                        no_show: 'warning',
-                      };
+                      const isInactive = appt.status === 'cancelled' || appt.status === 'no_show';
 
                       return (
-                        <tr key={appt._id} className="hover:bg-teal-50/30 transition-colors">
-                          <td className="py-3 px-4 font-mono font-medium text-[#0F292B]">
+                        <tr
+                          key={appt._id}
+                          className={`h-14 transition-colors ${
+                            isInactive ? 'opacity-60 bg-slate-50/50' : 'hover:bg-teal-50/30'
+                          }`}
+                        >
+                          <td className="py-2.5 px-4 font-mono font-medium text-[#0F292B]">
                             {formatKolkataTime(appt.start)}
                           </td>
-                          <td className="py-3 px-4 font-headline font-bold text-[#0D3B3E]">
+                          <td className="py-2.5 px-4 font-headline font-bold text-[#0D3B3E]">
                             #{String(appt.tokenNumber).padStart(2, '0')}
                           </td>
-                          <td className="py-3 px-4">
+                          <td className="py-2.5 px-4">
                             <div className="font-bold text-[#0F292B]">{patientName}</div>
                             {patientObj?.patientCode && (
                               <div className="text-[11px] text-[#4A6062]">{patientObj.patientCode}</div>
                             )}
                           </td>
-                          <td className="py-3 px-4 text-[#4A6062]">
+                          <td className="py-2.5 px-4 text-[#4A6062]">
                             <div>{doctorName}</div>
                             <div className="text-[11px]">{room}</div>
                           </td>
-                          <td className="py-3 px-4">
-                            <Badge variant={statusVariants[appt.status] || 'neutral'} size="sm">
-                              {appt.status.replace('_', ' ')}
-                            </Badge>
+                          <td className="py-2.5 px-4">
+                            <StatusChip
+                              label={formatAppointmentStatus(appt.status)}
+                              variant={getAppointmentStatusVariant(appt.status)}
+                              size="sm"
+                              pulse={appt.status === 'checked_in' || appt.status === 'in_consultation'}
+                            />
                           </td>
-                          <td className="py-3 px-4 text-right">
+                          <td className="py-2.5 px-4 text-right">
                             {appt.status === 'booked' ? (
                               <Button
                                 variant="outline"
@@ -405,9 +418,13 @@ export function StaffOverviewPage() {
                           {task.title}
                         </span>
                         {task.priority && (
-                          <span className="text-[10px] uppercase font-semibold text-[#4A6062]">
-                            Priority: {task.priority}
-                          </span>
+                          <div className="mt-1">
+                            <StatusChip
+                              label={formatTaskPriority(task.priority)}
+                              variant={getTaskPriorityVariant(task.priority)}
+                              size="sm"
+                            />
+                          </div>
                         )}
                       </div>
                     </label>

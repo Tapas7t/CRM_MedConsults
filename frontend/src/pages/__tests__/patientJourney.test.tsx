@@ -360,7 +360,7 @@ describe('Patient Journey Integration Tests', () => {
       });
 
       // Choose morning slot button (09:30 am)
-      const morningSlotBtn = await screen.findByRole('button', { name: /09:30/i });
+      const morningSlotBtn = await screen.findByRole('button', { name: /0?9:30/i });
       fireEvent.click(morningSlotBtn);
 
       // Verify reason input with 120-character limit counter appears
@@ -385,7 +385,7 @@ describe('Patient Journey Integration Tests', () => {
       expect(docHeading).toHaveTextContent('Dr. Vikram Seth');
 
       // Select morning slot
-      const morningSlotBtn = await screen.findByRole('button', { name: /09:30/i });
+      const morningSlotBtn = await screen.findByRole('button', { name: /0?9:30/i });
       fireEvent.click(morningSlotBtn);
 
       const reasonInput = await screen.findByLabelText(/Reason for consultation/i);
@@ -479,7 +479,7 @@ describe('Patient Journey Integration Tests', () => {
       expect(docHeading).toHaveTextContent('Dr. Vikram Seth');
 
       // Select a slot
-      const morningSlotBtn = await screen.findByRole('button', { name: /09:30/i });
+      const morningSlotBtn = await screen.findByRole('button', { name: /0?9:30/i });
       fireEvent.click(morningSlotBtn);
 
       const confirmBtn = screen.getByRole('button', { name: /Confirm booking/i });

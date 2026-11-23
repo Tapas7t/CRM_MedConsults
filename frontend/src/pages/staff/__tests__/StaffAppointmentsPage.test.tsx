@@ -181,7 +181,7 @@ describe('StaffAppointmentsPage - Day & Week Views, Real Names, and Skeletons', 
   it('3. Renders Today view by default with real patient and doctor names, specialty, and room', async () => {
     renderComponent();
 
-    expect(await screen.findByText('Clinic Schedule')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Appointments' })).toBeInTheDocument();
 
     // Segmented control exists
     const segmentedControl = screen.getByTestId('view-segmented-control');
@@ -265,10 +265,12 @@ describe('StaffAppointmentsPage - Day & Week Views, Real Names, and Skeletons', 
     expect(await screen.findByText('Pooja Hegde')).toBeInTheDocument();
     expect(screen.getByText('APT-TMRW1')).toBeInTheDocument();
 
-    // Verify Tomorrow action buttons (checked_in status: No-Show, Cancel, Pass)
-    expect(screen.getByRole('button', { name: 'No-Show' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /view queue pass/i })).toBeInTheDocument();
+    // Verify Tomorrow action buttons (checked_in status: Pass as primary, No-Show and Cancel in More menu)
+    expect(screen.getByRole('button', { name: 'Pass' })).toBeInTheDocument();
+    const moreBtn = screen.getByRole('button', { name: /options for appointment #.*pooja hegde/i });
+    fireEvent.click(moreBtn);
+    expect(screen.getByRole('menuitem', { name: 'No-Show' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Cancel' })).toBeInTheDocument();
   });
 
   it('6. Segmented control switches to This week view, groups by day with headers, slim empty rows, and total summary', async () => {

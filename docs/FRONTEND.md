@@ -39,16 +39,20 @@ frontend/
 │   │       ├── Button.tsx          # Primary gradient, secondary teal, ghost, outline, loading
 │   │       ├── Card.tsx            # White / elevated clinical surfaces with subtle shadows
 │   │       ├── Checkbox.tsx        # Accessible custom styled checkbox
+│   │       ├── ConfirmModal.tsx    # Accessible confirmation dialog for destructive actions
 │   │       ├── EmptyState.tsx      # Empty dataset presentation
 │   │       ├── FormField.tsx       # Label, error text, hint, required marker
+│   │       ├── Icon.tsx            # Material Symbols accessible icon wrapper
 │   │       ├── Input.tsx           # Text, email, password input with icon slots
 │   │       ├── Modal.tsx           # Accessible dialog with escape listener and focus trap
 │   │       ├── PageHeader.tsx      # Section heading, breadcrumbs, action slots
 │   │       ├── Pagination.tsx      # Accessible page number navigation
+│   │       ├── RowActions.tsx      # Primary action button + accessible More dropdown menu
 │   │       ├── Select.tsx          # Select dropdown
 │   │       ├── Skeleton.tsx        # Pulse animation loading skeletons
 │   │       ├── Spinner.tsx         # SVG loading indicator
 │   │       ├── StatCard.tsx        # Metric display with trend indicator
+│   │       ├── StatusChip.tsx      # Dot + label tokenized status chip with pulse support
 │   │       ├── Table.tsx           # Table, Header, Body, Row, Head, Cell
 │   │       ├── Tabs.tsx            # Pill & Line variant tab navigation
 │   │       ├── Textarea.tsx        # Multiline text control
@@ -61,6 +65,7 @@ frontend/
 │   ├── lib/
 │   │   ├── api.ts                  # Axios client, refreshClient, 401 single-flight interceptor
 │   │   ├── env.ts                  # Zod validated client environment variables
+│   │   ├── labels.ts               # Single source of truth enum-to-label formatters (sentence case)
 │   │   ├── sanitize.ts             # DOMPurify HTML sanitization wrapper
 │   │   └── __tests__/              # Interceptor and single-flight refresh tests
 │   ├── pages/
@@ -316,7 +321,46 @@ The Staff Portal provides reception and front-desk personnel with an operational
 ## 9. Testing & Quality Verification
 
 Run commands from the repository root:
-- `npm --prefix frontend test` — executes 78 Vitest unit and integration tests across components, guards, tokenStore, API client, patient journey suite, and staff portal suite.
+- `npm --prefix frontend test` — executes 136 Vitest unit and integration tests (23 test files) across components, UI primitives, labels, enum leak prevention, guards, tokenStore, API client, patient journey suite, and staff portal suite.
 - `npm --prefix frontend run typecheck` — verifies TypeScript strict mode compilation (`tsc -b --noEmit`) with 0 errors.
 - `npm --prefix frontend run build` — produces optimized production assets with code splitting and debugging statements stripped.
 - `npm --prefix frontend audit` — checks for open npm security vulnerabilities (0 vulnerabilities).
+
+---
+
+## 10. Shared Portal Design System & Layout Standards
+
+All role portals (Staff, Doctor, Admin, Patient) inherit a unified UI standard:
+
+### 1. Top Bar & Header Navigation (`PortalLayout.tsx`)
+- **Breadcrumb-Only Top Bar**: The sticky top bar displays pure breadcrumbs (e.g. `Staff / Appointments`) and the clinic name (`Bandra West Clinic`). The redundant page H1 is completely removed from the top bar.
+- **Contextual Back Arrow**: The back arrow (`arrow_back`) appears strictly on sub-pages (e.g. `/staff/patients/:id`), never on top-level navigation hubs.
+- **Single Page H1**: The page H1 exactly equals the active sidebar label (`Overview`, `Appointments`, `Leads`, `Patients`, `Tasks`, `Reports`) and features an informative one-line subtitle. No title is ever repeated twice on screen.
+- **Inbox Group**: The `Notifications` item is permanently visible in the sidebar with its live unread counter badge. Non-collapsible to prevent hiding unread notifications. Removed redundant empty vertical spacer gaps in the sidebar.
+
+### 2. Layout Stability & Scrollbars
+- **Scrollbar Gutter**: Configured with `scrollbar-gutter: stable;` on `html` and portal scroll containers to prevent horizontal content layout shift when navigating between tall and short pages.
+- **Zero Horizontal Overflow**: Constrained with `overflow-x: hidden;` and `min-w-0` on container flex layouts, completely eliminating overlay horizontal scrollbar artifacts (such as Chrome's native bottom-center scrollbar thumb) across 1440px, 1024px, 768px, and 390px viewports.
+
+### 3. Centralized Enum Label Mapping (`src/lib/labels.ts`)
+- Single source of truth for all backend enum formats converted to human-readable sentence-case strings without raw underscores:
+  - Appointment status (`booked` -> "Booked", `in_consultation` -> "In consultation", `checked_in` -> "Checked in")
+  - Appointment type (`online` -> "Online booking", `walk_in` -> "Walk-in")
+  - Lead stage (`consultation_booked` -> "Consultation booked", `follow_up` -> "Follow-up")
+  - Lead source (`website` -> "Website", `walk_in` -> "Walk-in", `phone` -> "Phone", `referral` -> "Referral")
+  - Task priority (`high` -> "High", `medium` -> "Medium", `low` -> "Low")
+  - Task status (`pending` -> "Pending", `completed` -> "Completed")
+  - Patient status, user status, doctor approval status, gender, and user roles.
+- Guarded by automated test suites (`labels.test.ts` and `enumLeakPrevention.test.tsx`) that assert no raw underscored or lowercase enum strings reach rendered UI text.
+
+### 4. StatusChip Component (`src/components/ui/StatusChip.tsx`)
+- Standardized indicator consisting of a colored dot indicator and human-readable text label.
+- Semantic variant styles: `success` (emerald), `warning` (amber), `error` (rose/red), `info` (blue), `teal` (secondary), `neutral` (slate), `primary` (navy).
+- Supports animated ping/pulse indicator for active statuses (`in_consultation`, `checked_in`).
+- Appointment `Type` column uses a neutral chip ("Online booking" / "Walk-in") and never conflates with appointment status.
+
+### 5. RowActions Pattern (`src/components/ui/RowActions.tsx`)
+- Standardized table row interaction model:
+  - One primary action rendered as a visible button (e.g. "Check In" or "View").
+  - Secondary actions housed cleanly inside an accessible "More" menu (`more_vert`) with keyboard accessibility (Escape listener, click-outside handling).
+  - Destructive actions (e.g. Cancel Appointment, Delete Task, Delete Note) always route through `ConfirmModal` with explicit confirmation prompt.

@@ -10,13 +10,17 @@ import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
 import { Textarea } from '../../components/ui/Textarea';
 import { Card } from '../../components/ui/Card';
-import { Badge } from '../../components/ui/Badge';
 import { Avatar } from '../../components/ui/Avatar';
 import { Tabs } from '../../components/ui/Tabs';
 import { Modal } from '../../components/ui/Modal';
 import { FormField } from '../../components/ui/FormField';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { StatusChip, getTaskPriorityVariant } from '../../components/ui/StatusChip';
+import { RowActions } from '../../components/ui/RowActions';
+import { ConfirmModal } from '../../components/ui/ConfirmModal';
+import { Icon } from '../../components/ui/Icon';
+import { formatTaskPriority } from '../../lib/labels';
 import { useToast } from '../../components/ui/Toast';
 import { useAuth } from '../../auth/AuthContext';
 import type { TaskItem, TaskPriority, ApiSuccessResponse } from '../../types';
@@ -70,6 +74,25 @@ export function StaffTasksPage() {
     },
   });
 
+  // 1.1 Fetch tab counts
+  const { data: tabCounts = { today: 0, upcoming: 0, overdue: 0, completed: 0 } } = useQuery({
+    queryKey: ['task-tab-counts'],
+    queryFn: async () => {
+      const [todayRes, upcomingRes, overdueRes, completedRes] = await Promise.all([
+        api.get<ApiSuccessResponse<{ pagination?: { total?: number } }>>('/tasks?tab=today&limit=1'),
+        api.get<ApiSuccessResponse<{ pagination?: { total?: number } }>>('/tasks?tab=upcoming&limit=1'),
+        api.get<ApiSuccessResponse<{ pagination?: { total?: number } }>>('/tasks?tab=overdue&limit=1'),
+        api.get<ApiSuccessResponse<{ pagination?: { total?: number } }>>('/tasks?tab=completed&limit=1'),
+      ]);
+      return {
+        today: todayRes.data.data?.pagination?.total ?? 0,
+        upcoming: upcomingRes.data.data?.pagination?.total ?? 0,
+        overdue: overdueRes.data.data?.pagination?.total ?? 0,
+        completed: completedRes.data.data?.pagination?.total ?? 0,
+      };
+    },
+  });
+
   // 2. Toggle Task Complete / Reopen Mutation (Optimistic)
   const toggleMutation = useMutation({
     mutationFn: async ({ taskId, isCompleted }: { taskId: string; isCompleted: boolean }) => {
@@ -98,6 +121,8 @@ export function StaffTasksPage() {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['task-tab-counts'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks-due-today'] });
     },
   });
 
@@ -123,6 +148,8 @@ export function StaffTasksPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['task-tab-counts'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks-due-today'] });
       setNewTaskOpen(false);
       setNewTitle('');
       setNewDesc('');
@@ -151,6 +178,8 @@ export function StaffTasksPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['task-tab-counts'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks-due-today'] });
       setSelectedTask(null);
     },
     onError: (err: any) => {
@@ -166,6 +195,7 @@ export function StaffTasksPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['task-tab-counts'] });
       queryClient.invalidateQueries({ queryKey: ['tasks-due-today'] });
       setTaskToDelete(null);
       setSelectedTask(null);
@@ -190,13 +220,13 @@ export function StaffTasksPage() {
   return (
     <div className="flex flex-col gap-6 pb-12">
       <PageHeader
-        title="Tasks & Follow-ups"
+        title="Tasks"
         subtitle="Manage daily front-desk follow-up calls, patient enquiries, and administrative reminders."
         actions={
           <Button
             variant="primary"
             onClick={() => setNewTaskOpen(true)}
-            leftIcon={<span className="material-symbols-outlined text-[16px]">add_task</span>}
+            leftIcon={<Icon name="add_task" size="sm" />}
           >
             New Task
           </Button>
@@ -207,10 +237,10 @@ export function StaffTasksPage() {
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
         <Tabs
           tabs={[
-            { id: 'today', label: 'Today', icon: 'today' },
-            { id: 'upcoming', label: 'Upcoming', icon: 'event_upcoming' },
-            { id: 'overdue', label: 'Overdue', icon: 'warning' },
-            { id: 'completed', label: 'Completed', icon: 'check_circle' },
+            { id: 'today', label: `Today ${tabCounts.today}`, icon: 'today' },
+            { id: 'upcoming', label: `Upcoming ${tabCounts.upcoming}`, icon: 'event_upcoming' },
+            { id: 'overdue', label: `Overdue ${tabCounts.overdue}`, icon: 'warning' },
+            { id: 'completed', label: `Completed ${tabCounts.completed}`, icon: 'check_circle' },
           ]}
           activeTab={activeTab}
           onChange={(tab) => setActiveTab(tab as any)}
@@ -267,7 +297,9 @@ export function StaffTasksPage() {
               return (
                 <div
                   key={task._id}
-                  className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-teal-50/20 transition-colors"
+                  className={`p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-colors ${
+                    isDone ? 'opacity-60 bg-slate-50/50' : 'hover:bg-teal-50/20'
+                  }`}
                 >
                   <div className="flex items-start gap-3.5 flex-1">
                     <input
@@ -293,14 +325,17 @@ export function StaffTasksPage() {
                       </span>
 
                       {task.description && (
-                        <p className="text-[11px] text-[#4A6062] line-clamp-1">
+                        <p
+                          className="text-[11px] text-[#4A6062] line-clamp-1 truncate max-w-md"
+                          title={task.description}
+                        >
                           {task.description}
                         </p>
                       )}
 
                       <div className="flex flex-wrap items-center gap-2 text-[10px] text-[#4A6062] mt-0.5">
                         <span className={isOverdue ? 'text-error font-bold' : ''}>
-                          Due: {formatKolkataDate(task.dueDate)}
+                          Due: {formatKolkataDate(task.dueDate, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '')}
                         </span>
 
                         {patientObj && (
@@ -331,37 +366,31 @@ export function StaffTasksPage() {
                   </div>
 
                   <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
-                    <Badge
-                      variant={
-                        task.priority === 'high'
-                          ? 'error'
-                          : task.priority === 'medium'
-                          ? 'warning'
-                          : 'neutral'
-                      }
+                    <StatusChip
+                      label={formatTaskPriority(task.priority)}
+                      variant={getTaskPriorityVariant(task.priority)}
                       size="sm"
-                    >
-                      {task.priority}
-                    </Badge>
+                    />
 
                     <div className="flex items-center gap-1.5" title={`Assigned to ${assigneeName}`}>
                       <Avatar name={assigneeName} size="sm" />
                     </div>
 
-                    <Button variant="ghost" size="sm" onClick={() => openEditTask(task)}>
-                      Edit
-                    </Button>
-
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setTaskToDelete(task)}
-                      className="text-error hover:text-error hover:bg-error-container/20 px-2"
-                      title="Delete task"
-                      aria-label={`Delete task ${task.title}`}
-                    >
-                      <span className="material-symbols-outlined text-[16px]">delete</span>
-                    </Button>
+                    <RowActions
+                      primaryAction={{
+                        label: 'Edit',
+                        onClick: () => openEditTask(task),
+                        variant: 'ghost',
+                      }}
+                      secondaryActions={[
+                        {
+                          label: 'Delete',
+                          destructive: true,
+                          onClick: () => setTaskToDelete(task),
+                        },
+                      ]}
+                      moreAriaLabel={`Actions for task ${task.title}`}
+                    />
                   </div>
                 </div>
               );
@@ -545,29 +574,18 @@ export function StaffTasksPage() {
       )}
 
       {/* Delete Task Confirmation Modal */}
-      {taskToDelete && (
-        <Modal
-          isOpen={Boolean(taskToDelete)}
-          onClose={() => setTaskToDelete(null)}
-          title="Delete Task"
-          description={`Are you sure you want to delete this task: "${taskToDelete.title}"? This action will remove it from all task lists.`}
-          size="sm"
-        >
-          <div className="flex items-center justify-end gap-3 pt-4">
-            <Button variant="ghost" onClick={() => setTaskToDelete(null)}>
-              Cancel
-            </Button>
-            <Button
-              variant="danger"
-              isLoading={deleteTaskMutation.isPending}
-              onClick={() => deleteTaskMutation.mutate(taskToDelete._id)}
-              leftIcon={<span className="material-symbols-outlined text-[16px]">delete</span>}
-            >
-              Delete Task
-            </Button>
-          </div>
-        </Modal>
-      )}
+      <ConfirmModal
+        isOpen={Boolean(taskToDelete)}
+        onClose={() => setTaskToDelete(null)}
+        onConfirm={() => {
+          if (taskToDelete) deleteTaskMutation.mutate(taskToDelete._id);
+        }}
+        title="Delete Task"
+        description={`Are you sure you want to delete this task: "${taskToDelete?.title}"? This action will remove it from all task lists.`}
+        confirmLabel="Delete Task"
+        confirmVariant="danger"
+        isLoading={deleteTaskMutation.isPending}
+      />
     </div>
   );
 }

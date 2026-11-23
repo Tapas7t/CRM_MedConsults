@@ -210,7 +210,7 @@ describe('Staff (Reception) Portal Integration Suite', () => {
 
     renderWithClient(<StaffOverviewPage />);
 
-    expect(await screen.findByText('Reception Desk Overview')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Overview' })).toBeInTheDocument();
     expect(screen.getByText("Today's appointments, walk-ins and front-desk tasks")).toBeInTheDocument();
 
     // Stat cards and their redirect links
@@ -300,7 +300,7 @@ describe('Staff (Reception) Portal Integration Suite', () => {
 
     renderWithClient(<StaffLeadsPage />);
 
-    expect(await screen.findByText('Leads Pipeline')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Leads' })).toBeInTheDocument();
 
     // Verify top stage tags and all 7 kanban columns are rendered
     expect(await screen.findByTestId('stage-filter-tags')).toBeInTheDocument();
@@ -397,13 +397,13 @@ describe('Staff (Reception) Portal Integration Suite', () => {
             success: true,
             data: {
               board: {
-                new: { count: 1, leads: [mockLongLead] },
-                contacted: { count: 0, leads: [] },
-                consultation_booked: { count: 0, leads: [] },
-                consulted: { count: 0, leads: [] },
-                follow_up: { count: 0, leads: [] },
-                closed: { count: 0, leads: [] },
-                lost: { count: 0, leads: [] },
+                new: { count: 1, leads: [mockLongLead], cards: [mockLongLead], total: 1 },
+                contacted: { count: 0, leads: [], cards: [], total: 0 },
+                consultation_booked: { count: 0, leads: [], cards: [], total: 0 },
+                consulted: { count: 0, leads: [], cards: [], total: 0 },
+                follow_up: { count: 0, leads: [], cards: [], total: 0 },
+                closed: { count: 0, leads: [], cards: [], total: 0 },
+                lost: { count: 0, leads: [], cards: [], total: 0 },
               },
             },
           },
@@ -422,7 +422,7 @@ describe('Staff (Reception) Portal Integration Suite', () => {
 
     renderWithClient(<StaffLeadsPage />);
 
-    expect(await screen.findByText('Leads Pipeline')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Leads' })).toBeInTheDocument();
 
     // Verify stage filter tags track is present with All tab and New tab
     const tagsTrack = screen.getByTestId('stage-filter-tags');
@@ -431,7 +431,7 @@ describe('Staff (Reception) Portal Integration Suite', () => {
     expect(screen.getByTestId('stage-tag-new')).toHaveTextContent('New');
     expect(screen.getByTestId('add-stage-button')).toBeInTheDocument();
 
-    // Click 'New' stage tag -> Board filters directly to single-stage card grid without redundant banner
+    // Click 'New' stage tag -> Board filters directly to single-stage card grid
     fireEvent.click(screen.getByTestId('stage-tag-new'));
     expect(await screen.findByTestId('stage-grid-new')).toBeInTheDocument();
     expect(screen.queryByTestId('kanban-column-contacted')).not.toBeInTheDocument();
@@ -520,7 +520,7 @@ describe('Staff (Reception) Portal Integration Suite', () => {
 
     renderWithClient(<StaffAppointmentsPage />);
 
-    expect(await screen.findByText('Clinic Schedule')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Appointments' })).toBeInTheDocument();
 
     // Scan code input
     const scanInput = screen.getByPlaceholderText(/scan or enter 8-character appointment code/i);
@@ -592,7 +592,7 @@ describe('Staff (Reception) Portal Integration Suite', () => {
 
     renderWithClient(<StaffReportsPage />);
 
-    expect(await screen.findByText('Reception & Intake Reports')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Reports' })).toBeInTheDocument();
     expect(await screen.findByText('Conversion Rate')).toBeInTheDocument();
 
     // Attempt to select range > 366 days
@@ -638,7 +638,7 @@ describe('Staff (Reception) Portal Integration Suite', () => {
 
     renderWithClient(<StaffPatientsPage />, '/staff/patients');
 
-    expect(await screen.findByText('Patient Directory')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Patients' })).toBeInTheDocument();
     expect(await screen.findByText('Ananya Deshmukh')).toBeInTheDocument();
     expect(screen.getByText('PT-88912')).toBeInTheDocument();
   });
@@ -656,9 +656,9 @@ describe('Staff (Reception) Portal Integration Suite', () => {
 
     renderWithClient(<StaffTasksPage />, '/staff/tasks');
 
-    expect(await screen.findByText('Tasks & Follow-ups')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tasks' })).toBeInTheDocument();
     expect(await screen.findByText('Call patient for report review')).toBeInTheDocument();
-    expect(screen.getByText('high')).toBeInTheDocument();
+    expect(screen.getByText('High')).toBeInTheDocument();
   });
 
   // 10. CLINIC NOW - DOCTORS ONLINE POPOVER
@@ -816,7 +816,7 @@ describe('Staff (Reception) Portal Integration Suite', () => {
 
     renderWithClient(<StaffPatientsPage />);
 
-    expect(await screen.findByText('Patient Directory')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Patients' })).toBeInTheDocument();
 
     const searchInput = screen.getByPlaceholderText(/search by name, phone, email, or patient code/i);
     await userEvent.type(searchInput, 'Ananya');
@@ -943,7 +943,7 @@ describe('Staff (Reception) Portal Integration Suite', () => {
 
     renderWithClient(<StaffTasksPage />);
 
-    expect(await screen.findByText('Tasks & Follow-ups')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tasks' })).toBeInTheDocument();
 
     const addTaskBtn = screen.getByRole('button', { name: /new task/i });
     fireEvent.click(addTaskBtn);

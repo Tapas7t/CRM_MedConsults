@@ -18,11 +18,15 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
 import { Card } from '../../components/ui/Card';
-import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
 import { FormField } from '../../components/ui/FormField';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { StatusChip, getAppointmentStatusVariant } from '../../components/ui/StatusChip';
+import { RowActions } from '../../components/ui/RowActions';
+import { ConfirmModal } from '../../components/ui/ConfirmModal';
+import { Icon } from '../../components/ui/Icon';
+import { formatAppointmentStatus, formatAppointmentType } from '../../lib/labels';
 import { QueuePass } from '../../components/QueuePass';
 import { WalkInModal } from './WalkInModal';
 import type {
@@ -337,6 +341,7 @@ export function StaffAppointmentsPage() {
       queryClient.invalidateQueries({ queryKey: ['appointments-today'] });
       queryClient.invalidateQueries({ queryKey: ['appointments-summary'] });
       queryClient.invalidateQueries({ queryKey: ['queue-today'] });
+      queryClient.invalidateQueries({ queryKey: ['doctor-slots'] });
       setCancelModalOpen(false);
       setAppointmentToCancel(null);
       setCancelReason('');
@@ -373,18 +378,29 @@ export function StaffAppointmentsPage() {
   });
 
   // Filter appointments locally by search query if provided
-  const filteredAppointments = appointmentsList.filter((appt) => {
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase().trim();
-    const patientObj = typeof appt.patientId === 'object' ? appt.patientId : null;
-    const doctorObj = typeof appt.doctorId === 'object' ? appt.doctorId : null;
-    const pName = (appt.patient?.name || patientObj?.name || '').toLowerCase();
-    const pPhone = (appt.patient?.phone || patientObj?.phone || '').toLowerCase();
-    const docName = (appt.doctor?.name || doctorObj?.name || (doctorObj as any)?.userId?.name || '').toLowerCase();
-    const code = (appt.appointmentCode || '').toLowerCase();
-    const token = String(appt.tokenNumber);
-    return pName.includes(q) || pPhone.includes(q) || docName.includes(q) || code.includes(q) || token === q;
-  });
+  const isInactive = (status: string) => status === 'cancelled' || status === 'no_show';
+
+  const filteredAppointments = appointmentsList
+    .filter((appt) => {
+      if (!searchQuery.trim()) return true;
+      const q = searchQuery.toLowerCase().trim();
+      const patientObj = typeof appt.patientId === 'object' ? appt.patientId : null;
+      const doctorObj = typeof appt.doctorId === 'object' ? appt.doctorId : null;
+      const pName = (appt.patient?.name || patientObj?.name || '').toLowerCase();
+      const pPhone = (appt.patient?.phone || patientObj?.phone || '').toLowerCase();
+      const docName = (appt.doctor?.name || doctorObj?.name || (doctorObj as any)?.userId?.name || '').toLowerCase();
+      const code = (appt.appointmentCode || '').toLowerCase();
+      const token = String(appt.tokenNumber);
+      return pName.includes(q) || pPhone.includes(q) || docName.includes(q) || code.includes(q) || token === q;
+    })
+    .sort((a, b) => {
+      const aInactive = isInactive(a.status);
+      const bInactive = isInactive(b.status);
+      if (aInactive !== bInactive) {
+        return aInactive ? 1 : -1;
+      }
+      return new Date(a.start).getTime() - new Date(b.start).getTime();
+    });
 
   // Dynamic Empty State message
   const getEmptyTitle = () => {
@@ -402,6 +418,7 @@ export function StaffAppointmentsPage() {
     // Strict naming fallback: never use "Patient" or "Doctor"; show "—" if missing
     const patientName = appt.patient?.name || patientObj?.name || '—';
     const patientPhone = appt.patient?.phone || patientObj?.phone || '';
+    const patientCode = (appt.patient as any)?.patientCode || (patientObj as any)?.patientCode || appt.appointmentCode;
     const doctorName =
       appt.doctor?.name ||
       doctorObj?.name ||
@@ -410,126 +427,142 @@ export function StaffAppointmentsPage() {
     const specialty = appt.doctor?.specialty || doctorObj?.specialty || '';
     const room = appt.doctor?.clinicRoom || doctorObj?.clinicRoom || '—';
 
-    const statusVariants: Record<string, 'success' | 'warning' | 'info' | 'neutral' | 'error' | 'teal'> = {
-      booked: 'info',
-      checked_in: 'success',
-      in_consultation: 'teal',
-      completed: 'neutral',
-      cancelled: 'error',
-      no_show: 'warning',
-    };
+    const isSlotPast = new Date(appt.start).getTime() < Date.now();
+    const isBookedPast = appt.status === 'booked' && isSlotPast;
+    const inactive = isInactive(appt.status);
 
     return (
-      <tr key={appt._id} className="hover:bg-teal-50/30 transition-colors">
-        <td className="py-3 px-4 font-mono font-medium text-[#0F292B]">
-          {formatKolkataTime(appt.start)}
-        </td>
-        <td className="py-3 px-4 font-bold text-[#0D3B3E]">
-          #{String(appt.tokenNumber).padStart(2, '0')}
-        </td>
-        <td className="py-3 px-4">
-          <div className="font-bold text-[#0F292B]">{patientName}</div>
-          <div className="text-[11px] text-[#4A6062] font-mono">
-            <span>{appt.appointmentCode}</span>
-            {patientPhone && <span> • {patientPhone}</span>}
+      <tr
+        key={appt._id}
+        className={`h-14 transition-colors ${
+          inactive
+            ? 'opacity-60 bg-slate-50/50 hover:bg-slate-100/50'
+            : 'hover:bg-teal-50/30'
+        }`}
+      >
+        <td className="py-2 px-4 font-mono font-medium text-[#0F292B]">
+          <div className="flex flex-col">
+            <span>{formatKolkataTime(appt.start)}</span>
+            {isBookedPast && (
+              <span className="text-[10px] text-amber-700 font-semibold leading-tight">
+                Not arrived
+              </span>
+            )}
           </div>
         </td>
-        <td className="py-3 px-4 text-[#4A6062]">
-          <div className="font-medium text-[#0F292B]">{doctorName}</div>
-          <div className="text-[11px]">
+        <td className="py-2 px-4 font-bold text-[#0D3B3E]">
+          #{String(appt.tokenNumber).padStart(2, '0')}
+        </td>
+        <td className="py-2 px-4">
+          <div className="flex flex-col min-w-0">
+            <div className="font-bold text-[#0F292B] truncate">{patientName}</div>
+            <div className="text-[11px] text-[#4A6062] font-mono flex items-center gap-1.5 truncate">
+              <span>{appt.appointmentCode}</span>
+              {patientCode && patientCode !== appt.appointmentCode && <span>({patientCode})</span>}
+              {patientPhone && <span>• {patientPhone}</span>}
+            </div>
+          </div>
+        </td>
+        <td className="py-2 px-4 text-[#4A6062]">
+          <div className="font-medium text-[#0F292B] truncate">{doctorName}</div>
+          <div className="text-[11px] truncate">
             <span>{room}</span>
             {specialty && <span> • {specialty}</span>}
           </div>
         </td>
-        <td className="py-3 px-4">
-          <Badge variant={appt.isWalkIn ? 'warning' : 'teal'} size="sm">
-            {appt.isWalkIn ? 'Walk-in' : 'Booked'}
-          </Badge>
+        <td className="py-2 px-4">
+          <StatusChip
+            label={formatAppointmentType(appt.isWalkIn)}
+            variant="neutral"
+            size="sm"
+          />
         </td>
-        <td className="py-3 px-4">
-          <Badge variant={statusVariants[appt.status] || 'neutral'} size="sm">
-            {appt.status.replace('_', ' ')}
-          </Badge>
+        <td className="py-2 px-4">
+          <StatusChip
+            label={formatAppointmentStatus(appt.status)}
+            variant={getAppointmentStatusVariant(appt.status)}
+            size="sm"
+            pulse={appt.status === 'checked_in' || appt.status === 'in_consultation'}
+          />
         </td>
-        <td className="py-3 px-4 text-right">
-          <div className="inline-flex items-center gap-1.5 justify-end">
-            {/* Booked: Check-in, Reschedule, Cancel */}
-            {appt.status === 'booked' && (
-              <>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  isLoading={checkInMutation.isPending && checkInMutation.variables === appt._id}
-                  onClick={() => checkInMutation.mutate(appt._id)}
-                >
-                  Check In
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setAppointmentToReschedule(appt);
-                    setRescheduleDate(todayKolkata);
-                    setRescheduleSlot(null);
-                    setRescheduleError(null);
-                    setRescheduleModalOpen(true);
-                  }}
-                >
-                  Reschedule
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-error hover:bg-error-container/20"
-                  onClick={() => {
-                    setAppointmentToCancel(appt);
-                    setCancelReason('');
-                    setCancelError(null);
-                    setCancelModalOpen(true);
-                  }}
-                >
-                  Cancel
-                </Button>
-              </>
-            )}
-
-            {/* Checked In: No Show, Cancel */}
-            {appt.status === 'checked_in' && (
-              <>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => noShowMutation.mutate(appt._id)}
-                  isLoading={noShowMutation.isPending && noShowMutation.variables === appt._id}
-                >
-                  No-Show
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-error"
-                  onClick={() => {
-                    setAppointmentToCancel(appt);
-                    setCancelReason('');
-                    setCancelError(null);
-                    setCancelModalOpen(true);
-                  }}
-                >
-                  Cancel
-                </Button>
-              </>
-            )}
-
-            {/* Pass view for all statuses */}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setSelectedPassAppointment(appt)}
-              aria-label={`View queue pass for token #${appt.tokenNumber}`}
-            >
-              Pass
-            </Button>
-          </div>
+        <td className="py-2 px-4 text-right">
+          <RowActions
+            primaryAction={
+              appt.status === 'booked'
+                ? {
+                    label: 'Check In',
+                    onClick: () => checkInMutation.mutate(appt._id),
+                    disabled: checkInMutation.isPending && checkInMutation.variables === appt._id,
+                    variant: 'outline',
+                  }
+                : ['checked_in', 'completed', 'cancelled', 'no_show'].includes(appt.status)
+                ? {
+                    label: 'Pass',
+                    onClick: () => setSelectedPassAppointment(appt),
+                    variant: 'ghost',
+                  }
+                : undefined
+            }
+            secondaryActions={[
+              ...(appt.status === 'booked'
+                ? [
+                    {
+                      label: 'Reschedule',
+                      onClick: () => {
+                        setAppointmentToReschedule(appt);
+                        setRescheduleDate(todayKolkata);
+                        setRescheduleSlot(null);
+                        setRescheduleError(null);
+                        setRescheduleModalOpen(true);
+                      },
+                    },
+                    {
+                      label: 'Cancel',
+                      destructive: true,
+                      onClick: () => {
+                        setAppointmentToCancel(appt);
+                        setCancelReason('');
+                        setCancelError(null);
+                        setCancelModalOpen(true);
+                      },
+                    },
+                    ...(isSlotPast
+                      ? [
+                          {
+                            label: 'Mark no-show',
+                            onClick: () => noShowMutation.mutate(appt._id),
+                            disabled: noShowMutation.isPending && noShowMutation.variables === appt._id,
+                          },
+                        ]
+                      : []),
+                    {
+                      label: 'Pass',
+                      onClick: () => setSelectedPassAppointment(appt),
+                    },
+                  ]
+                : []),
+              ...(appt.status === 'checked_in'
+                ? [
+                    {
+                      label: 'No-Show',
+                      onClick: () => noShowMutation.mutate(appt._id),
+                      disabled: noShowMutation.isPending && noShowMutation.variables === appt._id,
+                    },
+                    {
+                      label: 'Cancel',
+                      destructive: true,
+                      onClick: () => {
+                        setAppointmentToCancel(appt);
+                        setCancelReason('');
+                        setCancelError(null);
+                        setCancelModalOpen(true);
+                      },
+                    },
+                  ]
+                : []),
+            ]}
+            moreAriaLabel={`Options for appointment #${appt.tokenNumber} - ${patientName}`}
+          />
         </td>
       </tr>
     );
@@ -538,14 +571,14 @@ export function StaffAppointmentsPage() {
   return (
     <div className="flex flex-col gap-6 pb-12">
       <PageHeader
-        title="Clinic Schedule"
-        subtitle="Daily consultation calendar, barcode check-in station, and doctor queue management."
+        title="Appointments"
+        subtitle="Daily consultation calendar, fast-track barcode check-in, and doctor queue management."
         actions={
           <div className="flex items-center gap-3">
             <Button
               variant="primary"
               onClick={() => setWalkInOpen(true)}
-              leftIcon={<span className="material-symbols-outlined text-[16px]">add_box</span>}
+              leftIcon={<Icon name="add_box" size="sm" />}
             >
               Register Walk-in
             </Button>
@@ -848,11 +881,11 @@ export function StaffAppointmentsPage() {
             >
               <option value="">All Statuses</option>
               <option value="booked">Booked</option>
-              <option value="checked_in">Checked In</option>
-              <option value="in_consultation">In Consultation</option>
+              <option value="checked_in">Checked in</option>
+              <option value="in_consultation">In consultation</option>
               <option value="completed">Completed</option>
               <option value="cancelled">Cancelled</option>
-              <option value="no_show">No Show</option>
+              <option value="no_show">No show</option>
             </Select>
           </div>
 
@@ -983,43 +1016,32 @@ export function StaffAppointmentsPage() {
       </Card>
 
       {/* Cancel Appointment Modal */}
-      <Modal
+      <ConfirmModal
         isOpen={cancelModalOpen}
         onClose={() => setCancelModalOpen(false)}
+        onConfirm={() => cancelMutation.mutate()}
         title="Cancel Appointment"
-        description="Provide a reason for patient cancellation record."
-        size="sm"
+        description="Provide a reason for the cancellation record."
+        confirmLabel="Confirm Cancellation"
+        confirmVariant="danger"
+        cancelLabel="Keep Appointment"
+        isLoading={cancelMutation.isPending}
       >
-        <div className="flex flex-col gap-4 py-2">
+        <div className="flex flex-col gap-3 py-1">
           {cancelError && (
             <p className="text-xs text-error bg-error-container/20 p-2.5 rounded-lg">{cancelError}</p>
           )}
 
-          <FormField label="Cancellation Reason" htmlFor="cancel-reason" required>
+          <FormField label="Cancellation Reason" htmlFor="cancel-reason">
             <Input
               id="cancel-reason"
               placeholder="e.g. Patient requested cancellation, medical emergency"
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
-              required
             />
           </FormField>
-
-          <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
-            <Button variant="ghost" size="sm" onClick={() => setCancelModalOpen(false)}>
-              Keep Appointment
-            </Button>
-            <Button
-              variant="danger"
-              size="sm"
-              isLoading={cancelMutation.isPending}
-              onClick={() => cancelMutation.mutate()}
-            >
-              Confirm Cancellation
-            </Button>
-          </div>
         </div>
-      </Modal>
+      </ConfirmModal>
 
       {/* Reschedule Appointment Modal */}
       <Modal

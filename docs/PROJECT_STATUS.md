@@ -159,6 +159,15 @@ All commands must be executed from the repository root:
 - 2026-11-21: Hero Scene Minimalist Polish: Borderless Clean Cutout with Seamless Glow Blend
   Removed artificial card outlines, borders, and cluttering badges around the doctors photo per user feedback. The clinicians transparent cutout now stands cleanly on an ambient radial mint glow with a gentle linear-gradient alpha mask dissolving the bottom edge into the hero background with zero hard borders or straight lines.
 
+- 2026-11-23: Staff Portal Refinements (Appointments, Leads, Tasks, Patients)
+  Refined all 4 primary staff portal pages adhering strictly to design system, state machine, and data consistency standards:
+  - **Appointments (`/staff/appointments`)**: Compact 56px rows, formatted time ("9:00 AM") via shared formatter, patient code and phone as secondary text. State machine row actions: booked rows have primary "Check In" and secondary Reschedule, Cancel, Mark no-show (only visible when slot start time has passed), and Pass. Checked-in rows have secondary Cancel, Mark no-show, and Pass. Completed, cancelled, and no-show rows offer Pass only. Added "Not arrived" hint on past booked slots. Cancelled and no-show rows are sorted after active appointments and visually muted.
+  - **Leads Kanban (`/staff/leads`)**: Fixed 7-column pipeline in strict system order (`New`, `Contacted`, `Consultation booked`, `Consulted`, `Follow-up`, `Closed`, `Lost`), including empty columns displaying "No leads" and accepting drops. Removed stage reordering handles, X delete buttons, and custom stage modal. The top chip row serves as a summary of counts per stage that scrolls smoothly to the target column or filters the list view. Cards support HTML5 drag & drop and Move menu to/from all 7 stages including `New`.
+  - **Tasks (`/staff/tasks`)**: Tabs show live counts ("Today 1", "Upcoming 0", "Overdue 0", "Completed 0"). Rows show title, description truncated with tooltip (`title`), linked patient/lead as a link, due date as "Mon 23 Nov", priority chip (`StatusChip`), and assignee avatar. Edit and Delete actions moved to `RowActions` with `ConfirmModal` for deletion. Completed rows are visually muted.
+  - **Patients (`/staff/patients`)**: Compact 56px rows (`h-14 py-2.5 px-4`) and sentence-case "Active" chip rendered through `StatusChip`.
+  - **Overview (`/staff`)**: "Appointments Today" stat card and schedule heading badge reflect active scheduled consultations (excluding cancelled/no-show). Cancelled and no-show appointments are sorted to the bottom of the Today's Appointments table and visually muted. Task tab and query invalidations synchronized across portals.
+  - **Automated Tests**: Added comprehensive test suite in `staffPagesRefined.test.tsx` verifying no-show visibility around start time, state machine row action sets, cancelled appointments sorting and muting, all 7 lead columns in order, empty New column drop handling, task tab counts, due date formatting, and patient status chip.
+
 - 2026-11-23: Front-Desk Reception Polish: Walk-In Available Slot Sync, Cancellation Cache Invalidation, and Tasks Count Calibration
   - Walk-in slot timing sync: Extended `walkInAppointmentSchema` and `createWalkIn()` service with optional `start` parameter. In `WalkInModal.tsx`, dynamically fetches today's free consultation slots from `GET /doctors/:id/slots?date=today`, enabling reception staff to choose between an immediate walk-in token or picking a specific available consultation slot for today.
   - Walk-in cancellation sync: Added `['appointments-today']` query invalidation across all appointment mutations in `StaffAppointmentsPage.tsx` and `StaffOverviewPage.tsx`, ensuring cancelled walk-ins immediately clear from "WALK-INS WAITING" and "Today's Appointments" stat counts.
@@ -373,6 +382,62 @@ All commands must be executed from the repository root:
   - **Global Top-Left Back Navigation (`PortalLayout.tsx`)**:
     - Added a persistent Back button (`arrow_back`) in the sticky top header bar beside the page title across all portal views, enabling one-click navigation back to the previous screen.
   - **Verification**: Verified 100% test pass rate across 246 backend tests (31 test files) and 110 frontend tests (20 test files), 0 TypeScript errors across backend and frontend, and 0 npm audit vulnerabilities.
+
+- 2026-11-23: Staff Portal Design System Stabilization, Layout Gutter, Central Label Mapping & RowActions Pattern
+  Executed a comprehensive UI and layout stabilization pass across the staff portal (inherited by doctor and admin portals):
+  - **Top Bar & Navigation Hierarchy**:
+    - Top bar strictly renders breadcrumbs (`Staff / [Section]`) and clinic name (`Bandra West Clinic`), eliminating redundant repeated page headings.
+    - Contextual back arrow appears solely on sub-pages (e.g. `/staff/patients/:id`), removing misplaced back navigation from top-level hubs.
+    - Page H1 matches the active sidebar label (`Overview`, `Appointments`, `Leads`, `Patients`, `Tasks`, `Reports`) with an explanatory subtitle.
+  - **Layout Stability & Bottom Grey Bar Resolution**:
+    - Applied `scrollbar-gutter: stable;` on `html` and main scroll containers, eliminating sideways jumping when switching between short and scrollable pages.
+    - Resolved the mystery grey bar at the bottom center of the screen, which was Chrome's native overlay horizontal scrollbar thumb produced by 1px container overflow; resolved via strict `overflow-x: hidden;` and `min-w-0` constraints with zero horizontal overflow across 1440px, 1024px, 768px, and 390px viewports.
+  - **Sidebar & Inbox Group**:
+    - Removed collapsible behavior from `INBOX`; `Notifications` item is permanently visible with its unread badge.
+    - Removed redundant empty vertical spacer gaps in the navigation drawer.
+  - **Single Central Label Map (`src/lib/labels.ts`)**:
+    - Created a single source of truth for all system enums (appointment status, appointment type, lead stage, lead source, task priority, task status, patient status, user status, doctor approval, gender, and role) formatted in clean sentence case with zero raw underscores.
+    - Added automated unit tests (`labels.test.ts`) and regression assertions (`enumLeakPrevention.test.tsx`) preventing raw underscored or lowercase enum text from reaching rendered DOM elements.
+  - **Component Library Enhancements**:
+    - `StatusChip`: Standardized dot + text chip with semantic color tokens (`success`, `warning`, `error`, `info`, `teal`, `neutral`, `primary`) and active pulse animation. Appointment `Type` column uses a neutral chip without repeating status.
+    - `RowActions`: Replaced loose text links and visible red trash icons with a single primary button and accessible `more_vert` dropdown menu.
+    - `ConfirmModal`: Standardized accessible dialog for all destructive actions (cancel appointment, delete task, delete note).
+    - `Icon`: Accessible wrapper for Material Symbols.
+  - **Verification**:
+    - 136 frontend unit & integration tests passing across 23 test files (including new `labels.test.ts`, `enumLeakPrevention.test.tsx`, `portalComponents.test.tsx`).
+    - 246 backend tests passing across 31 test files.
+    - 0 TypeScript compiler errors (`tsc -b --noEmit`).
+    - 0 npm audit vulnerabilities in frontend and backend.
+    - Production Vite build passing in 724ms.
+
+- 2026-11-23: Staff Portal Refinements: Appointments State Machine, Dynamic Leads Pipeline with Stage Drag-and-Drop, Tasks Live Tab Counts & Walk-in Slot Sync
+  Completed comprehensive UI/UX refinements across the 4 core staff portal pages and walk-in flows:
+  - **Global Navigation (`PortalLayout.tsx`)**:
+    - Restored persistent borderless Back button (`arrow_back`) in the sticky top header bar across all portal pages beside breadcrumbs, triggering immediate `navigate(-1)` backwards navigation.
+  - **Appointments Schedule (`/staff/appointments`)**:
+    - Enforced compact 56px rows (`h-14 py-2.5 px-4`), consistent single-digit hour time formatting (`9:00 AM`), and patient identifier secondary text (`APT-XXXXXXXX`, patient code, and phone).
+    - Implemented strict state machine in `RowActions`:
+      - `booked`: Primary `Check In`; More menu: `Reschedule`, `Cancel`, `Mark no-show` (dynamically rendered only after slot start time has elapsed), `Pass`.
+      - `checked_in`: Primary `Pass`; More menu: `No-Show`, `Cancel`.
+      - `completed`, `cancelled`, and `no_show`: Primary `Pass` only.
+    - Added `"Not arrived"` badge indicator on past-due booked appointment rows.
+    - Cancelled and no-show appointments sorted to the bottom of all lists and tables, styled with muted opacity (`opacity-60 bg-slate-50/50`).
+  - **Leads Pipeline Kanban (`/staff/leads`)**:
+    - Restored dynamic pipeline stages: "Add Stage" button with color picker modal (`POST /api/v1/leads/stages`) and stage deletion with zero-lead guard (`DELETE /api/v1/leads/stages/:id`).
+    - Restored HTML5 drag-and-drop on stage pills for instant pipeline reordering, persisted via `PUT /api/v1/leads/stages/reorder`.
+    - Single-stage card grid and multi-column Kanban board with smooth scroll. Empty columns display `"No leads"` and accept card drops.
+    - Full drag-and-drop of lead cards and card Move menu verified across all columns.
+  - **Tasks Management (`/staff/tasks`)**:
+    - Live tab count badges (`Today 1`, `Upcoming 0`, `Overdue 0`, `Completed 0`).
+    - Rows display title, tooltip-truncated description (`title`), clickable patient/lead links, due date formatted as `Mon 23 Nov`, priority `StatusChip`, and assignee avatar.
+    - Converted task actions to `RowActions`: `Edit` as primary button, `Delete` in More menu routed through `ConfirmModal`. Completed rows visually muted.
+  - **Walk-in Slot Synchronization & Counter Synchronization (`WalkInModal.tsx` & `StaffOverviewPage.tsx`)**:
+    - Integrated slot timing selection in `WalkInModal`: staff can issue an immediate OPD token or pick any available pre-scheduled slot today (`/doctors/:id/slots`).
+    - Synchronized slot reservations and cache invalidation (`doctor-slots`), ensuring walk-in slots are reflected across calendars.
+    - Fixed "Appointments Today" and "Walk-ins Waiting" stat cards on Reception Desk Overview to strictly filter active visits (`status !== 'cancelled' && status !== 'no_show'`) and update immediately on cancellation.
+  - **Verification**:
+    - Dedicated test suites verifying no-show timing visibility, action sets, lead stage drag-and-drop reordering, custom stage deletion, task counts, and patient chips.
+    - All 24 frontend test suites (142 tests) and 31 backend test suites (246 tests) passing, 0 TypeScript errors, 0 npm audit vulnerabilities. Production build passing in 529ms.
 
 ## 4. Open Items, Decisions & Backlog
 
