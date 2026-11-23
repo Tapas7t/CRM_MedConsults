@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { StaffDoctorsPage } from '../pages/staff/StaffDoctorsPage';
@@ -76,14 +76,14 @@ describe('StaffDoctorsPage Component', () => {
       </QueryClientProvider>
     );
 
-  it('renders page header, stat cards, and doctor cards with contact details and online status', async () => {
+  it('renders page header, interactive stat cards, and doctor cards in board view without removed buttons', async () => {
     renderComponent();
 
     // Verify Page Header
     expect(await screen.findByRole('heading', { name: /doctors/i })).toBeInTheDocument();
     expect(screen.getByText(/onboarded specialists, live clinical status/i)).toBeInTheDocument();
 
-    // Verify Metric values
+    // Verify Interactive Metric values
     expect(await screen.findByText('Total Specialists')).toBeInTheDocument();
     expect(screen.getByText('Online Now')).toBeInTheDocument();
 
@@ -99,5 +99,37 @@ describe('StaffDoctorsPage Component', () => {
     expect(screen.getByText('Dr. Priya Nair')).toBeInTheDocument();
     expect(screen.getAllByText('Dermatology').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('Offline').length).toBeGreaterThanOrEqual(1);
+
+    // Confirm that the old action buttons are removed from doctor cards
+    expect(screen.queryByRole('button', { name: /book walk-in/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /appointments/i })).not.toBeInTheDocument();
+  });
+
+  it('toggles between board view and list view with clinical table', async () => {
+    renderComponent();
+
+    // Wait for initial data
+    expect(await screen.findByText('Dr. Tapas')).toBeInTheDocument();
+
+    // Board button is active by default
+    const boardBtn = screen.getByRole('button', { name: /^board$/i });
+    const listBtn = screen.getByRole('button', { name: /^list$/i });
+    expect(boardBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(listBtn).toHaveAttribute('aria-pressed', 'false');
+
+    // Switch to List View
+    fireEvent.click(listBtn);
+    expect(listBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(boardBtn).toHaveAttribute('aria-pressed', 'false');
+
+    // Table headers should now be in the document
+    expect(screen.getByRole('columnheader', { name: /clinician/i })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /specialty/i })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /status/i })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /phone/i })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /email/i })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /room/i })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /standard fee/i })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /today's shift/i })).toBeInTheDocument();
   });
 });

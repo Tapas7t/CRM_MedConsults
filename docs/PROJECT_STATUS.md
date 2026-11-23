@@ -486,7 +486,9 @@ All commands must be executed from the repository root:
     - Integrated with **fast 3-second visibility-aware polling** (`refetchInterval: 3000`) and `refetchOnWindowFocus: true` for instant status synchronization when doctors toggle online/offline.
     - Added manual "Sync Live" button with animated spinning indicator.
     - Designed responsive specialist cards with initials avatar, pulsing online/offline badge, click-to-call phone (`tel:...`), click-to-email (`mailto:...`), clinic room, standard fee, and today's shift hours.
-    - Added quick links to view appointments calendar and register walk-ins.
+    - **Interactive StatCard Filters**: Transformed top 4 metric cards (`Total Specialists`, `Online Now`, `On Duty Today`, `Off Duty`) into interactive clickable filter triggers with active teal token ring and background tint.
+    - **Board & List View Toggle**: Added accessible view switcher between Board view (default responsive cards) and List view (accessible clinical table with avatar, status chips, phone/email links, room, fee, and shift details).
+    - Removed redundant lower filter tab bar and removed action buttons from doctor cards to maintain a clean clinical focus.
     - Updated sidebar's "Clinic Now" compact card to link directly to `/staff/doctors` from the popover footer and mobile drawer.
   - **Verification**:
     - 32 backend test suites (250 tests) passing with 0 failures.

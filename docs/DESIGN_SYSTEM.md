@@ -157,3 +157,13 @@ A keyboard-accessible slide-out side sheet adhering strictly to portal design to
 - **Sizes**: `sm` (max-w-sm), `md` (max-w-md), `lg` (max-w-lg).
 - **Accessibility**: `role="dialog"`, `aria-modal="true"`, `aria-label`, Escape key listener, body overflow lock while active, close icon button.
 - **Slots**: `title`, `description`, `children`, `footer`.
+
+---
+
+## 9. Interactive StatCard (`src/components/ui/StatCard.tsx`)
+
+Enhanced `StatCard` to support interactive filtering behavior across dashboards:
+- **Interactive Props**: `onClick?: () => void`, `isActive?: boolean`.
+- **Keyboard & Accessibility**: When `onClick` is provided, wraps the card content in an accessible `<button>` element with `type="button"`, `aria-pressed={isActive}`, and full keyboard navigation.
+- **Active State Tokens**: `border-[#3FA396] ring-2 ring-[#3FA396]/20 bg-[#F4FBF9]` with deep forest teal label styling for unambiguous visual affordance.
+

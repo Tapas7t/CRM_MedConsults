@@ -316,6 +316,14 @@ The Staff Portal provides reception and front-desk personnel with an operational
 - **Conversion Funnel**: Visual stage-by-stage funnel drop-off chart with tabular fallback.
 - **Date Range Picker**: Quick presets (7, 30, 90 days) with strict 366-day maximum range guard.
 
+### 7. Staff Clinicians Directory (`src/pages/staff/StaffDoctorsPage.tsx`)
+- **Route**: `/staff/doctors`
+- **Interactive StatCards**: 4 top StatCards (`Total Specialists`, `Online Now`, `On Duty Today`, `Off Duty`) function as active filter triggers with accessible `aria-pressed` states and active token styling.
+- **View Mode Switcher**: Seamless toggle between **Board View** (responsive card grid with clinician credentials, phone, email, room, fee, and shift) and **List View** (accessible clinical table with avatar, status chips, and direct links). Board view is active by default.
+- **Fast 3s Live Polling**: Automatically refetches `GET /api/v1/doctors/directory` every 3 seconds while the tab is active, ensuring immediate presence status synchronization when doctors toggle online or offline.
+- **Search & Specialty Filters**: In-memory text search across clinician names and room numbers, plus dedicated specialty dropdown.
+
+
 ---
 
 ## 9. Doctor Portal (`src/pages/doctor/`)
