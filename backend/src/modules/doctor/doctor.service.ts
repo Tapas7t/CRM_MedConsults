@@ -25,6 +25,8 @@ const DAY_NAME_TO_INT: Record<string, number> = {
   Sat: 6,
 };
 
+const ONLINE_HEARTBEAT_WINDOW_MS = 2 * 60 * 1000;
+
 export class DoctorService {
   /**
    * Public: List approved doctors with filters and search.
@@ -530,8 +532,19 @@ export class DoctorService {
    * Admin: List all doctors with status filters and search.
    */
   async getDoctorsAdmin(query: GetDoctorsAdminQuery) {
-    const { approvalStatus, specialty, q, page, limit } = query;
+    const { approvalStatus, specialty, q, online, page, limit } = query;
     const filter: Record<string, any> = { isDeleted: false };
+
+    // Online means the doctor toggled online and sent a heartbeat within the last 2 minutes
+    if (online !== undefined) {
+      const heartbeatCutoff = new Date(Date.now() - ONLINE_HEARTBEAT_WINDOW_MS);
+      if (online) {
+        filter.isOnline = true;
+        filter.lastSeenAt = { $gte: heartbeatCutoff };
+      } else {
+        filter.$nor = [{ isOnline: true, lastSeenAt: { $gte: heartbeatCutoff } }];
+      }
+    }
 
     if (approvalStatus) {
       filter.approvalStatus = approvalStatus;
@@ -594,12 +607,13 @@ export class DoctorService {
   /**
    * Admin: Approve doctor, activate linked user account, and log audit entry.
    */
-  async approveDoctor(id: string, actor: IUserDocument, ip?: string) {
+  async approveDoctor(id: string, actor: IUserDocument, ip?: string, reason?: string) {
     const doctor = await Doctor.findOne({ _id: id, isDeleted: false });
     if (!doctor) {
       throw new AppError(404, 'NOT_FOUND', 'Doctor not found.');
     }
 
+    const wasBlocked = doctor.approvalStatus === 'blocked';
     doctor.approvalStatus = 'approved';
     await doctor.save();
 
@@ -614,7 +628,7 @@ export class DoctorService {
     await AuditLog.create({
       actorId: actor._id,
       role: actor.role,
-      action: 'DOCTOR_APPROVED',
+      action: wasBlocked ? 'DOCTOR_UNBLOCKED' : 'DOCTOR_APPROVED',
       entityType: 'Doctor',
       entityId: doctor._id.toString(),
       ip,
@@ -622,6 +636,7 @@ export class DoctorService {
         userId: doctor.userId.toString(),
         specialty: doctor.specialty,
         registrationNo: doctor.registrationNo,
+        ...(reason ? { reason } : {}),
       },
       at: new Date(),
     });
@@ -636,14 +651,16 @@ export class DoctorService {
 
     return {
       doctor,
-      message: 'Doctor approved successfully and account activated.',
+      message: wasBlocked
+        ? 'Doctor unblocked successfully and access restored.'
+        : 'Doctor approved successfully and account activated.',
     };
   }
 
   /**
    * Admin: Block doctor, block linked user account, revoke sessions, and log audit entry.
    */
-  async blockDoctor(id: string, actor: IUserDocument, ip?: string) {
+  async blockDoctor(id: string, actor: IUserDocument, ip?: string, reason?: string) {
     const doctor = await Doctor.findOne({ _id: id, isDeleted: false });
     if (!doctor) {
       throw new AppError(404, 'NOT_FOUND', 'Doctor not found.');
@@ -673,6 +690,7 @@ export class DoctorService {
         userId: doctor.userId.toString(),
         specialty: doctor.specialty,
         registrationNo: doctor.registrationNo,
+        ...(reason ? { reason } : {}),
       },
       at: new Date(),
     });

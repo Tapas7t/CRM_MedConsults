@@ -25,6 +25,8 @@ export interface NavItemConfig {
   icon: string;
   isNotification?: boolean;
   badgeCount?: number;
+  /** Live badge source resolved by the layout (e.g. pending doctor approvals). */
+  badgeKey?: 'pendingApprovals';
 }
 
 export interface NavSectionConfig {
@@ -35,6 +37,7 @@ export interface NavSectionConfig {
 export interface RolePortalConfig {
   title: string;
   hasClinicNow?: boolean;
+  clinicNowCollapsedByDefault?: boolean;
   hasMyStatus?: boolean;
   sections: NavSectionConfig[];
   pinnedItems?: NavItemConfig[];
@@ -129,17 +132,23 @@ export const ROLE_NAV_CONFIG: Record<UserRole, RolePortalConfig> = {
     ],
   },
   admin: {
-    title: 'Admin Console',
-    hasClinicNow: false,
+    title: 'Admin',
+    hasClinicNow: true,
+    clinicNowCollapsedByDefault: true,
     sections: [
       {
-        label: 'MANAGEMENT',
+        label: 'WORKSPACE',
         items: [
           { label: 'Overview', path: '/admin', icon: 'space_dashboard' },
-          { label: 'Doctor Approvals', path: '/admin/approvals', icon: 'verified_user' },
+          { label: 'Doctor approvals', path: '/admin/approvals', icon: 'verified_user', badgeKey: 'pendingApprovals' },
+          { label: 'Appointments', path: '/admin/appointments', icon: 'calendar_month' },
+        ],
+      },
+      {
+        label: 'PEOPLE',
+        items: [
           { label: 'Doctors', path: '/admin/doctors', icon: 'stethoscope' },
           { label: 'Users', path: '/admin/users', icon: 'manage_accounts' },
-          { label: 'Appointments', path: '/admin/appointments', icon: 'calendar_month' },
         ],
       },
       {
@@ -150,9 +159,30 @@ export const ROLE_NAV_CONFIG: Record<UserRole, RolePortalConfig> = {
       },
     ],
     pinnedItems: [
-      { label: 'Reports', path: '/admin/reports', icon: 'analytics' },
+      { label: 'Reports', path: '/admin/reports', icon: 'bar_chart' },
       { label: 'Settings', path: '/admin/settings', icon: 'settings' },
+      { label: 'Audit log', path: '/admin/audit-log', icon: 'history' },
     ],
+  },
+};
+
+/** Clinic now card links per portal: doctors online, patients waiting, and a role-specific third metric. */
+interface ClinicNowLinks {
+  doctors: string;
+  waiting: string;
+  third: { to: string; icon: string; label: string };
+}
+
+const CLINIC_NOW_LINKS: Partial<Record<UserRole, ClinicNowLinks>> = {
+  staff: {
+    doctors: '/staff/doctors',
+    waiting: '/staff/appointments',
+    third: { to: '/staff/tasks', icon: 'assignment', label: 'Tasks due today' },
+  },
+  admin: {
+    doctors: '/admin/doctors',
+    waiting: '/admin/appointments',
+    third: { to: '/admin/approvals', icon: 'verified_user', label: 'Pending approvals' },
   },
 };
 
@@ -206,7 +236,8 @@ function getPortalBreadcrumbs(pathname: string, role: string): { breadcrumbs: Br
 
   // Admin portal
   if (pathname === '/admin') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Overview' }] };
-  if (pathname === '/admin/approvals') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Approvals' }] };
+  if (pathname === '/admin/approvals') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Doctor approvals' }] };
+  if (pathname === '/admin/audit-log') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Audit log' }] };
   if (pathname === '/admin/doctors') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Doctors' }] };
   if (pathname === '/admin/users') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Users' }] };
   if (pathname === '/admin/appointments') return { isSubPage: false, breadcrumbs: [baseCrumb, { label: 'Appointments' }] };
@@ -247,8 +278,10 @@ export function PortalLayout() {
     setMobileDrawerOpen(false);
   }, [location.pathname]);
 
-  // Live queries for "Clinic now" glass card (staff only)
+  // Live queries for "Clinic now" glass card (staff and admin)
   const isStaff = user?.role === 'staff';
+  const isAdmin = user?.role === 'admin';
+  const hasClinicNowData = isStaff || isAdmin;
   const [doctorsPopoverOpen, setDoctorsPopoverOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
   const popoverTriggerRef = useRef<HTMLButtonElement>(null);
@@ -258,7 +291,7 @@ export function PortalLayout() {
     WORKSPACE: true,
     PEOPLE: true,
     INBOX: true,
-    'CLINIC NOW': true,
+    'CLINIC NOW': !(user && ROLE_NAV_CONFIG[user.role]?.clinicNowCollapsedByDefault),
   });
 
   const toggleSection = (label: string) => {
@@ -343,7 +376,7 @@ export function PortalLayout() {
       return res.data.data.doctors || [];
     },
     refetchInterval: 4000,
-    enabled: isStaff,
+    enabled: hasClinicNowData,
   });
 
   const { data: apptSummary } = useQuery({
@@ -353,8 +386,20 @@ export function PortalLayout() {
       return res.data.data;
     },
     refetchInterval: 30000,
-    enabled: isStaff,
+    enabled: hasClinicNowData,
   });
+
+  // Admin: pending doctor approvals for the sidebar badge and Clinic now card
+  const { data: pendingApprovals = [] } = useQuery({
+    queryKey: ['admin-pending-doctors'],
+    queryFn: async () => {
+      const res = await api.get<ApiSuccessResponse<{ doctors: unknown[] }>>('/doctors/admin/pending');
+      return res.data.data.doctors || [];
+    },
+    refetchInterval: 60000,
+    enabled: isAdmin,
+  });
+  const pendingApprovalsCount = pendingApprovals.length;
 
   const { data: tasksData } = useQuery({
     queryKey: ['tasks-due-today', 'clinic-now'],
@@ -438,6 +483,10 @@ export function PortalLayout() {
   const patientsWaiting = apptSummary?.counts?.checked_in ?? 0;
   const tasksDueToday = tasksData?.pagination?.total ?? tasksData?.total ?? tasksData?.tasks?.length ?? 0;
 
+  const clinicNowLinks = CLINIC_NOW_LINKS[currentRole] || CLINIC_NOW_LINKS.staff!;
+  const clinicNowThirdValue = isAdmin ? pendingApprovalsCount : tasksDueToday;
+  const clinicNowSummary = `Clinic now: ${onlineDoctors}/${totalDoctors} doctors online, ${patientsWaiting} waiting, ${clinicNowThirdValue} ${clinicNowLinks.third.label.toLowerCase()}`;
+
   const handleLogout = async () => {
     await logout();
     navigate('/sign-in');
@@ -457,7 +506,7 @@ export function PortalLayout() {
       );
     }
 
-    const badgeCount = item.badgeCount;
+    const badgeCount = item.badgeKey === 'pendingApprovals' ? pendingApprovalsCount : item.badgeCount;
 
     return (
       <NavLink
@@ -498,7 +547,7 @@ export function PortalLayout() {
                 <span className="truncate text-sm font-medium">{item.label}</span>
                 {Boolean(badgeCount && badgeCount > 0) && (
                   <span
-                    data-testid={`${item.label.toLowerCase()}-badge`}
+                    data-testid={`${item.label.toLowerCase().replace(/\s+/g, '-')}-badge`}
                     className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#3FA396] text-white shrink-0"
                   >
                     {badgeCount}
@@ -508,7 +557,7 @@ export function PortalLayout() {
             )}
             {collapsed && Boolean(badgeCount && badgeCount > 0) && (
               <span
-                data-testid={`${item.label.toLowerCase()}-badge-dot`}
+                data-testid={`${item.label.toLowerCase().replace(/\s+/g, '-')}-badge-dot`}
                 className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#3FA396]"
                 aria-hidden="true"
               />
@@ -639,12 +688,12 @@ export function PortalLayout() {
               {isCollapsed ? (
                 <div
                   className="flex justify-center px-2 py-1"
-                  title={`Clinic now: ${onlineDoctors}/${totalDoctors} doctors online, ${patientsWaiting} waiting, ${tasksDueToday} tasks today`}
+                  title={clinicNowSummary}
                 >
                   <Link
-                    to="/staff/doctors"
+                    to={clinicNowLinks.doctors}
                     className="p-2.5 rounded-xl bg-white/60 border border-teal-200/50 text-[#0F292B] hover:bg-white hover:shadow-xs transition-colors flex items-center justify-center relative focus-visible:ring-2 focus-visible:ring-secondary outline-none"
-                    aria-label={`Clinic now: ${onlineDoctors}/${totalDoctors} doctors online, ${patientsWaiting} waiting, ${tasksDueToday} tasks today`}
+                    aria-label={clinicNowSummary}
                     title={`Clinicians: ${onlineDoctors}/${totalDoctors} online`}
                   >
                     <span className="material-symbols-outlined text-[16px] text-[#3FA396]" aria-hidden="true">monitoring</span>
@@ -703,7 +752,7 @@ export function PortalLayout() {
                         </span>
                       </button>
                       <Link
-                        to="/staff/appointments"
+                        to={clinicNowLinks.waiting}
                         className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[#0F292B] hover:bg-teal-100/40 transition-colors group focus-visible:ring-2 focus-visible:ring-secondary outline-none"
                       >
                         <span className="flex items-center gap-2 text-xs font-medium">
@@ -717,17 +766,17 @@ export function PortalLayout() {
                         </span>
                       </Link>
                       <Link
-                        to="/staff/tasks"
+                        to={clinicNowLinks.third.to}
                         className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[#0F292B] hover:bg-teal-100/40 transition-colors group focus-visible:ring-2 focus-visible:ring-secondary outline-none"
                       >
                         <span className="flex items-center gap-2 text-xs font-medium">
                           <span className="material-symbols-outlined text-[15px] text-[#3FA396] group-hover:scale-110 transition-transform" aria-hidden="true">
-                            assignment
+                            {clinicNowLinks.third.icon}
                           </span>
-                          Tasks due today
+                          {clinicNowLinks.third.label}
                         </span>
                         <span className="font-mono font-bold text-xs text-[#0D3B3E]">
-                          {tasksDueToday}
+                          {clinicNowThirdValue}
                         </span>
                       </Link>
                     </div>
@@ -905,7 +954,7 @@ export function PortalLayout() {
 
               {/* Link to Full Clinicians Directory Page */}
               <Link
-                to="/staff/doctors"
+                to={clinicNowLinks.doctors}
                 onClick={() => setDoctorsPopoverOpen(false)}
                 className="mt-1 flex items-center justify-between px-3 py-2 rounded-xl bg-teal-50 border border-teal-200/80 text-xs font-semibold text-[#0D3B3E] hover:bg-teal-100/60 transition-colors"
               >
@@ -1048,7 +1097,7 @@ export function PortalLayout() {
                   {openSections['CLINIC NOW'] !== false && (
                     <div className="flex flex-col gap-1 text-xs">
                       <Link
-                        to="/staff/doctors"
+                        to={clinicNowLinks.doctors}
                         onClick={() => setMobileDrawerOpen(false)}
                         className="flex items-center justify-between px-2 py-1.5 rounded-lg text-[#0F292B] hover:bg-teal-100/40 transition-colors w-full font-medium"
                       >
@@ -1061,7 +1110,7 @@ export function PortalLayout() {
                         <span className="font-mono font-bold text-[#0D3B3E]">{onlineDoctors}/{totalDoctors}</span>
                       </Link>
                       <Link
-                        to="/staff/appointments"
+                        to={clinicNowLinks.waiting}
                         onClick={() => setMobileDrawerOpen(false)}
                         className="flex items-center justify-between px-2 py-1 rounded-lg text-[#0F292B] hover:bg-teal-100/40 transition-colors font-medium"
                       >
@@ -1074,17 +1123,17 @@ export function PortalLayout() {
                         <span className="font-mono font-bold text-[#0D3B3E]">{patientsWaiting}</span>
                       </Link>
                       <Link
-                        to="/staff/tasks"
+                        to={clinicNowLinks.third.to}
                         onClick={() => setMobileDrawerOpen(false)}
                         className="flex items-center justify-between px-2 py-1 rounded-lg text-[#0F292B] hover:bg-teal-100/40 transition-colors font-medium"
                       >
                         <span className="flex items-center gap-1.5">
                           <span className="material-symbols-outlined text-[15px] text-[#3FA396]" aria-hidden="true">
-                            assignment
+                            {clinicNowLinks.third.icon}
                           </span>
-                          Tasks due today
+                          {clinicNowLinks.third.label}
                         </span>
-                        <span className="font-mono font-bold text-[#0D3B3E]">{tasksDueToday}</span>
+                        <span className="font-mono font-bold text-[#0D3B3E]">{clinicNowThirdValue}</span>
                       </Link>
                     </div>
                   )}

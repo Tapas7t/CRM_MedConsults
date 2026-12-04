@@ -22,3 +22,5 @@ export * from './StatusChip';
 export * from './ConfirmModal';
 export * from './RowActions';
 export * from './Drawer';
+export * from './PresenceDot';
+export * from './ErrorState';

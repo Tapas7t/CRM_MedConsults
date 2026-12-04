@@ -13,6 +13,7 @@ import {
   getDoctorsAdminQuerySchema,
   getDoctorPatientsQuerySchema,
   doctorIdParamSchema,
+  doctorDecisionBodySchema,
 } from './doctor.schemas.js';
 
 import { AppError } from '../../middleware/errorHandler.js';
@@ -147,7 +148,7 @@ doctorRouter.post(
   '/:id/approve',
   requireAuth,
   roleGuard('admin'),
-  validate(doctorIdParamSchema, 'params'),
+  validate({ params: doctorIdParamSchema, body: doctorDecisionBodySchema }),
   doctorController.approveDoctor
 );
 
@@ -155,6 +156,6 @@ doctorRouter.post(
   '/:id/block',
   requireAuth,
   roleGuard('admin'),
-  validate(doctorIdParamSchema, 'params'),
+  validate({ params: doctorIdParamSchema, body: doctorDecisionBodySchema }),
   doctorController.blockDoctor
 );

@@ -151,7 +151,7 @@ Design tokens are mapped directly from `design/ui-reference/clinical_prestige/DE
 | **Patient** | `/patient` | `patient` | Overview, Appointments, OPD Passes, Notes, Profile |
 | **Doctor** | `/doctor` | `doctor` | Overview, Calendar, Patients, Availability, Notes, Profile |
 | **Staff** | `/staff` | `staff`, `admin` | Overview, Leads, Patients, Appointments, Tasks, Reports |
-| **Admin** | `/admin` | `admin` | Overview, Doctor Approvals, Doctors, Users, Appointments, Reports, Settings |
+| **Admin** | `/admin` | `admin` | Overview, Doctor approvals, Appointments, Doctors, Users, Reports, Settings, Audit log |
 
 - Unauthenticated users attempting to access protected routes are redirected to `/sign-in` with their original URL preserved in `location.state.from`.
 - Authenticated users attempting to access routes outside their assigned role are redirected to their own role's home view.
@@ -408,10 +408,29 @@ The Doctor Portal provides clinicians with a clinical workspace for consultation
 
 ---
 
+## 9a. Admin Portal (`src/pages/admin/`)
+
+Only the `admin` role can open `/admin`. Patients, doctors and staff are redirected to their own home; anonymous visitors go to `/sign-in`. The shell, sidebar and Clinic now card are described in `docs/DESIGN_SYSTEM.md` section 12. Every page follows the portal patterns in section 11 of that file.
+
+| Page | Route | What it does |
+|---|---|---|
+| Overview (`AdminOverviewPage.tsx`) | `/admin` | Stat cards for patients, doctors online of total, appointments today, pending approvals and new leads this week. Pending approvals list with Approve and Block, today's appointments by status, and doctor presence with last seen. |
+| Doctor approvals (`AdminApprovalsPage.tsx`) | `/admin/approvals` | Pending doctors with specialty, qualifications, registration number, fee and submitted date. Approve and Block open a `ConfirmModal` with an optional reason (max 500 characters, stored only in the audit log). |
+| Appointments | `/admin/appointments` | Reuses `StaffAppointmentsPage`. The API applies admin permissions and never returns the visit reason to admin; the page never renders one. Accepts `?doctorId=` to open one doctor's schedule. |
+| Doctors (`AdminDoctorsPage.tsx`) | `/admin/doctors` | `GET /doctors/admin/list` with approval tabs, specialty and presence (`online=true|false`) filters and search. Table with presence dot and approval chip; a drawer with details, Approve, Block or Unblock, and links to the doctor's day and week schedule. No clinical data. |
+| Users (`AdminUsersPage.tsx`) | `/admin/users` | Directory with search, role and status filters. Create staff or admin (the API emails a set-password link), edit name, phone and role, block and unblock through `ConfirmModal`. Your own role is locked and your own Block action is disabled; `CANNOT_SELF_DEMOTE` is shown on the role field. |
+| Reports (`AdminReportsPage.tsx`) | `/admin/reports` | Staff reports plus leads over time, doctor workload, no-shows and top staff, each with a text table. CSV export for leads, appointments and patients shows the API error when an export fails. The 366-day range limit and 7, 30 and 90-day quick ranges come from the staff reports page. |
+| Settings (`AdminSettingsPage.tsx`) | `/admin/settings` | Clinic name, address, phone, email, working hours, cancellation window (0 to 48 hours) and max booking days ahead (1 to 90). Client validation mirrors the API, Save asks for confirmation, and `useUnsavedChangesGuard` protects unsaved changes. |
+| Audit log (`AdminAuditLogPage.tsx`) | `/admin/audit-log` | `GET /audit-logs` with actor, action, entity and date range filters (Asia/Kolkata day bounds), pagination, readable action labels and a detail drawer showing only what the API returns. |
+
+Unblock uses `POST /doctors/:id/approve`; the API records it as `DOCTOR_UNBLOCKED` when the doctor was blocked. Shared admin helpers (`ApprovalChip`, `UserStatusChip`, `useDoctorDecision`, `DoctorDecisionModal`) live in `src/pages/admin/adminShared.tsx`.
+
+---
+
 ## 10. Testing & Quality Verification
 
 Run commands from the repository root:
-- `npm --prefix frontend test` — executes 171 Vitest unit and integration tests (27 test files) across components, UI primitives, labels, enum leak prevention, guards, tokenStore, API client, patient journey suite, staff portal suite, doctor portal part 1 and part 2 suites.
+- `npm --prefix frontend test` — executes 216 Vitest unit and integration tests (29 test files) across components, UI primitives, labels, enum leak prevention, guards, tokenStore, API client, patient journey suite, staff portal suite, doctor portal part 1 and part 2 suites, the admin portal suite and the staff and admin parity test.
 - `npm --prefix frontend run typecheck` — verifies TypeScript strict mode compilation (`tsc -b --noEmit`) with 0 errors.
 - `npm --prefix frontend run build` — produces optimized production assets with code splitting and debugging statements stripped.
 - `npm --prefix frontend audit` — checks for open npm security vulnerabilities (0 vulnerabilities).

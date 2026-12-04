@@ -440,3 +440,123 @@ export interface ApiErrorResponse {
   success: false;
   error: ApiErrorPayload;
 }
+
+// ----- Admin portal -----
+
+export interface PaginationMeta {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface AdminUserItem {
+  _id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  role: UserRole;
+  status: UserStatus;
+  emailVerified: boolean;
+  approvalStatus?: DoctorApprovalStatus;
+  createdAt?: string;
+}
+
+export interface AdminUsersResponse {
+  users: AdminUserItem[];
+  pagination: PaginationMeta;
+}
+
+export interface AdminDoctorUserRef {
+  _id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  status?: UserStatus;
+  emailVerified?: boolean;
+  createdAt?: string;
+}
+
+export interface AdminDoctorItem {
+  _id: string;
+  userId: AdminDoctorUserRef | null;
+  specialty: string;
+  qualifications?: string[];
+  registrationNo?: string;
+  experienceYears?: number;
+  languages?: string[];
+  consultationFee?: number;
+  clinicRoom?: string;
+  approvalStatus: DoctorApprovalStatus;
+  isOnline?: boolean;
+  lastSeenAt?: string;
+  slotMinutes?: number;
+  createdAt?: string;
+}
+
+export interface AdminDoctorsResponse {
+  doctors: AdminDoctorItem[];
+  pagination?: PaginationMeta;
+}
+
+export interface AuditLogItem {
+  _id: string;
+  actorId: { _id: string; name: string; email: string; role: UserRole } | null;
+  role?: string;
+  action: string;
+  entityType: string;
+  entityId?: string;
+  ip?: string;
+  meta?: Record<string, unknown>;
+  at: string;
+}
+
+export interface AuditLogsResponse {
+  auditLogs: AuditLogItem[];
+  pagination: PaginationMeta;
+}
+
+export interface ClinicSettings {
+  clinicName: string;
+  address: string;
+  phone: string;
+  email: string;
+  workingHours: string;
+  cancellationWindowHours: number;
+  maxBookingDaysAhead: number;
+  updatedAt?: string;
+}
+
+export interface DoctorWorkloadItem {
+  doctorId: string;
+  doctorName: string;
+  specialty: string;
+  totalAppointments: number;
+  completed: number;
+  cancelled: number;
+  noShow: number;
+  revenue: number;
+}
+
+export interface NoShowsReportData {
+  totalAppointments: number;
+  totalNoShows?: number;
+  overallNoShowRate?: number;
+  byDoctor: Array<{ doctorId: string; doctorName: string; total: number; noShows: number; noShowRate: number }>;
+  byDayOfWeek: Array<{ dayOfWeek: string; total: number; noShows: number; noShowRate: number }>;
+}
+
+export interface TopStaffItem {
+  staffId: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  leadsHandled: number;
+  leadsConverted: number;
+  tasksCompleted: number;
+}
+
+export interface LeadsOverTimeData {
+  granularity: 'day' | 'week';
+  data: Array<{ date: string; count: number }>;
+}

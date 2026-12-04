@@ -146,6 +146,9 @@ const AdminReportsPage = lazy(() =>
 const AdminSettingsPage = lazy(() =>
   import('../pages/admin/AdminPages').then((m) => ({ default: m.AdminSettingsPage }))
 );
+const AdminAuditLogPage = lazy(() =>
+  import('../pages/admin/AdminPages').then((m) => ({ default: m.AdminAuditLogPage }))
+);
 
 // Error Page
 const NotFoundPage = lazy(() =>
@@ -182,7 +185,10 @@ function AppointmentsRedirect() {
   if (user?.role === 'doctor') {
     return <Navigate to="/doctor/calendar" replace />;
   }
-  if (user?.role === 'staff' || user?.role === 'admin') {
+  if (user?.role === 'admin') {
+    return <Navigate to="/admin/appointments" replace />;
+  }
+  if (user?.role === 'staff') {
     return <Navigate to="/staff/appointments" replace />;
   }
   return <Navigate to="/patient/appointments" replace />;
@@ -280,6 +286,7 @@ export function AppRoutes() {
               <Route path="/admin/appointments" element={<AdminAppointmentsPage />} />
               <Route path="/admin/reports" element={<AdminReportsPage />} />
               <Route path="/admin/settings" element={<AdminSettingsPage />} />
+              <Route path="/admin/audit-log" element={<AdminAuditLogPage />} />
             </Route>
           </Route>
         </Route>

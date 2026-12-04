@@ -31,7 +31,13 @@ MedConsults CRM is a single-clinic customer relationship management (CRM) and ou
   - Patient Workspace (`/doctor/patients/:id`): Clinician dossier header with quick actions, three dedicated tabs (Overview, Consultation Notes, Tasks), and friendly 404 clinical not-found page for patients not under this doctor's care.
   - Clinical Consultation Notes & Editor (`/doctor/notes` & `DoctorNotesEditor.tsx`): Scoped to authored notes via `GET /notes?author=me`, filters (status, visibility, patient, date range). Plain text editor with 5000 char counter, 5 heading template buttons, explicit visibility selector with helper text, draft chip, 5-second inactivity autosave, unsaved changes warning, ConfirmModal for finalise locking and draft deletion, correction addendum linking via `amends`, and self-assigned follow-up task creation.
   - Doctor Approval Gate (`DoctorApprovalGate`): Reassuring status screen when approvalStatus is pending or blocked, restricting access to other doctor pages while keeping Profile and Sign out available.
-- **Next Phase**: Admin portal wired to domain APIs.
+- **Frontend (Admin Portal Complete)**: Clinic administration under `/admin`, using the same shell and design system as the staff and doctor portals:
+  - Overview (`/admin`): Patients, doctors online of total, appointments today, pending approvals and new leads this week, with a pending approvals list, today's appointments by status and doctor presence (online means a heartbeat younger than 2 minutes).
+  - Doctor approvals (`/admin/approvals`) and Doctors (`/admin/doctors`): Approve, Block and Unblock through a confirmation with an optional reason recorded only in the audit log; doctor directory with status, specialty and presence filters and a detail drawer.
+  - Users (`/admin/users`): Directory with search and role and status filters, create staff or admin (set-password email), edit name, phone and role, block and unblock. Admins cannot change their own role or block themselves.
+  - Appointments (`/admin/appointments`): The reception schedule with admin permissions; the visit reason is never shown to admin.
+  - Reports (`/admin/reports`): Staff reports plus leads over time, doctor workload, no-shows, top staff and CSV export.
+  - Settings (`/admin/settings`) and Audit log (`/admin/audit-log`): Clinic details and booking rules with validation and unsaved-changes protection; filterable audit trail with a detail drawer.
 
 ## Planned Features
 
@@ -227,9 +233,10 @@ All endpoints are prefixed with `/api/v1` and return standard JSON response enve
 | | POST | `/doctors/me/online` | Toggle doctor real-time online status | Doctor |
 | | POST | `/doctors/me/block-dates` | Block leaves or clinic closure dates | Doctor |
 | | DELETE | `/doctors/me/block-dates` | Unblock previously blocked date | Doctor |
-| | GET | `/doctors/admin/all` | List all doctors across approval statuses | Admin |
-| | POST | `/doctors/admin/:id/approve` | Approve registered doctor profile | Admin |
-| | POST | `/doctors/admin/:id/reject` | Reject pending doctor profile | Admin |
+| | GET | `/doctors/admin/list` | List doctors with approval, specialty and `online` filters | Admin |
+| | GET | `/doctors/admin/pending` | Pending doctor registrations | Admin |
+| | POST | `/doctors/:id/approve` | Approve, or unblock a blocked doctor (optional audit reason) | Admin |
+| | POST | `/doctors/:id/block` | Block doctor and revoke sessions (optional audit reason) | Admin |
 | **Patients** | GET | `/patients/me` | Patient own CRM record | Patient |
 | | GET | `/patients` | Search and filter patients | Staff, Admin |
 | | POST | `/patients` | Create patient CRM record | Staff, Admin |
@@ -317,7 +324,7 @@ For full product requirements, data models, business rules, and API specificatio
 - [x] Phase 4: Core modules (doctors, patients, leads, appointments, OPD queue)
 - [x] Phase 5: Secondary modules (notes, tasks, activities, notifications, reports, settings, audit log)
 - [x] Phase 6: Frontend design tokens, layout shell, routing, authentication state, 3D hero scene
-- [x] Phase 7: Role-specific screen implementations (Patient journey complete; Doctor, Staff, Admin next)
+- [x] Phase 7: Role-specific screen implementations (Patient, Staff, Doctor and Admin portals complete)
 - [ ] Phase 8: Live OPD queue via WebSockets and automated reminder service
 - [ ] Phase 9: Accessibility review, layout optimization, polish
 - [ ] Phase 10: Production deployment and end-to-end verification

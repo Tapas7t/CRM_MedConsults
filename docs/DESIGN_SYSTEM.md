@@ -187,4 +187,54 @@ The Doctor Consultation Notes Editor (`DoctorNotesEditor.tsx`) follows strict po
 - **Correction Addenda (`amends`)**: Locked notes feature an "Add correction" action creating a child note linked via `amends`, rendering bidirectional links ("Amends note from..." and "Amended by note from...") with date and author metadata.
 - **Self-Assigned Follow-up Task**: 1-click modal action creating a task self-assigned to the doctor and linked to the patient with a target due date.
 
+---
+
+## 11. Portal Patterns
+
+These patterns are taken from what the staff pages actually render. Every portal page (staff, doctor, admin) follows them. Admin pages express them with token classes only.
+
+| Pattern | Rule | Staff source |
+|---|---|---|
+| Page header | `PageHeader` with an H1 equal to the sidebar label and a one-line subtitle. Actions sit on the right. Badges use `StatusChip`. | `StaffOverviewPage`, `StaffPatientsPage` |
+| Top bar | Breadcrumbs and the clinic name only. No page title, no "Live" wording. | `PortalLayout` |
+| Stat row | `StatCard` grid (`grid-cols-2 md:grid-cols-3 xl:grid-cols-5` or 4 across). A card links to its page with `to`. Loading values use `Skeleton`. | `StaffOverviewPage` |
+| Filters | One `Card padding="md"` holding search `Input` (with a `search` icon), `Select` filters and optional `Tabs variant="pill"`. Changing a filter resets to page 1. Search is debounced by 300 ms. | `StaffPatientsPage`, `StaffLeadsPage` |
+| Tables | `text-xs` body, header `bg-teal-50/50 border-b border-teal-100`, uppercase `tracking-wider font-semibold` labels in on-surface-variant, cells `py-2.5 px-4`, rows `h-14` with `divide-teal-50`. The shared `Table` components render exactly this. | `StaffPatientsPage`, `StaffOverviewPage` |
+| Row actions | `RowActions`: one visible primary action, the rest in the More menu. Destructive actions open `ConfirmModal`. | `StaffAppointmentsPage` |
+| Details | `Drawer` for read-only detail, `Modal` for forms. | `StaffDoctorsPage`, `StaffAppointmentsPage` |
+| Loading | A `Skeleton` layout with a `data-testid` is shown first; the empty state never shows while loading. | All staff pages |
+| Empty | `EmptyState` with an icon, a title and a hint. A "Clear filters" action appears only when filters are set. | `StaffPatientsPage` |
+| Errors | `ErrorState` with the API message and a Retry button. Each page sits inside the route-level error boundary in `PortalLayout`. | `StaffOverviewPage` (inline), `PortalLayout` |
+| Labels | Enum values always go through `src/lib/labels.ts`. Names are real; a missing value shows `—`, never a fallback word. | All staff pages |
+| Charts | Every chart has a text table alternative (`<details>` "View as table"). | `StaffReportsPage` |
+
+---
+
+## 12. Admin Portal Shell
+
+The admin portal under `/admin` uses the same `PortalLayout` and glass sidebar as staff and doctor.
+
+1. **Brand Header**: monogram `MC` and the label `"Admin"`.
+2. **Workspace**: Overview (`/admin`, `space_dashboard`), Doctor approvals (`/admin/approvals`, `verified_user`, with a pending count badge `data-testid="doctor-approvals-badge"`), Appointments (`/admin/appointments`, `calendar_month`).
+3. **People**: Doctors (`/admin/doctors`, `stethoscope`), Users (`/admin/users`, `manage_accounts`).
+4. **Inbox**: Notifications (`/notifications`).
+5. **Clinic now card**: collapsed by default for admin. Rows: doctors online of total (links to `/admin/doctors`), patients waiting (links to `/admin/appointments`) and pending approvals (links to `/admin/approvals`).
+6. **Pinned bottom**: Reports (`bar_chart`), Settings (`settings`), Audit log (`history`) and the user card with Sign out.
+
+Doctor presence follows the API rule everywhere: a doctor is online only when `isOnline` is true and the last heartbeat is younger than 2 minutes.
+
+---
+
+## 13. Shared Parts Added for the Admin Portal
+
+| Part | File | Use |
+|---|---|---|
+| `PresenceDot` | `src/components/ui/PresenceDot.tsx` | Online or offline dot with an accessible name (`role="img"`, `aria-label` "Online" / "Offline") and an optional text label. `isPresenceOnline(isOnline, lastSeenAt)` applies the 2-minute heartbeat rule. |
+| `ErrorState` | `src/components/ui/ErrorState.tsx` | Inline `role="alert"` error card with a title, the API message and an optional Retry button. Token classes only. |
+| `useUnsavedChangesGuard` | `src/lib/useUnsavedChangesGuard.tsx` | Warns on tab close (`beforeunload`) and intercepts in-app link clicks while a form is dirty, opening a `ConfirmModal` ("Leave without saving?"). Returns `{ guardModal }` to render. |
+| `Table` (updated) | `src/components/ui/Table.tsx` | Now renders the staff table pattern from section 11 with token classes, so admin tables match staff tables. |
+| Label maps | `src/lib/labels.ts` | `AUDIT_ACTION_LABELS`, `AUDIT_ENTITY_LABELS`, `PRESENCE_LABELS` and the `blocked` doctor approval label. |
+
+The admin STYLE LOCK test (`src/pages/admin/__tests__/adminPortal.test.tsx`) scans admin pages and these parts for hex, rgb and hsl colours, font-family declarations, arbitrary font classes, direct icon imports and one-off status colours. The parity test (`adminParity.test.tsx`) resolves the classes of the staff and admin overviews to token values and fails on any difference.
+
 

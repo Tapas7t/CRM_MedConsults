@@ -62,6 +62,55 @@ export const DOCTOR_APPROVAL_LABELS: Record<string, string> = {
   approved: 'Approved',
   pending: 'Pending',
   rejected: 'Rejected',
+  blocked: 'Blocked',
+};
+
+export const AUDIT_ACTION_LABELS: Record<string, string> = {
+  ACCOUNT_LOCKED: 'Account locked',
+  APPOINTMENT_CANCELLED: 'Appointment cancelled',
+  APPOINTMENT_CHECKED_IN: 'Patient checked in',
+  APPOINTMENT_NO_SHOW: 'Marked no-show',
+  APPOINTMENT_STARTED: 'Consultation started',
+  DOCTOR_APPROVED: 'Doctor approved',
+  DOCTOR_BLOCKED: 'Doctor blocked',
+  DOCTOR_UNBLOCKED: 'Doctor unblocked',
+  LEAD_DELETED: 'Lead deleted',
+  LOGIN_SUCCESS: 'Signed in',
+  LOGOUT_ALL_REVOKE: 'All sessions revoked',
+  NOTES_LIST_READ: 'Notes list viewed',
+  NOTE_CREATED: 'Note created',
+  NOTE_DELETED: 'Note deleted',
+  NOTE_FINALISED: 'Note finalised',
+  NOTE_READ: 'Note viewed',
+  PASSWORD_RESET: 'Password reset',
+  PATIENT_CREATED: 'Patient created',
+  PATIENT_DELETED: 'Patient deleted',
+  PATIENT_TIMELINE_VIEWED: 'Patient timeline viewed',
+  PATIENT_UPDATED: 'Patient updated',
+  PATIENT_VIEWED: 'Patient record viewed',
+  REPORT_EXPORTED: 'Report exported',
+  SETTINGS_UPDATED: 'Settings updated',
+  USER_BLOCKED: 'User blocked',
+  USER_CREATED: 'User created',
+  USER_UNBLOCKED: 'User unblocked',
+  USER_UPDATED: 'User updated',
+  WALK_IN_REGISTERED: 'Walk-in registered',
+};
+
+export const AUDIT_ENTITY_LABELS: Record<string, string> = {
+  Appointment: 'Appointment',
+  Doctor: 'Doctor',
+  Lead: 'Lead',
+  Note: 'Note',
+  Patient: 'Patient',
+  Report: 'Report',
+  Settings: 'Settings',
+  User: 'User',
+};
+
+export const PRESENCE_LABELS: Record<string, string> = {
+  online: 'Online',
+  offline: 'Offline',
 };
 
 export const GENDER_LABELS: Record<string, string> = {
@@ -160,6 +209,22 @@ export function formatGender(gender?: string | null): string {
 export function formatRole(role?: string | null): string {
   if (!role) return '';
   return USER_ROLE_LABELS[role.toLowerCase()] || cleanFallback(role);
+}
+
+export function formatAuditAction(action?: string | null): string {
+  if (!action) return '';
+  if (AUDIT_ACTION_LABELS[action]) return AUDIT_ACTION_LABELS[action];
+  const text = cleanFallback(action).toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+export function formatAuditEntity(entity?: string | null): string {
+  if (!entity) return '';
+  return AUDIT_ENTITY_LABELS[entity] || cleanFallback(entity);
+}
+
+export function formatPresence(isOnline?: boolean | null): string {
+  return isOnline ? PRESENCE_LABELS.online : PRESENCE_LABELS.offline;
 }
 
 export function formatNoteVisibility(vis?: string | null): string {

@@ -16,7 +16,7 @@ This document tracks implementation progress, build phases, operational procedur
 | 7 | Screens per role: Patient Journey (Discovery, Profile, Booking, Queue Pass, Patient Portal, Notifications) | All patient journey tests pass; end-to-end booking works | Done |
 | 8 | Screens per role: Staff (Reception) Portal (Overview, Leads Kanban, Patient Directory, Patient 360, Appointments & Fast-Track Check-in, Tasks, Reports, Walk-in & Intake Modals) | All staff portal tests pass; intake & desk operations functional | Done |
 | 9 | Screens per role: Doctor Portal Complete (Overview, Live Queue, Calendar, Availability & Leave Manager, Tasks, Profile, Patients Directory, Patient Workspace, Consultation Notes & Editor, Notes Center, Approval Gate) | All doctor portal part 1 & part 2 tests pass; parity verified; browser verified | Done |
-| 10 | Screens per role: Admin Portal | Portals wired to domain APIs | Next |
+| 10 | Screens per role: Admin Portal (Overview, Doctor approvals, Appointments, Doctors, Users, Reports, Settings, Audit log) | All admin portal tests pass; STYLE LOCK and staff parity tests pass | Done |
 | 11 | Live OPD queue (Socket.io), reminders (cron) | Queue updates without refresh | Not started |
 | 12 | Cleanup pass, accessibility, SEO, privacy and terms pages | Cleanup list cleared | Not started |
 | 13 | Deploy and final end-to-end test | Live demo works | Not started |
@@ -504,6 +504,45 @@ All commands must be executed from the repository root:
     - 26 frontend test suites (159 tests) passing with 0 failures.
     - 0 TypeScript errors across both frontend and backend projects.
     - 0 npm audit vulnerabilities.
+
+- 2026-12-04: Phase 10, Admin Portal (`/admin`)
+  - **Backend**:
+    - `POST /doctors/:id/approve` and `POST /doctors/:id/block` accept an optional `reason` (trimmed, max 500 characters, plain text). It is stored only in the audit log entry's `meta`, never on the doctor.
+    - Approving a doctor who was blocked writes the distinct audit action `DOCTOR_UNBLOCKED` and returns "Doctor unblocked successfully and access restored." There is no separate unblock endpoint.
+    - `GET /doctors/admin/list` accepts `online=true|false`, using the same rule as the UI: online means `isOnline` is true and the last heartbeat is younger than 2 minutes.
+  - **Frontend**:
+    - Admin shell in `PortalLayout`: "Admin" label, Workspace (Overview, Doctor approvals with pending badge, Appointments), People (Doctors, Users), Inbox (Notifications), a Clinic now card collapsed by default (doctors online of total, patients waiting, pending approvals) and pinned Reports, Settings and Audit log.
+    - Pages: Overview, Doctor approvals, Appointments (reuses the staff schedule; visit reason never shown), Doctors, Users, Reports (staff reports plus leads over time, doctor workload, no-shows, top staff and CSV export), Settings, Audit log.
+    - New shared parts, documented in `docs/DESIGN_SYSTEM.md`: `PresenceDot`, `ErrorState`, `useUnsavedChangesGuard`. The shared `Table` now renders the staff table pattern with token classes. Label maps added for audit actions, audit entities and presence.
+  - **Decisions**:
+    - Admin files use token classes only. The hardcoded hex values in staff and doctor pages are left for a later cleanup pass.
+    - Parity with the staff portal is proved by `adminParity.test.tsx`, which resolves classes to token values, instead of browser screenshots.
+    - Lint stays as `tsc`; no new tooling.
+    - `dompurify` raised from 3.4.18 to 3.5.0 in `package-lock.json` (within the existing `^3.4.18` range) to clear advisory GHSA-hrxw-jjj6-2g2j.
+  - **Verification**:
+    - Frontend: 29 test files, 216 tests passing (admin portal suite 44 tests, parity suite 1 test).
+    - Backend: 32 test files, 258 tests passing.
+    - 0 TypeScript errors in both projects; lint (`tsc`) clean; production build succeeds.
+    - 0 npm audit vulnerabilities in frontend and backend.
+  - **Parity proof** (`adminParity.test.tsx`, staff overview against admin overview, classes resolved to theme tokens):
+
+    | Element | Properties | Staff and admin (identical) |
+    |---|---|---|
+    | Sidebar | background, colour, font | #E8F8F4/60 · #0F292B (on-surface) · Plus Jakarta Sans |
+    | Active nav item | background, colour, font, size, weight | white/90 · #0D3B3E (primary) · Plus Jakarta Sans · 14px · 600 |
+    | H1 | colour, font, size, weight | #0F292B (on-surface) · Plus Jakarta Sans (headline) · 24px · 700 |
+    | Subtitle | colour, font, size, weight | #4A6062 (on-surface-variant) · Plus Jakarta Sans · 14px · 400 |
+    | Body text | colour, font, size, weight | #0F292B (on-surface) · Plus Jakarta Sans · 16px · 400 |
+    | Table header | colour, font, size, weight, tracking, case | #4A6062 (on-surface-variant) · Plus Jakarta Sans · 12px · 600 · 0.05em · uppercase |
+    | Table header surface | background | teal-50/50 |
+    | Button (primary) | background, colour, font, focus ring | #0D3B3E (primary) · white · Plus Jakarta Sans · #3FA396 (secondary) |
+    | StatusChip | background, colour, font, size, weight | teal-50 · teal-800 · Plus Jakarta Sans · 11px · 500 |
+    | Stat card title | colour, font, size, weight, tracking, case | #4A6062 (on-surface-variant) · Plus Jakarta Sans · 12px · 600 · 0.05em · uppercase |
+    | Stat card value | colour, font, size, weight | #0F292B (on-surface) · Plus Jakarta Sans (headline) · 24px · 700 |
+    | Stat card surface | background | white |
+    | Focus ring (nav item, stat card) | ring colour | #3FA396 (secondary) |
+
+    One difference was found and fixed: admin table headers used the shared `Table` (bold, #F4FBF9 header) while staff tables use a semibold header on teal-50/50. `Table` now renders the staff pattern.
 
 ## 4. Open Items, Decisions & Backlog
 

@@ -667,10 +667,12 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
   - `approvalStatus`: Filter by approval status
   - `specialty`: Filter by specialty
   - `q`: Search query matching doctor or user details
+  - `online`: `true` | `false` (optional). `true` returns doctors with `isOnline: true` and a heartbeat (`lastSeenAt`) within the last 2 minutes; `false` returns every other doctor. Applied server-side so pagination totals stay correct.
   - `page`: Page number (default: 1)
   - `limit`: Items per page (default: 20, max: 100)
 - **Responses**:
-  - `200 OK`: Paginated list of doctors with user metadata.
+  - `200 OK`: Paginated list of doctors with user metadata (includes `isOnline` and `lastSeenAt`; never clinical data).
+  - `400 Bad Request` (`VALIDATION_ERROR`): Invalid filter value (for example `online=yes`).
   - `401 Unauthorized` (`UNAUTHORIZED`): Missing or invalid token.
   - `403 Forbidden` (`FORBIDDEN`): Requester is not an administrator.
 
@@ -686,19 +688,31 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
 ---
 
 ### 27. Approve Doctor Registration (`POST /doctors/:id/approve`)
-- **Description**: Approves doctor profile, activates linked user account, and writes an audit log entry.
+- **Description**: Approves doctor profile, activates linked user account, and writes an audit log entry. When the doctor was previously `blocked`, this call acts as **unblock**: access is restored and the audit action is `DOCTOR_UNBLOCKED` instead of `DOCTOR_APPROVED`.
 - **Auth**: `Authorization: Bearer <accessToken>` (Admin only)
+- **Request Body** (optional):
+  ```json
+  { "reason": "Registration number verified with the medical council" }
+  ```
+  - `reason`: optional plain text, trimmed, max 500 characters. Stored only in the audit log entry `meta.reason`; never on the doctor or user record and never returned in this response. Blank values are ignored. Unknown fields are rejected.
 - **Responses**:
-  - `200 OK`: Success message and approved doctor document.
+  - `200 OK`: Success message (`Doctor approved successfully...` or `Doctor unblocked successfully...`) and doctor document.
+  - `400 Bad Request` (`VALIDATION_ERROR`): `reason` longer than 500 characters or unknown body fields.
+  - `401 Unauthorized` (`UNAUTHORIZED`): Missing or invalid token.
+  - `403 Forbidden` (`FORBIDDEN`): Requester is not an administrator.
   - `404 Not Found` (`NOT_FOUND`): Doctor not found.
 
 ---
 
 ### 28. Block Doctor (`POST /doctors/:id/block`)
-- **Description**: Blocks doctor profile, sets linked user account status to `blocked`, revokes all active session tokens, and writes an audit log entry.
+- **Description**: Blocks doctor profile, sets linked user account status to `blocked`, revokes all active session tokens, and writes an audit log entry (`DOCTOR_BLOCKED`).
 - **Auth**: `Authorization: Bearer <accessToken>` (Admin only)
+- **Request Body** (optional): `{ "reason": "..." }`, same rules as approve (trimmed plain text, max 500 characters, stored only in audit `meta.reason`).
 - **Responses**:
   - `200 OK`: Success message and blocked doctor document.
+  - `400 Bad Request` (`VALIDATION_ERROR`): `reason` longer than 500 characters or unknown body fields.
+  - `401 Unauthorized` (`UNAUTHORIZED`): Missing or invalid token.
+  - `403 Forbidden` (`FORBIDDEN`): Requester is not an administrator.
   - `404 Not Found` (`NOT_FOUND`): Doctor not found.
 
 ---

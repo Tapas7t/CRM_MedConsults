@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { doctorService } from './doctor.service.js';
+import type { DoctorDecisionBody } from './doctor.schemas.js';
 
 export class DoctorController {
   async getPublicDoctors(req: Request, res: Response, next: NextFunction) {
@@ -152,7 +153,8 @@ export class DoctorController {
       const result = await doctorService.approveDoctor(
         req.params.id as string,
         req.user!,
-        req.ip
+        req.ip,
+        (req.body as DoctorDecisionBody | undefined)?.reason
       );
       res.status(200).json({
         success: true,
@@ -168,7 +170,8 @@ export class DoctorController {
       const result = await doctorService.blockDoctor(
         req.params.id as string,
         req.user!,
-        req.ip
+        req.ip,
+        (req.body as DoctorDecisionBody | undefined)?.reason
       );
       res.status(200).json({
         success: true,

@@ -897,7 +897,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/doctors/admin/list?approvalStatus=&specialty=&q=&page=1&limit=20",
+              "raw": "{{baseUrl}}/api/v1/doctors/admin/list?approvalStatus=&specialty=&q=&online=&page=1&limit=20",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -922,6 +922,11 @@
                   "value": ""
                 },
                 {
+                  "key": "online",
+                  "value": "",
+                  "description": "Optional: true (online with heartbeat under 2 minutes) or false"
+                },
+                {
                   "key": "page",
                   "value": "1"
                 },
@@ -931,8 +936,24 @@
                 }
               ]
             },
-            "description": "Admin endpoint to view all doctors across all approval statuses with linked user info."
-          }
+            "description": "Admin endpoint to view all doctors across all approval statuses with linked user info. Optional online=true|false filter uses the 2-minute heartbeat window."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Returns doctors and pagination', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.data.doctors).to.be.an('array');",
+                  "  pm.expect(body.data.pagination).to.have.property('total');",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "List Pending Doctors (Admin)",
@@ -979,7 +1000,16 @@
               ]
             },
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Registration number verified\"\n}"
+            },
             "url": {
               "raw": "{{baseUrl}}/api/v1/doctors/{{doctorId}}/approve",
               "host": [
@@ -993,8 +1023,24 @@
                 "approve"
               ]
             },
-            "description": "Approves doctor profile and activates doctor's user account."
-          }
+            "description": "Approves doctor profile and activates doctor's user account. On a previously blocked doctor this unblocks and records DOCTOR_UNBLOCKED. Optional reason (max 500 chars) is stored only in the audit log."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Doctor is approved and reason is not echoed', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.data.doctor.approvalStatus).to.eql('approved');",
+                  "  pm.expect(JSON.stringify(body)).to.not.include('Registration number verified');",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Block Doctor (Admin)",
@@ -1010,7 +1056,16 @@
               ]
             },
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Licence under review\"\n}"
+            },
             "url": {
               "raw": "{{baseUrl}}/api/v1/doctors/{{doctorId}}/block",
               "host": [
@@ -1024,8 +1079,22 @@
                 "block"
               ]
             },
-            "description": "Blocks doctor and linked user account, revoking active sessions."
-          }
+            "description": "Blocks doctor and linked user account, revoking active sessions. Optional reason (max 500 chars) is stored only in the audit log."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Doctor is blocked', function () {",
+                  "  pm.expect(pm.response.json().data.doctor.approvalStatus).to.eql('blocked');",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Get Doctor Assigned Patients",

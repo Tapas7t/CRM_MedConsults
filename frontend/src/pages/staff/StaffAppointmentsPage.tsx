@@ -88,7 +88,8 @@ export function StaffAppointmentsPage() {
   };
 
   // Filter states
-  const [selectedDoctorId, setSelectedDoctorId] = useState<string>('');
+  // Optional ?doctorId= deep link (used by the admin Doctors drawer schedule links)
+  const [selectedDoctorId, setSelectedDoctorId] = useState<string>(() => searchParams.get('doctorId') || '');
   const [selectedStatus, setSelectedStatus] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [page, setPage] = useState<number>(1);

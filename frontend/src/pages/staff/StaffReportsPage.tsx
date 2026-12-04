@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { useDocumentMeta } from '../../lib/seo';
@@ -17,7 +17,24 @@ import type {
   ApiSuccessResponse,
 } from '../../types';
 
-export function StaffReportsPage() {
+export interface ReportsRange {
+  from: string;
+  to: string;
+  isValid: boolean;
+}
+
+export interface StaffReportsPageProps {
+  title?: string;
+  subtitle?: string;
+  /** Additional report sections rendered below the basic reports, sharing the selected period. */
+  renderExtra?: (range: ReportsRange) => ReactNode;
+}
+
+export function StaffReportsPage({
+  title = 'Reports',
+  subtitle = 'Clinic volume metrics, lead acquisition sources, and workload analytics.',
+  renderExtra,
+}: StaffReportsPageProps = {}) {
   useDocumentMeta(
     'Clinic Performance Reports',
     'Intake conversion rates, lead source channels, and OPD queue throughput analytics.'
@@ -162,10 +179,7 @@ export function StaffReportsPage() {
 
   return (
     <div className="flex flex-col gap-6 pb-12">
-      <PageHeader
-        title="Reports"
-        subtitle="Clinic volume metrics, lead acquisition sources, and workload analytics."
-      />
+      <PageHeader title={title} subtitle={subtitle} />
 
       {/* Date Range Selection Bar */}
       <Card padding="md" className="bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
@@ -555,6 +569,7 @@ export function StaffReportsPage() {
           </Card>
         </div>
       </div>
+      {renderExtra?.({ from: fromDate, to: toDate, isValid: !rangeError && Boolean(fromDate && toDate) })}
     </div>
   );
 }
