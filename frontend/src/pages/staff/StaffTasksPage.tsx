@@ -35,6 +35,7 @@ export function StaffTasksPage() {
   const { user } = useAuth();
   const { success: showToastSuccess, error: showToastError } = useToast();
   const todayKolkata = getTodayKolkataString();
+  const [mountTimeMs] = useState(() => Date.now());
 
   const [activeTab, setActiveTab] = useState<'today' | 'upcoming' | 'overdue' | 'completed'>('today');
   const [priorityFilter, setPriorityFilter] = useState<string>('');
@@ -67,7 +68,7 @@ export function StaffTasksPage() {
   } = useQuery({
     queryKey: ['tasks', activeTab, priorityFilter],
     queryFn: async () => {
-      const params: Record<string, any> = { tab: activeTab, limit: 50 };
+      const params: Record<string, string | number> = { tab: activeTab, limit: 50 };
       if (priorityFilter) params.priority = priorityFilter;
       const res = await api.get<ApiSuccessResponse<{ tasks: TaskItem[] }>>('/tasks', { params });
       return res.data.data.tasks || [];
@@ -133,7 +134,7 @@ export function StaffTasksPage() {
       if (!newTitle.trim()) throw new Error('Task title is required.');
       if (!newDueDate) throw new Error('Due date is required.');
 
-      const payload: Record<string, any> = {
+      const payload: Record<string, string | undefined> = {
         title: newTitle.trim(),
         description: newDesc.trim() || undefined,
         dueDate: newDueDate,
@@ -156,7 +157,7 @@ export function StaffTasksPage() {
       setNewDueDate(todayKolkata);
       setNewPriority('medium');
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setFormError(apiErr.message);
     },
@@ -182,7 +183,7 @@ export function StaffTasksPage() {
       queryClient.invalidateQueries({ queryKey: ['tasks-due-today'] });
       setSelectedTask(null);
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setEditError(apiErr.message);
     },
@@ -201,7 +202,7 @@ export function StaffTasksPage() {
       setSelectedTask(null);
       showToastSuccess('Task deleted successfully');
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       showToastError(apiErr.message);
     },
@@ -243,7 +244,7 @@ export function StaffTasksPage() {
             { id: 'completed', label: `Completed ${tabCounts.completed}`, icon: 'check_circle' },
           ]}
           activeTab={activeTab}
-          onChange={(tab) => setActiveTab(tab as any)}
+          onChange={(tab) => setActiveTab(tab as 'today' | 'upcoming' | 'overdue' | 'completed')}
         />
 
         <div className="w-full sm:w-48">
@@ -271,7 +272,7 @@ export function StaffTasksPage() {
         ) : isError ? (
           <div className="p-8 text-center flex flex-col items-center gap-2">
             <span className="material-symbols-outlined text-error text-3xl">error</span>
-            <p className="text-xs text-[#4A6062]">Unable to load tasks.</p>
+            <p className="text-xs text-on-surface-variant">Unable to load tasks.</p>
             <Button variant="outline" size="sm" onClick={() => refetch()}>
               Retry
             </Button>
@@ -287,7 +288,7 @@ export function StaffTasksPage() {
             {tasks.map((task) => {
               const isDone = task.status === 'completed';
               const isOverdue =
-                !isDone && task.dueDate && new Date(task.dueDate).getTime() < Date.now() - 86400000;
+                !isDone && task.dueDate && new Date(task.dueDate).getTime() < mountTimeMs - 86400000;
 
               const patientObj = typeof task.patientId === 'object' ? task.patientId : null;
               const leadObj = typeof task.leadId === 'object' ? task.leadId : null;
@@ -311,14 +312,14 @@ export function StaffTasksPage() {
                           isCompleted: isDone,
                         })
                       }
-                      className="mt-1 rounded text-[#0D3B3E] focus:ring-teal-500 w-4 h-4 cursor-pointer"
+                      className="mt-1 rounded text-primary focus:ring-teal-500 w-4 h-4 cursor-pointer"
                     />
 
                     <div className="flex flex-col gap-1">
                       <span
                         onClick={() => openEditTask(task)}
-                        className={`text-xs font-bold text-[#0F292B] hover:text-[#0D3B3E] cursor-pointer ${
-                          isDone ? 'line-through text-[#4A6062]/60' : ''
+                        className={`text-xs font-bold text-on-surface hover:text-primary cursor-pointer ${
+                          isDone ? 'line-through text-on-surface-variant/60' : ''
                         }`}
                       >
                         {task.title}
@@ -326,14 +327,14 @@ export function StaffTasksPage() {
 
                       {task.description && (
                         <p
-                          className="text-[11px] text-[#4A6062] line-clamp-1 truncate max-w-md"
+                          className="text-[11px] text-on-surface-variant line-clamp-1 truncate max-w-md"
                           title={task.description}
                         >
                           {task.description}
                         </p>
                       )}
 
-                      <div className="flex flex-wrap items-center gap-2 text-[10px] text-[#4A6062] mt-0.5">
+                      <div className="flex flex-wrap items-center gap-2 text-[10px] text-on-surface-variant mt-0.5">
                         <span className={isOverdue ? 'text-error font-bold' : ''}>
                           Due: {formatKolkataDate(task.dueDate, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '')}
                         </span>
@@ -343,7 +344,7 @@ export function StaffTasksPage() {
                             <span>•</span>
                             <Link
                               to={`/staff/patients/${patientObj._id}`}
-                              className="text-[#3FA396] font-bold hover:underline"
+                              className="text-secondary font-bold hover:underline"
                             >
                               Patient: {patientObj.name}
                             </Link>
@@ -355,7 +356,7 @@ export function StaffTasksPage() {
                             <span>•</span>
                             <Link
                               to="/staff/leads"
-                              className="text-[#3FA396] font-bold hover:underline"
+                              className="text-secondary font-bold hover:underline"
                             >
                               Lead: {leadObj.name}
                             </Link>
@@ -453,7 +454,7 @@ export function StaffTasksPage() {
               <Select
                 id="new-task-priority"
                 value={newPriority}
-                onChange={(e) => setNewPriority(e.target.value as any)}
+                onChange={(e) => setNewPriority(e.target.value as TaskPriority)}
               >
                 <option value="low">Low</option>
                 <option value="medium">Medium</option>
@@ -531,7 +532,7 @@ export function StaffTasksPage() {
                 <Select
                   id="edit-task-priority"
                   value={editPriority}
-                  onChange={(e) => setEditPriority(e.target.value as any)}
+                  onChange={(e) => setEditPriority(e.target.value as TaskPriority)}
                 >
                   <option value="low">Low</option>
                   <option value="medium">Medium</option>

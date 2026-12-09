@@ -185,7 +185,7 @@ export function StaffReportsPage({
       <Card padding="md" className="bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
         {/* Quick Range Buttons */}
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs font-bold text-[#4A6062] uppercase tracking-wider mr-1">
+          <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider mr-1">
             Period:
           </span>
           <div className="flex items-center p-1 bg-teal-50/70 border border-teal-100/80 rounded-full gap-1">
@@ -194,8 +194,8 @@ export function StaffReportsPage({
               onClick={() => handleQuickPreset(7)}
               className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                 activePreset === 7
-                  ? 'bg-[#0D3B3E] text-white font-bold shadow-xs'
-                  : 'text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white/80'
+                  ? 'bg-primary text-white font-bold shadow-xs'
+                  : 'text-on-surface-variant hover:text-primary hover:bg-white/80'
               }`}
             >
               Last 7 Days
@@ -205,8 +205,8 @@ export function StaffReportsPage({
               onClick={() => handleQuickPreset(30)}
               className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                 activePreset === 30
-                  ? 'bg-[#0D3B3E] text-white font-bold shadow-xs'
-                  : 'text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white/80'
+                  ? 'bg-primary text-white font-bold shadow-xs'
+                  : 'text-on-surface-variant hover:text-primary hover:bg-white/80'
               }`}
             >
               Last 30 Days
@@ -216,8 +216,8 @@ export function StaffReportsPage({
               onClick={() => handleQuickPreset(90)}
               className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                 activePreset === 90
-                  ? 'bg-[#0D3B3E] text-white font-bold shadow-xs'
-                  : 'text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white/80'
+                  ? 'bg-primary text-white font-bold shadow-xs'
+                  : 'text-on-surface-variant hover:text-primary hover:bg-white/80'
               }`}
             >
               Last 90 Days
@@ -232,15 +232,15 @@ export function StaffReportsPage({
             aria-label="Start date"
             value={fromDate}
             onChange={(e) => handleRangeChange(e.target.value, toDate)}
-            className="text-xs font-bold text-[#0F292B] bg-teal-50/60 border border-teal-100 rounded-full px-3.5 py-1.5 focus:outline-none cursor-pointer"
+            className="text-xs font-bold text-on-surface bg-teal-50/60 border border-teal-100 rounded-full px-3.5 py-1.5 focus:outline-none cursor-pointer"
           />
-          <span className="text-xs text-[#4A6062]">to</span>
+          <span className="text-xs text-on-surface-variant">to</span>
           <input
             type="date"
             aria-label="End date"
             value={toDate}
             onChange={(e) => handleRangeChange(fromDate, e.target.value)}
-            className="text-xs font-bold text-[#0F292B] bg-teal-50/60 border border-teal-100 rounded-full px-3.5 py-1.5 focus:outline-none cursor-pointer"
+            className="text-xs font-bold text-on-surface bg-teal-50/60 border border-teal-100 rounded-full px-3.5 py-1.5 focus:outline-none cursor-pointer"
           />
         </div>
       </Card>
@@ -265,10 +265,10 @@ export function StaffReportsPage({
                 <span className="material-symbols-outlined text-xl">cloud_off</span>
               </div>
               <div>
-                <h3 className="font-headline text-sm font-bold text-[#0F292B]">
+                <h3 className="font-headline text-sm font-bold text-on-surface">
                   Unable to load reports telemetry
                 </h3>
-                <p className="text-xs text-[#4A6062] mt-0.5">
+                <p className="text-xs text-on-surface-variant mt-0.5">
                   Failed to fetch clinic performance metrics. Please verify your connection or retry.
                 </p>
               </div>
@@ -387,10 +387,10 @@ export function StaffReportsPage({
         <div className="lg:col-span-6 flex flex-col gap-4">
           <Card padding="md" className="flex flex-col gap-4 bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm">
             <div className="flex items-center justify-between pb-2 border-b border-teal-100">
-              <h2 className="font-headline text-sm font-bold text-[#0F292B]">
+              <h2 className="font-headline text-sm font-bold text-on-surface">
                 Leads by Source Channel
               </h2>
-              <span className="text-xs text-[#4A6062] font-mono">
+              <span className="text-xs text-on-surface-variant font-mono">
                 {isSourceLoading ? '...' : `${totalSourceCount} Total`}
               </span>
             </div>
@@ -406,7 +406,7 @@ export function StaffReportsPage({
                 Failed to load lead channel telemetry.
               </p>
             ) : sourcesList.length === 0 ? (
-              <p className="text-xs text-[#4A6062] py-8 text-center italic">
+              <p className="text-xs text-on-surface-variant py-8 text-center italic">
                 No lead intake data recorded in this period.
               </p>
             ) : (
@@ -414,10 +414,10 @@ export function StaffReportsPage({
                 {sourcesList.map((s) => (
                   <div key={s.source} className="flex flex-col gap-1">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-[#0F292B]">
+                      <span className="font-bold text-on-surface">
                         {formatLeadSource(s.source)}
                       </span>
-                      <span className="text-[#4A6062] font-mono">
+                      <span className="text-on-surface-variant font-mono">
                         {s.count} ({s.percentage}%)
                       </span>
                     </div>
@@ -431,7 +431,7 @@ export function StaffReportsPage({
                       className="w-full h-3 bg-teal-50 rounded-full overflow-hidden border border-teal-100"
                     >
                       <div
-                        className="h-full bg-gradient-to-r from-[#3FA396] to-[#0D3B3E] rounded-full transition-all duration-500"
+                        className="h-full bg-gradient-to-r from-secondary to-primary rounded-full transition-all duration-500"
                         style={{ width: `${Math.min(100, Math.max(0, s.percentage))}%` }}
                       />
                     </div>
@@ -439,8 +439,8 @@ export function StaffReportsPage({
                 ))}
 
                 {/* Accessible Text Table Alternative */}
-                <details className="mt-2 text-xs text-[#4A6062]">
-                  <summary className="cursor-pointer font-bold text-[#3FA396] hover:underline">
+                <details className="mt-2 text-xs text-on-surface-variant">
+                  <summary className="cursor-pointer font-bold text-secondary hover:underline">
                     View raw data table
                   </summary>
                   <table className="w-full mt-2 text-left border border-teal-100 rounded-lg">
@@ -471,10 +471,10 @@ export function StaffReportsPage({
         <div className="lg:col-span-6 flex flex-col gap-4">
           <Card padding="md" className="flex flex-col gap-4 bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm">
             <div className="flex items-center justify-between pb-2 border-b border-teal-100">
-              <h2 className="font-headline text-sm font-bold text-[#0F292B]">
+              <h2 className="font-headline text-sm font-bold text-on-surface">
                 Conversion Pipeline Funnel
               </h2>
-              <span className="text-xs text-[#4A6062] font-mono">
+              <span className="text-xs text-on-surface-variant font-mono">
                 {isFunnelLoading ? '...' : `${totalFunnelCount} Leads`}
               </span>
             </div>
@@ -490,7 +490,7 @@ export function StaffReportsPage({
                 Failed to load conversion funnel data.
               </p>
             ) : stagesList.length === 0 ? (
-              <p className="text-xs text-[#4A6062] py-8 text-center italic">
+              <p className="text-xs text-on-surface-variant py-8 text-center italic">
                 No funnel progression events recorded in this period.
               </p>
             ) : (
@@ -506,10 +506,10 @@ export function StaffReportsPage({
                   return (
                     <div key={stage.stage} className="flex flex-col gap-1">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-[#0F292B]">
+                        <span className="font-bold text-on-surface">
                           {idx + 1}. {formatLeadStage(stage.stage)}
                         </span>
-                        <span className="text-[#4A6062] font-mono">
+                        <span className="text-on-surface-variant font-mono">
                           {stage.count} leads ({stageRate}%)
                         </span>
                       </div>
@@ -533,8 +533,8 @@ export function StaffReportsPage({
                 })}
 
                 {/* Accessible Text Table Alternative */}
-                <details className="mt-2 text-xs text-[#4A6062]">
-                  <summary className="cursor-pointer font-bold text-[#3FA396] hover:underline">
+                <details className="mt-2 text-xs text-on-surface-variant">
+                  <summary className="cursor-pointer font-bold text-secondary hover:underline">
                     View raw funnel table
                   </summary>
                   <table className="w-full mt-2 text-left border border-teal-100 rounded-lg">

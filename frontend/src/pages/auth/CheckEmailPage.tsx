@@ -39,7 +39,7 @@ export function CheckEmailPage() {
         type: 'success',
         message: 'A fresh verification link has been dispatched to your inbox.',
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       const apiErr = getApiError(err);
       setFeedback({
         type: 'error',

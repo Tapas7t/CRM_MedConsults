@@ -123,7 +123,7 @@ export function PatientOverviewPage() {
     return (
       <div className="p-12 text-center flex flex-col items-center gap-3">
         <span className="material-symbols-outlined text-3xl text-error">error</span>
-        <h2 className="font-headline text-lg font-bold text-[#0F292B]">
+        <h2 className="font-headline text-lg font-bold text-on-surface">
           Unable to load dashboard data
         </h2>
         <Button variant="secondary" size="sm" onClick={() => refetchAppointments()}>
@@ -185,10 +185,10 @@ export function PatientOverviewPage() {
       {/* Greeting Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="font-headline text-2xl sm:text-3xl font-bold text-[#0F292B] tracking-tight">
+          <h1 className="font-headline text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
             {greeting}, {user?.name || 'Patient'}
           </h1>
-          <p className="text-xs sm:text-sm text-[#4A6062] mt-1">
+          <p className="text-xs sm:text-sm text-on-surface-variant mt-1">
             Here is your consultation schedule and clinical records at MedConsults Clinic.
           </p>
         </div>
@@ -208,16 +208,16 @@ export function PatientOverviewPage() {
           {nextAppointment ? (
             /* Next Appointment Hero Card */
             <Card variant="elevated" padding="lg" className="flex flex-col gap-5 border-teal-100/90 shadow-sm relative overflow-hidden">
-              <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#0D3B3E] via-[#3FA396] to-[#B5EAE0]" />
+              <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary via-secondary to-inverse-primary" />
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1 border-b border-teal-100 pb-4">
                 <div className="flex items-center gap-2.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
                   <div>
-                    <span className="font-headline text-sm sm:text-base font-bold text-[#0F292B] block">
+                    <span className="font-headline text-sm sm:text-base font-bold text-on-surface block">
                       Next Confirmed Consultation
                     </span>
-                    <span className="text-xs text-[#4A6062]">
+                    <span className="text-xs text-on-surface-variant">
                       Token #{String(nextAppointment.tokenNumber).padStart(2, '0')} • In-Clinic Visit
                     </span>
                   </div>
@@ -249,7 +249,7 @@ export function PatientOverviewPage() {
               <div className="flex items-center justify-between pt-2">
                 <Link
                   to={`/appointments/${nextAppointment._id}/confirmed`}
-                  className="text-xs font-bold text-[#3FA396] hover:text-[#0D3B3E] transition-colors inline-flex items-center gap-1"
+                  className="text-xs font-bold text-secondary hover:text-primary transition-colors inline-flex items-center gap-1"
                 >
                   <span>Open scannable pass</span>
                   <span className="material-symbols-outlined text-sm">arrow_forward</span>
@@ -257,7 +257,7 @@ export function PatientOverviewPage() {
 
                 <Link
                   to="/patient/appointments"
-                  className="text-xs text-[#4A6062] hover:text-[#0F292B] font-semibold transition-colors"
+                  className="text-xs text-on-surface-variant hover:text-on-surface font-semibold transition-colors"
                 >
                   Manage all appointments
                 </Link>
@@ -286,12 +286,12 @@ export function PatientOverviewPage() {
           {upcomingAppointments.length > 1 && (
             <Card variant="default" padding="lg" className="flex flex-col gap-4">
               <div className="flex items-center justify-between pb-2 border-b border-teal-100">
-                <h2 className="font-headline text-base font-bold text-[#0F292B]">
+                <h2 className="font-headline text-base font-bold text-on-surface">
                   Other Upcoming Appointments
                 </h2>
                 <Link
                   to="/patient/appointments"
-                  className="text-xs font-bold text-[#3FA396] hover:underline"
+                  className="text-xs font-bold text-secondary hover:underline"
                 >
                   View all ({upcomingAppointments.length})
                 </Link>
@@ -307,12 +307,12 @@ export function PatientOverviewPage() {
                   return (
                     <div key={apt._id} className="py-3 flex items-center justify-between gap-3 text-xs">
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center font-headline font-bold text-[#0D3B3E]">
+                        <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center font-headline font-bold text-primary">
                           #{String(apt.tokenNumber).padStart(2, '0')}
                         </div>
                         <div>
-                          <span className="font-bold text-[#0F292B] block">{doc.name}</span>
-                          <span className="text-[#4A6062]">
+                          <span className="font-bold text-on-surface block">{doc.name}</span>
+                          <span className="text-on-surface-variant">
                             {formatKolkataDate(apt.start, { month: 'short', day: 'numeric' })} at{' '}
                             {formatKolkataTime(apt.start)} • {doc.specialty}
                           </span>
@@ -335,18 +335,18 @@ export function PatientOverviewPage() {
           <Card variant="default" padding="lg" className="flex flex-col gap-4">
             <div className="flex items-center justify-between pb-2 border-b border-teal-100">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[#3FA396] text-lg">clinical_notes</span>
-                <h2 className="font-headline text-base font-bold text-[#0F292B]">
+                <span className="material-symbols-outlined text-secondary text-lg">clinical_notes</span>
+                <h2 className="font-headline text-base font-bold text-on-surface">
                   Recent Consultations &amp; Shared Notes
                 </h2>
               </div>
-              <Link to="/patient/notes" className="text-xs font-bold text-[#3FA396] hover:underline">
+              <Link to="/patient/notes" className="text-xs font-bold text-secondary hover:underline">
                 View all notes
               </Link>
             </div>
 
             {notes.length === 0 ? (
-              <div className="py-6 text-center text-xs text-[#4A6062]">
+              <div className="py-6 text-center text-xs text-on-surface-variant">
                 No finalized consultation notes have been shared yet. Notes written by your doctor will appear here after your visit.
               </div>
             ) : (
@@ -361,8 +361,8 @@ export function PatientOverviewPage() {
                       className="p-3.5 rounded-xl bg-teal-50/40 border border-teal-100/70 flex flex-col gap-2 text-xs"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-[#0F292B]">{authorName}</span>
-                        <span className="text-[11px] text-[#4A6062]">
+                        <span className="font-bold text-on-surface">{authorName}</span>
+                        <span className="text-[11px] text-on-surface-variant">
                           {formatKolkataDate(note.createdAt, {
                             month: 'short',
                             day: 'numeric',
@@ -370,7 +370,7 @@ export function PatientOverviewPage() {
                           })}
                         </span>
                       </div>
-                      <p className="text-[#4A6062] leading-relaxed line-clamp-3">
+                      <p className="text-on-surface-variant leading-relaxed line-clamp-3">
                         {note.body}
                       </p>
                     </div>
@@ -386,12 +386,12 @@ export function PatientOverviewPage() {
           {/* Profile Summary Card */}
           <Card variant="elevated" padding="lg" className="flex flex-col gap-4 border-teal-100/90 shadow-sm">
             <div className="flex items-center justify-between pb-2 border-b border-teal-100">
-              <span className="font-headline text-sm font-bold text-[#0F292B]">
+              <span className="font-headline text-sm font-bold text-on-surface">
                 Patient Health Profile
               </span>
               <Link
                 to="/patient/profile"
-                className="text-xs font-semibold text-[#3FA396] hover:underline"
+                className="text-xs font-semibold text-secondary hover:underline"
               >
                 Edit
               </Link>
@@ -400,34 +400,34 @@ export function PatientOverviewPage() {
             <div className="flex items-center gap-3">
               <Avatar name={user?.name || 'Patient'} size="lg" />
               <div className="flex flex-col min-w-0">
-                <span className="font-headline text-base font-bold text-[#0F292B] truncate">
+                <span className="font-headline text-base font-bold text-on-surface truncate">
                   {user?.name}
                 </span>
-                <span className="text-xs text-[#4A6062] truncate">{user?.email}</span>
+                <span className="text-xs text-on-surface-variant truncate">{user?.email}</span>
                 {patientRecord?.patientCode && (
-                  <span className="text-[11px] font-mono font-semibold text-[#3FA396] mt-0.5">
+                  <span className="text-[11px] font-mono font-semibold text-secondary mt-0.5">
                     {patientRecord.patientCode}
                   </span>
                 )}
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#F4FBF9] border border-teal-100 flex flex-col gap-2 text-xs text-[#4A6062]">
+            <div className="p-3 rounded-xl bg-surface-container-low border border-teal-100 flex flex-col gap-2 text-xs text-on-surface-variant">
               <div className="flex justify-between">
                 <span>Phone:</span>
-                <span className="font-semibold text-[#0F292B]">
+                <span className="font-semibold text-on-surface">
                   {user?.phone || patientRecord?.phone || 'Not provided'}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span>Date of Birth:</span>
-                <span className="font-semibold text-[#0F292B]">
+                <span className="font-semibold text-on-surface">
                   {patientRecord?.dob || 'Not provided'}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span>Gender:</span>
-                <span className="font-semibold text-[#0F292B] capitalize">
+                <span className="font-semibold text-on-surface capitalize">
                   {patientRecord?.gender || 'Not specified'}
                 </span>
               </div>
@@ -452,47 +452,47 @@ export function PatientOverviewPage() {
 
           {/* Quick Desk Actions */}
           <Card variant="default" padding="md" className="flex flex-col gap-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#4A6062]">
+            <span className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
               Clinic Shortcuts
             </span>
 
             <div className="flex flex-col gap-2">
               <Link
                 to="/doctors"
-                className="flex items-center gap-3 p-2.5 rounded-xl bg-[#F4FBF9] hover:bg-teal-50 text-[#0F292B] transition-colors"
+                className="flex items-center gap-3 p-2.5 rounded-xl bg-surface-container-low hover:bg-teal-50 text-on-surface transition-colors"
               >
-                <div className="w-8 h-8 rounded-lg bg-teal-100 text-[#0D3B3E] flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-teal-100 text-primary flex items-center justify-center">
                   <span className="material-symbols-outlined text-base">search</span>
                 </div>
                 <div className="flex flex-col">
                   <span className="text-xs font-bold">Find a Doctor</span>
-                  <span className="text-[11px] text-[#4A6062]">Explore clinic specialties</span>
+                  <span className="text-[11px] text-on-surface-variant">Explore clinic specialties</span>
                 </div>
               </Link>
 
               <Link
                 to="/patient/passes"
-                className="flex items-center gap-3 p-2.5 rounded-xl bg-[#F4FBF9] hover:bg-teal-50 text-[#0F292B] transition-colors"
+                className="flex items-center gap-3 p-2.5 rounded-xl bg-surface-container-low hover:bg-teal-50 text-on-surface transition-colors"
               >
-                <div className="w-8 h-8 rounded-lg bg-teal-100 text-[#0D3B3E] flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-teal-100 text-primary flex items-center justify-center">
                   <span className="material-symbols-outlined text-base">badge</span>
                 </div>
                 <div className="flex flex-col">
                   <span className="text-xs font-bold">Digital OPD Passes</span>
-                  <span className="text-[11px] text-[#4A6062]">Access sequential queue passes</span>
+                  <span className="text-[11px] text-on-surface-variant">Access sequential queue passes</span>
                 </div>
               </Link>
 
               <Link
                 to="/patient/notes"
-                className="flex items-center gap-3 p-2.5 rounded-xl bg-[#F4FBF9] hover:bg-teal-50 text-[#0F292B] transition-colors"
+                className="flex items-center gap-3 p-2.5 rounded-xl bg-surface-container-low hover:bg-teal-50 text-on-surface transition-colors"
               >
-                <div className="w-8 h-8 rounded-lg bg-teal-100 text-[#0D3B3E] flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-teal-100 text-primary flex items-center justify-center">
                   <span className="material-symbols-outlined text-base">description</span>
                 </div>
                 <div className="flex flex-col">
                   <span className="text-xs font-bold">Consultation Notes</span>
-                  <span className="text-[11px] text-[#4A6062]">Read shared doctor notes</span>
+                  <span className="text-[11px] text-on-surface-variant">Read shared doctor notes</span>
                 </div>
               </Link>
             </div>

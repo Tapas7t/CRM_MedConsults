@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api, getApiError } from '../../lib/api';
@@ -6,6 +6,7 @@ import { useDocumentMeta } from '../../lib/seo';
 import { getRelativeTime } from '../../lib/date';
 import { formatDoctorApproval } from '../../lib/labels';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { FilterBar } from '../../components/ui/FilterBar';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -95,9 +96,12 @@ export function AdminDoctorsPage() {
   const [decision, setDecision] = useState<DoctorDecision | null>(null);
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
 
-  useEffect(() => {
+  const filterKey = `${approval}|${online}|${specialty}|${debouncedSearch}`;
+  const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
+  if (filterKey !== prevFilterKey) {
+    setPrevFilterKey(filterKey);
     setPage(1);
-  }, [approval, online, specialty, debouncedSearch]);
+  }
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['admin-doctors', approval, online, specialty, debouncedSearch, page],
@@ -150,41 +154,43 @@ export function AdminDoctorsPage() {
         badge={data?.pagination ? <StatusChip label={`${data.pagination.total} total`} variant="teal" /> : undefined}
       />
 
-      <Card padding="md" className="flex flex-col gap-4">
-        <Tabs
-          tabs={APPROVAL_TABS}
-          activeTab={approval}
-          onChange={(id) => setApproval(id as ApprovalFilter)}
-          variant="pill"
-        />
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <Input
-            type="search"
-            placeholder="Search name, email, room, registration..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            leftIcon={<Icon name="search" size="sm" />}
-            aria-label="Search doctors"
+      <FilterBar className="!flex-col !items-stretch">
+        <div className="flex flex-col gap-4 w-full">
+          <Tabs
+            tabs={APPROVAL_TABS}
+            activeTab={approval}
+            onChange={(id) => setApproval(id as ApprovalFilter)}
+            variant="pill"
           />
-          <Select value={specialty} onChange={(e) => setSpecialty(e.target.value)} aria-label="Filter by specialty">
-            <option value="">All specialties</option>
-            {ADMIN_SPECIALTIES.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </Select>
-          <Select
-            value={online}
-            onChange={(e) => setOnline(e.target.value as OnlineFilter)}
-            aria-label="Filter by presence"
-          >
-            <option value="all">Any presence</option>
-            <option value="true">Online</option>
-            <option value="false">Offline</option>
-          </Select>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Input
+              type="search"
+              placeholder="Search name, email, room, registration..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              leftIcon={<Icon name="search" size="sm" />}
+              aria-label="Search doctors"
+            />
+            <Select value={specialty} onChange={(e) => setSpecialty(e.target.value)} aria-label="Filter by specialty">
+              <option value="">All specialties</option>
+              {ADMIN_SPECIALTIES.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </Select>
+            <Select
+              value={online}
+              onChange={(e) => setOnline(e.target.value as OnlineFilter)}
+              aria-label="Filter by presence"
+            >
+              <option value="all">Any presence</option>
+              <option value="true">Online</option>
+              <option value="false">Offline</option>
+            </Select>
+          </div>
         </div>
-      </Card>
+      </FilterBar>
 
       {isLoading ? (
         <Card padding="md" className="flex flex-col gap-3" data-testid="doctors-skeleton">

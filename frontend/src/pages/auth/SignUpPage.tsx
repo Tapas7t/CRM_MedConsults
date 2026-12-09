@@ -74,7 +74,7 @@ export function SignUpPage() {
       });
 
       navigate('/check-email', { state: { email: data.email } });
-    } catch (err: any) {
+    } catch (err: unknown) {
       const apiErr = getApiError(err);
       if (apiErr.code === 'CONFLICT') {
         setError('email', {

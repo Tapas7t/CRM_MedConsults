@@ -101,7 +101,7 @@ export function StaffDoctorsPage() {
               <Icon
                 name="sync"
                 size="sm"
-                className={isFetching ? 'animate-spin text-[#3FA396]' : 'text-[#3FA396]'}
+                className={isFetching ? 'animate-spin text-secondary' : 'text-secondary'}
               />
               <span>{isFetching ? 'Syncing...' : 'Sync Live'}</span>
             </Button>
@@ -203,8 +203,8 @@ export function StaffDoctorsPage() {
               title="Board view"
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                 viewMode === 'board'
-                  ? 'bg-white text-[#0D3B3E] shadow-xs border border-teal-200/60 font-bold'
-                  : 'text-[#4A6062] hover:text-[#0D3B3E]'
+                  ? 'bg-white text-primary shadow-xs border border-teal-200/60 font-bold'
+                  : 'text-on-surface-variant hover:text-primary'
               }`}
             >
               <Icon name="grid_view" size="sm" />
@@ -217,8 +217,8 @@ export function StaffDoctorsPage() {
               title="List view"
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                 viewMode === 'list'
-                  ? 'bg-white text-[#0D3B3E] shadow-xs border border-teal-200/60 font-bold'
-                  : 'text-[#4A6062] hover:text-[#0D3B3E]'
+                  ? 'bg-white text-primary shadow-xs border border-teal-200/60 font-bold'
+                  : 'text-on-surface-variant hover:text-primary'
               }`}
             >
               <Icon name="view_list" size="sm" />
@@ -263,8 +263,8 @@ export function StaffDoctorsPage() {
       ) : isError ? (
         <Card padding="lg" className="text-center py-12 flex flex-col items-center justify-center gap-3">
           <Icon name="error" size="lg" className="text-red-500" />
-          <h3 className="font-headline font-bold text-lg text-[#0F292B]">Failed to load clinicians</h3>
-          <p className="text-xs text-[#4A6062] max-w-md">
+          <h3 className="font-headline font-bold text-lg text-on-surface">Failed to load clinicians</h3>
+          <p className="text-xs text-on-surface-variant max-w-md">
             {getApiError(error).message || 'An unexpected error occurred while fetching the doctor roster.'}
           </p>
           <Button variant="outline" size="sm" onClick={() => refetch()} className="mt-2">
@@ -322,10 +322,10 @@ export function StaffDoctorsPage() {
                       />
                     </div>
                     <div className="flex flex-col min-w-0">
-                      <h3 className="font-headline font-bold text-base text-[#0D3B3E] truncate">
+                      <h3 className="font-headline font-bold text-base text-primary truncate">
                         {doc.name}
                       </h3>
-                      <span className="text-xs font-semibold text-[#3FA396] truncate">
+                      <span className="text-xs font-semibold text-secondary truncate">
                         {doc.specialty}
                       </span>
                     </div>
@@ -340,14 +340,14 @@ export function StaffDoctorsPage() {
                 </div>
 
                 {/* Qualifications & Registration */}
-                <div className="flex items-center gap-2 text-[11px] text-[#4A6062] flex-wrap">
+                <div className="flex items-center gap-2 text-[11px] text-on-surface-variant flex-wrap">
                   {doc.qualifications && doc.qualifications.length > 0 && (
                     <span className="font-medium bg-teal-50 px-2 py-0.5 rounded-md border border-teal-100/70">
                       {doc.qualifications.join(', ')}
                     </span>
                   )}
                   {doc.registrationNo && (
-                    <span className="font-mono text-[10px] text-[#5A7577]">
+                    <span className="font-mono text-[10px] text-on-surface-variant">
                       Reg: {doc.registrationNo}
                     </span>
                   )}
@@ -357,38 +357,38 @@ export function StaffDoctorsPage() {
               {/* Direct Contact Details Block */}
               <div className="flex flex-col gap-2 p-3 rounded-xl bg-teal-50/50 border border-teal-100/60">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="flex items-center gap-2 text-[#4A6062] font-medium">
-                    <Icon name="call" size="sm" className="text-[#3FA396]" />
+                  <span className="flex items-center gap-2 text-on-surface-variant font-medium">
+                    <Icon name="call" size="sm" className="text-secondary" />
                     <span>Phone</span>
                   </span>
                   {doc.phone ? (
                     <a
                       href={`tel:${doc.phone}`}
-                      className="font-mono font-bold text-[#0D3B3E] hover:text-[#3FA396] hover:underline transition-colors"
+                      className="font-mono font-bold text-primary hover:text-secondary hover:underline transition-colors"
                       title={`Call ${doc.name}`}
                     >
                       {doc.phone}
                     </a>
                   ) : (
-                    <span className="text-[#5A7577] italic">Not provided</span>
+                    <span className="text-on-surface-variant italic">Not provided</span>
                   )}
                 </div>
 
                 <div className="flex items-center justify-between text-xs">
-                  <span className="flex items-center gap-2 text-[#4A6062] font-medium">
-                    <Icon name="mail" size="sm" className="text-[#3FA396]" />
+                  <span className="flex items-center gap-2 text-on-surface-variant font-medium">
+                    <Icon name="mail" size="sm" className="text-secondary" />
                     <span>Email</span>
                   </span>
                   {doc.email ? (
                     <a
                       href={`mailto:${doc.email}`}
-                      className="font-mono font-medium text-[#0D3B3E] hover:text-[#3FA396] hover:underline transition-colors truncate max-w-[160px]"
+                      className="font-mono font-medium text-primary hover:text-secondary hover:underline transition-colors truncate max-w-[160px]"
                       title={`Email ${doc.name}`}
                     >
                       {doc.email}
                     </a>
                   ) : (
-                    <span className="text-[#5A7577] italic">Not provided</span>
+                    <span className="text-on-surface-variant italic">Not provided</span>
                   )}
                 </div>
               </div>
@@ -396,24 +396,24 @@ export function StaffDoctorsPage() {
               {/* Clinic Assignment & Today's Shift Block */}
               <div className="flex flex-col gap-2 text-xs border-t border-teal-100/70 pt-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-[#4A6062]">Clinic Room</span>
-                  <span className="font-semibold text-[#0F292B] bg-white px-2 py-0.5 rounded-md border border-teal-100">
+                  <span className="text-on-surface-variant">Clinic Room</span>
+                  <span className="font-semibold text-on-surface bg-white px-2 py-0.5 rounded-md border border-teal-100">
                     {doc.clinicRoom || 'Room 101'}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <span className="text-[#4A6062]">Standard Fee</span>
-                  <span className="font-bold text-[#0D3B3E]">₹{doc.consultationFee}</span>
+                  <span className="text-on-surface-variant">Standard Fee</span>
+                  <span className="font-bold text-primary">₹{doc.consultationFee}</span>
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <span className="text-[#4A6062]">Today's Shift</span>
+                  <span className="text-on-surface-variant">Today's Shift</span>
                   <span
                     className={`text-[11px] font-medium px-2 py-0.5 rounded-md border ${
                       doc.onDutyToday
                         ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                        : 'bg-slate-50 text-[#5A7577] border-slate-200'
+                        : 'bg-slate-50 text-on-surface-variant border-slate-200'
                     }`}
                   >
                     {doc.onDutyToday ? 'On Duty' : 'Off Duty'}
@@ -421,7 +421,7 @@ export function StaffDoctorsPage() {
                 </div>
 
                 {doc.onDutyToday && (
-                  <div className="text-[11px] text-[#4A6062] bg-white/70 p-2 rounded-lg border border-teal-100/60 font-mono">
+                  <div className="text-[11px] text-on-surface-variant bg-white/70 p-2 rounded-lg border border-teal-100/60 font-mono">
                     {doc.shiftHours}
                   </div>
                 )}
@@ -435,7 +435,7 @@ export function StaffDoctorsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-teal-100/80 bg-teal-50/50 text-[11px] font-semibold text-[#5A7577] uppercase tracking-wider">
+                <tr className="border-b border-teal-100/80 bg-teal-50/50 text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">
                   <th scope="col" className="py-3.5 px-4">Clinician</th>
                   <th scope="col" className="py-3.5 px-4">Specialty</th>
                   <th scope="col" className="py-3.5 px-4">Status</th>
@@ -465,10 +465,10 @@ export function StaffDoctorsPage() {
                           />
                         </div>
                         <div className="flex flex-col min-w-0">
-                          <span className="font-bold text-[#0D3B3E] font-headline text-sm truncate">
+                          <span className="font-bold text-primary font-headline text-sm truncate">
                             {doc.name}
                           </span>
-                          <span className="text-[11px] text-[#5A7577] truncate font-mono">
+                          <span className="text-[11px] text-on-surface-variant truncate font-mono">
                             {doc.registrationNo ? `Reg: ${doc.registrationNo}` : doc.qualifications?.join(', ')}
                           </span>
                         </div>
@@ -476,7 +476,7 @@ export function StaffDoctorsPage() {
                     </td>
 
                     {/* Specialty */}
-                    <td className="py-3.5 px-4 font-semibold text-[#3FA396]">
+                    <td className="py-3.5 px-4 font-semibold text-secondary">
                       {doc.specialty}
                     </td>
 
@@ -494,13 +494,13 @@ export function StaffDoctorsPage() {
                       {doc.phone ? (
                         <a
                           href={`tel:${doc.phone}`}
-                          className="font-mono font-medium text-[#0D3B3E] hover:text-[#3FA396] hover:underline transition-colors flex items-center gap-1.5"
+                          className="font-mono font-medium text-primary hover:text-secondary hover:underline transition-colors flex items-center gap-1.5"
                         >
-                          <Icon name="call" size="sm" className="text-[#3FA396]" />
+                          <Icon name="call" size="sm" className="text-secondary" />
                           <span>{doc.phone}</span>
                         </a>
                       ) : (
-                        <span className="text-[#5A7577] italic text-[11px]">N/A</span>
+                        <span className="text-on-surface-variant italic text-[11px]">N/A</span>
                       )}
                     </td>
 
@@ -509,25 +509,25 @@ export function StaffDoctorsPage() {
                       {doc.email ? (
                         <a
                           href={`mailto:${doc.email}`}
-                          className="font-mono text-[#0D3B3E] hover:text-[#3FA396] hover:underline transition-colors flex items-center gap-1.5 truncate max-w-[180px]"
+                          className="font-mono text-primary hover:text-secondary hover:underline transition-colors flex items-center gap-1.5 truncate max-w-[180px]"
                         >
-                          <Icon name="mail" size="sm" className="text-[#3FA396]" />
+                          <Icon name="mail" size="sm" className="text-secondary" />
                           <span className="truncate">{doc.email}</span>
                         </a>
                       ) : (
-                        <span className="text-[#5A7577] italic text-[11px]">N/A</span>
+                        <span className="text-on-surface-variant italic text-[11px]">N/A</span>
                       )}
                     </td>
 
                     {/* Room */}
                     <td className="py-3.5 px-4">
-                      <span className="px-2 py-0.5 rounded-md bg-teal-50 text-[#0F292B] border border-teal-100 font-semibold text-[11px]">
+                      <span className="px-2 py-0.5 rounded-md bg-teal-50 text-on-surface border border-teal-100 font-semibold text-[11px]">
                         {doc.clinicRoom || 'Room 101'}
                       </span>
                     </td>
 
                     {/* Standard Fee */}
-                    <td className="py-3.5 px-4 font-bold text-[#0D3B3E]">
+                    <td className="py-3.5 px-4 font-bold text-primary">
                       ₹{doc.consultationFee}
                     </td>
 
@@ -538,13 +538,13 @@ export function StaffDoctorsPage() {
                           className={`text-[10px] font-medium px-2 py-0.5 rounded-md border w-fit ${
                             doc.onDutyToday
                               ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                              : 'bg-slate-50 text-[#5A7577] border-slate-200'
+                              : 'bg-slate-50 text-on-surface-variant border-slate-200'
                           }`}
                         >
                           {doc.onDutyToday ? 'On Duty' : 'Off Duty'}
                         </span>
                         {doc.onDutyToday && (
-                          <span className="text-[10px] font-mono text-[#4A6062]">
+                          <span className="text-[10px] font-mono text-on-surface-variant">
                             {doc.shiftHours}
                           </span>
                         )}

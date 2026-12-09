@@ -35,14 +35,42 @@ export const STAGES: Array<{
   isSystem?: boolean;
   _id?: string;
 }> = [
-  { id: 'new', title: 'New', color: 'border-blue-200 bg-blue-50/20 text-blue-900', dotColor: '#3B82F6', isSystem: true },
-  { id: 'contacted', title: 'Contacted', color: 'border-teal-200 bg-teal-50/20 text-teal-900', dotColor: '#0D9488', isSystem: true },
-  { id: 'consultation_booked', title: 'Consultation Booked', color: 'border-emerald-200 bg-emerald-50/20 text-emerald-900', dotColor: '#10B981', isSystem: true },
-  { id: 'consulted', title: 'Consulted', color: 'border-purple-200 bg-purple-50/20 text-purple-900', dotColor: '#8B5CF6', isSystem: true },
-  { id: 'follow_up', title: 'Follow-up', color: 'border-amber-200 bg-amber-50/20 text-amber-900', dotColor: '#F59E0B', isSystem: true },
-  { id: 'closed', title: 'Closed', color: 'border-emerald-300 bg-emerald-100/30 text-emerald-950', dotColor: '#059669', isSystem: true },
-  { id: 'lost', title: 'Lost', color: 'border-red-200 bg-red-50/20 text-red-900', dotColor: '#EF4444', isSystem: true },
+  { id: 'new', title: 'New', color: 'border-blue-200 bg-blue-50/20 text-blue-900', dotColor: 'rgb(59, 130, 246)', isSystem: true },
+  { id: 'contacted', title: 'Contacted', color: 'border-teal-200 bg-teal-50/20 text-teal-900', dotColor: 'var(--color-secondary)', isSystem: true },
+  { id: 'consultation_booked', title: 'Consultation Booked', color: 'border-emerald-200 bg-emerald-50/20 text-emerald-900', dotColor: 'rgb(16, 185, 129)', isSystem: true },
+  { id: 'consulted', title: 'Consulted', color: 'border-purple-200 bg-purple-50/20 text-purple-900', dotColor: 'rgb(139, 92, 246)', isSystem: true },
+  { id: 'follow_up', title: 'Follow-up', color: 'border-amber-200 bg-amber-50/20 text-amber-900', dotColor: 'rgb(245, 158, 11)', isSystem: true },
+  { id: 'closed', title: 'Closed', color: 'border-emerald-300 bg-emerald-100/30 text-emerald-950', dotColor: 'rgb(5, 150, 105)', isSystem: true },
+  { id: 'lost', title: 'Lost', color: 'border-red-200 bg-red-50/20 text-red-900', dotColor: 'var(--color-error)', isSystem: true },
 ];
+
+const STAGE_COLOR_PRESETS = [
+  { cssColor: 'var(--color-secondary)', name: 'Mint' },
+  { cssColor: 'var(--color-tertiary)', name: 'Teal' },
+  { cssColor: 'rgb(59, 130, 246)', name: 'Blue' },
+  { cssColor: 'rgb(139, 92, 246)', name: 'Purple' },
+  { cssColor: 'rgb(236, 72, 153)', name: 'Pink' },
+  { cssColor: 'rgb(245, 158, 11)', name: 'Amber' },
+  { cssColor: 'rgb(16, 185, 129)', name: 'Emerald' },
+  { cssColor: 'rgb(100, 116, 139)', name: 'Slate' },
+] as const;
+
+function resolveColorToHex(cssColor: string): string | undefined {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return undefined;
+  const el = document.createElement('span');
+  el.style.color = cssColor;
+  document.body.appendChild(el);
+  const computed = window.getComputedStyle(el).color;
+  document.body.removeChild(el);
+  const match = computed.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
+  if (!match) return undefined;
+  return (
+    '#' +
+    [match[1], match[2], match[3]]
+      .map((n) => Number(n).toString(16).padStart(2, '0'))
+      .join('')
+  );
+}
 
 export function StaffLeadsPage() {
   useDocumentMeta(
@@ -80,7 +108,7 @@ export function StaffLeadsPage() {
         id: s.key,
         title: s.title,
         color: 'border-teal-200 bg-teal-50/20 text-teal-900',
-        dotColor: s.dotColor || '#3FA396',
+        dotColor: s.dotColor || 'var(--color-secondary)',
         isSystem: s.isSystem,
         _id: s._id,
       }));
@@ -89,17 +117,18 @@ export function StaffLeadsPage() {
   }, [dynamicStages]);
 
   const [orderedStages, setOrderedStages] = useState(stagesList);
-
-  useEffect(() => {
+  const [prevStagesList, setPrevStagesList] = useState(stagesList);
+  if (stagesList !== prevStagesList) {
+    setPrevStagesList(stagesList);
     if (stagesList && stagesList.length > 0) {
       setOrderedStages(stagesList);
     }
-  }, [stagesList]);
+  }
 
   // Reorder Stages Mutation
   const reorderStagesMutation = useMutation({
     mutationFn: async (stageKeys: string[]) => {
-      const res = await api.put<ApiSuccessResponse<{ stages: any[] }>>('/leads/stages/reorder', {
+      const res = await api.put<ApiSuccessResponse<{ stages: Array<{ _id: string; key: string; title: string; dotColor: string; order: number }> }>>('/leads/stages/reorder', {
         stageKeys,
       });
       return res.data.data.stages;
@@ -109,7 +138,7 @@ export function StaffLeadsPage() {
       queryClient.invalidateQueries({ queryKey: ['leads-stages'] });
       queryClient.invalidateQueries({ queryKey: ['leads-board'] });
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       toast.error('Reorder Failed', apiErr.message || 'Could not save stage sequence.');
       queryClient.invalidateQueries({ queryKey: ['leads-stages'] });
@@ -164,12 +193,16 @@ export function StaffLeadsPage() {
   const [newLeadModalOpen, setNewLeadModalOpen] = useState(false);
   const [createStageOpen, setCreateStageOpen] = useState(false);
   const [newStageTitle, setNewStageTitle] = useState('');
-  const [newStageColor, setNewStageColor] = useState('#3FA396');
+  const [newStageColor, setNewStageColor] = useState<string>(STAGE_COLOR_PRESETS[0].cssColor);
   const [createStageError, setCreateStageError] = useState<string | null>(null);
 
   const createStageMutation = useMutation({
     mutationFn: async ({ title, dotColor }: { title: string; dotColor: string }) => {
-      const res = await api.post<ApiSuccessResponse<{ stage: any }>>('/leads/stages', { title, dotColor });
+      const hexColor = resolveColorToHex(dotColor);
+      const res = await api.post<ApiSuccessResponse<{ stage: { _id: string; key: string; title: string; dotColor: string } }>>('/leads/stages', {
+        title,
+        ...(hexColor ? { dotColor: hexColor } : {}),
+      });
       return res.data.data.stage;
     },
     onSuccess: (newStage) => {
@@ -178,10 +211,10 @@ export function StaffLeadsPage() {
       queryClient.invalidateQueries({ queryKey: ['leads-board'] });
       setCreateStageOpen(false);
       setNewStageTitle('');
-      setNewStageColor('#3FA396');
+      setNewStageColor(STAGE_COLOR_PRESETS[0].cssColor);
       setCreateStageError(null);
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setCreateStageError(apiErr.message || 'Failed to create stage.');
     },
@@ -206,7 +239,7 @@ export function StaffLeadsPage() {
       setStageToDelete(null);
       setDeleteStageError(null);
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setDeleteStageError(apiErr.message || 'Failed to delete stage.');
     },
@@ -221,13 +254,17 @@ export function StaffLeadsPage() {
   const [currentPage, setCurrentPage] = useState(1);
 
   // Keep state in sync with URL changes
-  useEffect(() => {
-    setSearchQuery(searchParams.get('q') || '');
-  }, [searchParams]);
+  const [prevUrlSearch, setPrevUrlSearch] = useState(urlSearch);
+  if (urlSearch !== prevUrlSearch) {
+    setPrevUrlSearch(urlSearch);
+    setSearchQuery(urlSearch);
+  }
 
-  useEffect(() => {
-    setFilterSource(searchParams.get('source') || '');
-  }, [searchParams]);
+  const [prevUrlSource, setPrevUrlSource] = useState(urlSource);
+  if (urlSource !== prevUrlSource) {
+    setPrevUrlSource(urlSource);
+    setFilterSource(urlSource);
+  }
 
   // View & Filter Handlers updating URL
   const handleSelectViewMode = (mode: 'board' | 'list') => {
@@ -354,7 +391,8 @@ export function StaffLeadsPage() {
 
   // Total lead count across all stages
   const totalLeadsCount = Object.values(boardData || {}).reduce(
-    (acc: number, col: any) => acc + (col.count ?? col.total ?? col.leads?.length ?? 0),
+    (acc: number, col: { count?: number; total?: number; leads?: Lead[] }) =>
+      acc + (col.count ?? col.total ?? col.leads?.length ?? 0),
     0
   );
 
@@ -365,7 +403,7 @@ export function StaffLeadsPage() {
   } = useQuery({
     queryKey: ['leads-list', currentPage, searchQuery, filterSource, selectedStage],
     queryFn: async () => {
-      const params: Record<string, any> = { page: currentPage, limit: 15 };
+      const params: Record<string, string | number> = { page: currentPage, limit: 15 };
       if (selectedStage !== 'all') params.stage = selectedStage;
       if (searchQuery.trim()) params.q = searchQuery.trim();
       if (filterSource) params.source = filterSource;
@@ -389,7 +427,7 @@ export function StaffLeadsPage() {
       newStage: LeadStage;
       reason?: string;
     }) => {
-      const payload: Record<string, any> = { stage: newStage };
+      const payload: Record<string, string> = { stage: newStage };
       if (reason) payload.lostReason = reason;
       const res = await api.post<ApiSuccessResponse<{ lead: Lead }>>(`/leads/${leadId}/stage`, payload);
       return res.data.data.lead;
@@ -447,7 +485,7 @@ export function StaffLeadsPage() {
       setAnnouncement(`Lead ${updatedLead.name} successfully moved to ${stageObj?.title || updatedLead.stage}.`);
       toast.success('Stage updated', `Moved to ${stageObj?.title || updatedLead.stage}`);
     },
-    onError: (err: any, _vars, context) => {
+    onError: (err: unknown, _vars, context) => {
       if (context?.previousBoard) {
         queryClient.setQueryData(['leads-board'], context.previousBoard);
       }
@@ -556,7 +594,7 @@ export function StaffLeadsPage() {
       queryClient.invalidateQueries({ queryKey: ['leads-list'] });
       toast.success('Owner updated', 'Lead assignment updated successfully.');
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       toast.error('Assignment failed', apiErr.message);
     },
@@ -579,7 +617,7 @@ export function StaffLeadsPage() {
       toast.success('Lead Converted', `${patient.name} has been enrolled as a patient.`);
       navigate(`/staff/patients/${patient._id}`);
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setConvertError(apiErr.message);
     },
@@ -603,7 +641,7 @@ export function StaffLeadsPage() {
       setTaskDueDate('');
       toast.success('Task Created', 'Follow-up task scheduled.');
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       toast.error('Failed to create task', apiErr.message);
     },
@@ -629,14 +667,14 @@ export function StaffLeadsPage() {
         onClick={() => openLeadDrawer(lead)}
         className={`p-3.5 rounded-xl bg-white border border-teal-100 shadow-xs hover:shadow-md hover:border-teal-300 transition-all cursor-pointer flex flex-col gap-2 select-none relative ${
           isDragging
-            ? 'opacity-40 border-dashed border-[#0D3B3E] ring-2 ring-teal-400 scale-[0.98]'
+            ? 'opacity-40 border-dashed border-primary ring-2 ring-teal-400 scale-[0.98]'
             : ''
         }`}
       >
         {/* Lead Name & Source */}
         <div className="flex items-start justify-between gap-2">
           <span
-            className="font-bold text-xs text-[#0F292B] truncate flex-1 min-w-0"
+            className="font-bold text-xs text-on-surface truncate flex-1 min-w-0"
             title={lead.name}
           >
             {lead.name}
@@ -648,10 +686,10 @@ export function StaffLeadsPage() {
 
         {/* Phone & Email */}
         <div className="flex flex-col gap-0.5">
-          <p className="text-[11px] font-mono text-[#4A6062]">{lead.phone}</p>
+          <p className="text-[11px] font-mono text-on-surface-variant">{lead.phone}</p>
           {lead.email && (
             <p
-              className="text-[11px] text-[#4A6062] truncate"
+              className="text-[11px] text-on-surface-variant truncate"
               title={lead.email}
             >
               {lead.email}
@@ -662,7 +700,7 @@ export function StaffLeadsPage() {
         {/* Interest */}
         {lead.interest && (
           <p
-            className="text-[11px] text-[#0D3B3E] bg-teal-50/70 px-2 py-1 rounded-md line-clamp-2 break-words"
+            className="text-[11px] text-primary bg-teal-50/70 px-2 py-1 rounded-md line-clamp-2 break-words"
             title={lead.interest}
           >
             {lead.interest}
@@ -670,7 +708,7 @@ export function StaffLeadsPage() {
         )}
 
         {/* Footer: Relative Time & Move Menu Button */}
-        <div className="flex items-center justify-between pt-1.5 border-t border-teal-50 text-[10px] text-[#4A6062]">
+        <div className="flex items-center justify-between pt-1.5 border-t border-teal-50 text-[10px] text-on-surface-variant">
           <span>{getRelativeTime(lead.createdAt)}</span>
 
           {/* Accessible 'Move' Action Button with Menu */}
@@ -686,7 +724,7 @@ export function StaffLeadsPage() {
                   curr === lead._id ? null : lead._id
                 );
               }}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold text-[#0D3B3E] bg-teal-50 hover:bg-teal-100 border border-teal-200/80 transition-colors focus-visible:ring-2 focus-visible:ring-secondary cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold text-primary bg-teal-50 hover:bg-teal-100 border border-teal-200/80 transition-colors focus-visible:ring-2 focus-visible:ring-secondary cursor-pointer"
             >
               <span className="material-symbols-outlined text-[13px]">
                 swap_horiz
@@ -701,7 +739,7 @@ export function StaffLeadsPage() {
                 className="absolute right-0 bottom-full mb-1 w-48 bg-white rounded-xl shadow-lg border border-teal-100 py-1.5 z-30 animate-fadeIn"
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#4A6062] border-b border-teal-50">
+                <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant border-b border-teal-50">
                   Move to stage
                 </div>
                 {orderedStages.filter((s) => s.id !== lead.stage).map((s) => (
@@ -713,7 +751,7 @@ export function StaffLeadsPage() {
                       setActiveMoveMenuLeadId(null);
                       handleStageChange(lead, s.id);
                     }}
-                    className="w-full text-left px-3 py-1.5 text-xs text-[#0F292B] hover:bg-teal-50 hover:text-[#0D3B3E] flex items-center gap-2 transition-colors cursor-pointer"
+                    className="w-full text-left px-3 py-1.5 text-xs text-on-surface hover:bg-teal-50 hover:text-primary flex items-center gap-2 transition-colors cursor-pointer"
                   >
                     <span
                       className="w-2 h-2 rounded-full shrink-0"
@@ -750,11 +788,11 @@ export function StaffLeadsPage() {
                 aria-label="Kanban board view"
                 className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
                   viewMode === 'board'
-                    ? 'bg-white text-[#0D3B3E] font-bold shadow-xs'
-                    : 'text-[#4A6062] hover:text-[#0D3B3E]'
+                    ? 'bg-white text-primary font-bold shadow-xs'
+                    : 'text-on-surface-variant hover:text-primary'
                 }`}
               >
-                <span className="material-symbols-outlined text-[16px] text-[#3FA396]">view_kanban</span>
+                <span className="material-symbols-outlined text-[16px] text-secondary">view_kanban</span>
                 <span>Board</span>
               </button>
               <button
@@ -763,11 +801,11 @@ export function StaffLeadsPage() {
                 aria-label="Table list view"
                 className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
                   viewMode === 'list'
-                    ? 'bg-white text-[#0D3B3E] font-bold shadow-xs'
-                    : 'text-[#4A6062] hover:text-[#0D3B3E]'
+                    ? 'bg-white text-primary font-bold shadow-xs'
+                    : 'text-on-surface-variant hover:text-primary'
                 }`}
               >
-                <span className="material-symbols-outlined text-[16px] text-[#3FA396]">view_list</span>
+                <span className="material-symbols-outlined text-[16px] text-secondary">view_list</span>
                 <span>List</span>
               </button>
             </div>
@@ -795,8 +833,8 @@ export function StaffLeadsPage() {
           aria-pressed={selectedStage === 'all'}
           className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
             selectedStage === 'all'
-              ? 'bg-[#0D3B3E] text-white font-bold shadow-xs'
-              : 'text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white'
+              ? 'bg-primary text-white font-bold shadow-xs'
+              : 'text-on-surface-variant hover:text-primary hover:bg-white'
           }`}
         >
           <span>All</span>
@@ -804,7 +842,7 @@ export function StaffLeadsPage() {
             className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold ${
               selectedStage === 'all'
                 ? 'bg-white/20 text-white'
-                : 'bg-teal-100/70 text-[#0D3B3E]'
+                : 'bg-teal-100/70 text-primary'
             }`}
           >
             {totalLeadsCount}
@@ -838,12 +876,12 @@ export function StaffLeadsPage() {
               aria-pressed={isSelected}
               className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-2 shrink-0 cursor-grab active:cursor-grabbing select-none ${
                 isSelected
-                  ? 'bg-[#0D3B3E] text-white font-bold shadow-xs'
-                  : 'text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white'
+                  ? 'bg-primary text-white font-bold shadow-xs'
+                  : 'text-on-surface-variant hover:text-primary hover:bg-white'
               } ${
-                isDragging ? 'opacity-40 scale-95 border border-dashed border-[#0D3B3E]' : ''
+                isDragging ? 'opacity-40 scale-95 border border-dashed border-primary' : ''
               } ${
-                isDragOver ? 'ring-2 ring-[#3FA396] scale-105 shadow-sm' : ''
+                isDragOver ? 'ring-2 ring-secondary scale-105 shadow-sm' : ''
               }`}
               title={`Drag to reorder "${s.title}" or click to filter`}
             >
@@ -856,7 +894,7 @@ export function StaffLeadsPage() {
                 className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold ${
                   isSelected
                     ? 'bg-white/20 text-white'
-                    : 'bg-teal-100/70 text-[#0D3B3E]'
+                    : 'bg-teal-100/70 text-primary'
                 }`}
               >
                 {count}
@@ -890,7 +928,7 @@ export function StaffLeadsPage() {
                     }
                   }}
                   className={`ml-0.5 -mr-1 p-0.5 rounded-full transition-colors flex items-center justify-center cursor-pointer ${
-                    isSelected ? 'text-white/80 hover:text-white hover:bg-white/20' : 'text-[#4A6062] hover:text-red-600 hover:bg-red-50'
+                    isSelected ? 'text-white/80 hover:text-white hover:bg-white/20' : 'text-on-surface-variant hover:text-red-600 hover:bg-red-50'
                   }`}
                   title={`Delete stage ${s.title}`}
                   aria-label={`Delete stage ${s.title}`}
@@ -907,7 +945,7 @@ export function StaffLeadsPage() {
           type="button"
           data-testid="add-stage-button"
           onClick={() => setCreateStageOpen(true)}
-          className="px-3 py-1.5 rounded-full text-xs font-semibold text-[#0D3B3E] hover:text-white bg-teal-50 hover:bg-[#3FA396] border border-teal-200/80 transition-all flex items-center gap-1.5 shrink-0 cursor-pointer shadow-2xs"
+          className="px-3 py-1.5 rounded-full text-xs font-semibold text-primary hover:text-white bg-teal-50 hover:bg-secondary border border-teal-200/80 transition-all flex items-center gap-1.5 shrink-0 cursor-pointer shadow-2xs"
           title="Add pipeline stage"
         >
           <span className="material-symbols-outlined text-[16px] leading-none">add</span>
@@ -922,7 +960,7 @@ export function StaffLeadsPage() {
             placeholder="Search inquiries by patient name, phone, or condition..."
             value={searchQuery}
             onChange={(e) => handleSearchChange(e.target.value)}
-            leftIcon={<span className="material-symbols-outlined text-[18px] text-[#3FA396]">search</span>}
+            leftIcon={<span className="material-symbols-outlined text-[18px] text-secondary">search</span>}
           />
         </div>
         <div className="w-full sm:w-48">
@@ -942,7 +980,7 @@ export function StaffLeadsPage() {
           <button
             type="button"
             onClick={handleResetFilters}
-            className="px-3 py-1.5 text-xs font-semibold text-[#3FA396] hover:text-[#0D3B3E] hover:underline transition-colors cursor-pointer shrink-0"
+            className="px-3 py-1.5 text-xs font-semibold text-secondary hover:text-primary hover:underline transition-colors cursor-pointer shrink-0"
           >
             Reset Filters
           </button>
@@ -983,7 +1021,7 @@ export function StaffLeadsPage() {
               ) : isBoardError ? (
                 <div className="p-8 text-center flex flex-col items-center gap-3 bg-error-container/10 border border-error/20 rounded-2xl">
                   <span className="material-symbols-outlined text-error text-3xl">error</span>
-                  <p className="text-xs text-[#4A6062]">Unable to load leads pipeline board.</p>
+                  <p className="text-xs text-on-surface-variant">Unable to load leads pipeline board.</p>
                   <Button variant="outline" size="sm" onClick={() => refetchBoard()}>
                     Retry
                   </Button>
@@ -994,8 +1032,8 @@ export function StaffLeadsPage() {
                   className="p-12 text-center flex flex-col items-center justify-center gap-2 border-2 border-dashed border-teal-200/60 rounded-2xl bg-white/60"
                 >
                   <span className="material-symbols-outlined text-teal-400 text-3xl">inbox</span>
-                  <p className="text-sm font-medium text-[#0F292B]">No inquiries in this stage</p>
-                  <p className="text-xs text-[#4A6062]">
+                  <p className="text-sm font-medium text-on-surface">No inquiries in this stage</p>
+                  <p className="text-xs text-on-surface-variant">
                     Move inquiries from another stage or register a new prospective patient inquiry.
                   </p>
                 </div>
@@ -1012,12 +1050,12 @@ export function StaffLeadsPage() {
             /* Multi-column Kanban Board View when 'All' is selected */
             <>
               {/* Mobile / Tablet Horizontal Scroll Hint */}
-              <div className="flex items-center justify-between text-xs text-[#4A6062] px-3 py-2 mb-3 bg-teal-50/60 rounded-xl border border-teal-100/70 xl:hidden">
+              <div className="flex items-center justify-between text-xs text-on-surface-variant px-3 py-2 mb-3 bg-teal-50/60 rounded-xl border border-teal-100/70 xl:hidden">
                 <span className="flex items-center gap-1.5 font-medium">
-                  <span className="material-symbols-outlined text-[16px] text-[#0D3B3E]">swipe</span>
+                  <span className="material-symbols-outlined text-[16px] text-primary">swipe</span>
                   <span>Scroll horizontally to view all stages</span>
                 </span>
-                <span className="font-semibold text-[#0D3B3E] font-mono text-[11px] px-2 py-0.5 rounded-full bg-white border border-teal-100">
+                <span className="font-semibold text-primary font-mono text-[11px] px-2 py-0.5 rounded-full bg-white border border-teal-100">
                   {orderedStages.length} Columns
                 </span>
               </div>
@@ -1038,7 +1076,7 @@ export function StaffLeadsPage() {
               ) : isBoardError ? (
                 <div className="p-8 text-center flex flex-col items-center gap-3 bg-error-container/10 border border-error/20 rounded-2xl">
                   <span className="material-symbols-outlined text-error text-3xl">error</span>
-                  <p className="text-xs text-[#4A6062]">Unable to load leads pipeline board.</p>
+                  <p className="text-xs text-on-surface-variant">Unable to load leads pipeline board.</p>
                   <Button variant="outline" size="sm" onClick={() => refetchBoard()}>
                     Retry
                   </Button>
@@ -1093,7 +1131,7 @@ export function StaffLeadsPage() {
                           }}
                           className={`w-[280px] shrink-0 snap-start flex flex-col gap-3 p-3.5 rounded-2xl border transition-all ${
                             isDragTarget
-                              ? 'ring-2 ring-[#3FA396] bg-teal-100/60 scale-[1.01] border-teal-300'
+                              ? 'ring-2 ring-secondary bg-teal-100/60 scale-[1.01] border-teal-300'
                               : 'bg-white/70 backdrop-blur-sm border-teal-100/80 shadow-2xs'
                           }`}
                         >
@@ -1104,11 +1142,11 @@ export function StaffLeadsPage() {
                                 className="w-2.5 h-2.5 rounded-full shrink-0"
                                 style={{ backgroundColor: col.dotColor }}
                               />
-                              <span className="font-headline text-xs font-bold uppercase tracking-wider text-[#0F292B] truncate">
+                              <span className="font-headline text-xs font-bold uppercase tracking-wider text-on-surface truncate">
                                 {col.title}
                               </span>
                             </div>
-                            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-teal-50 border border-teal-100 text-[#0D3B3E] font-mono shrink-0 ml-1">
+                            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-teal-50 border border-teal-100 text-primary font-mono shrink-0 ml-1">
                               {stageData.count ?? leadsList.length}
                             </span>
                           </div>
@@ -1116,7 +1154,7 @@ export function StaffLeadsPage() {
                           {/* Cards Container */}
                           <div className="flex flex-col gap-2.5 min-h-[140px]">
                             {leadsList.length === 0 ? (
-                              <div className="py-10 text-center text-xs text-[#4A6062]/70 border-2 border-dashed border-teal-200/50 rounded-xl bg-white/40">
+                              <div className="py-10 text-center text-xs text-on-surface-variant/70 border-2 border-dashed border-teal-200/50 rounded-xl bg-white/40">
                                 No leads
                               </div>
                             ) : (
@@ -1153,7 +1191,7 @@ export function StaffLeadsPage() {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-teal-50/50 border-b border-teal-100 text-[#4A6062] uppercase tracking-wider font-semibold">
+                  <thead className="bg-teal-50/50 border-b border-teal-100 text-on-surface-variant uppercase tracking-wider font-semibold">
                     <tr>
                       <th className="py-3 px-4">Lead Name</th>
                       <th className="py-3 px-4">Contact</th>
@@ -1172,7 +1210,7 @@ export function StaffLeadsPage() {
                       >
                         <td className="py-3 px-4">
                           <span
-                            className="font-bold text-[#0F292B] truncate max-w-[180px] inline-block"
+                            className="font-bold text-on-surface truncate max-w-[180px] inline-block"
                             title={lead.name}
                           >
                             {lead.name}
@@ -1180,10 +1218,10 @@ export function StaffLeadsPage() {
                         </td>
                         <td className="py-3 px-4">
                           <div className="flex flex-col">
-                            <span className="font-mono text-[#0F292B]">{lead.phone}</span>
+                            <span className="font-mono text-on-surface">{lead.phone}</span>
                             {lead.email && (
                               <span
-                                className="text-[11px] text-[#4A6062] truncate max-w-[200px]"
+                                className="text-[11px] text-on-surface-variant truncate max-w-[200px]"
                                 title={lead.email}
                               >
                                 {lead.email}
@@ -1201,7 +1239,7 @@ export function StaffLeadsPage() {
                             {lead.stage.replace(/_/g, ' ')}
                           </Badge>
                         </td>
-                        <td className="py-3 px-4 text-[#4A6062]">
+                        <td className="py-3 px-4 text-on-surface-variant">
                           {getRelativeTime(lead.createdAt)}
                         </td>
                         <td className="py-3 px-4 text-right">
@@ -1289,19 +1327,19 @@ export function StaffLeadsPage() {
             className="relative w-full sm:w-[480px] md:w-[520px] bg-white h-full shadow-2xl border-l border-teal-100 flex flex-col z-10 animate-slideInRight overflow-hidden"
           >
             {/* Drawer Header */}
-            <div className="p-6 pb-4 border-b border-teal-100/60 bg-[#F4FBF9]/60 flex items-start justify-between gap-3 shrink-0">
+            <div className="p-6 pb-4 border-b border-teal-100/60 bg-surface-container-low/60 flex items-start justify-between gap-3 shrink-0">
               <div className="flex items-start gap-3 min-w-0">
                 <Avatar name={selectedLead.name} size="md" />
                 <div className="flex flex-col min-w-0">
                   <h2
-                    className="font-headline text-lg font-bold text-[#0F292B] break-words [overflow-wrap:anywhere]"
+                    className="font-headline text-lg font-bold text-on-surface break-words [overflow-wrap:anywhere]"
                     title={selectedLead.name}
                   >
                     {selectedLead.name}
                   </h2>
-                  <p className="text-xs text-[#4A6062] mt-0.5">
+                  <p className="text-xs text-on-surface-variant mt-0.5">
                     Created {getRelativeTime(selectedLead.createdAt)} • Source:{' '}
-                    <span className="capitalize font-semibold text-[#0D3B3E]">{selectedLead.source}</span>
+                    <span className="capitalize font-semibold text-primary">{selectedLead.source}</span>
                   </p>
                 </div>
               </div>
@@ -1311,7 +1349,7 @@ export function StaffLeadsPage() {
                 size="sm"
                 onClick={() => setSelectedLead(null)}
                 aria-label="Close drawer"
-                className="!p-1.5 rounded-full text-[#4A6062] hover:text-[#0F292B] shrink-0"
+                className="!p-1.5 rounded-full text-on-surface-variant hover:text-on-surface shrink-0"
               >
                 <span className="material-symbols-outlined text-[20px]">close</span>
               </Button>
@@ -1330,13 +1368,13 @@ export function StaffLeadsPage() {
               <div className="flex flex-col gap-3">
                 {/* 1. Phone Stacked Row */}
                 <div className="p-3.5 rounded-xl bg-teal-50/40 border border-teal-100/60 flex flex-col gap-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#4A6062]">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
                     Phone Number
                   </span>
                   <div className="flex items-center justify-between gap-2">
                     <a
                       href={`tel:${selectedLead.phone}`}
-                      className="text-sm font-semibold text-[#0D3B3E] hover:underline font-mono"
+                      className="text-sm font-semibold text-primary hover:underline font-mono"
                     >
                       {selectedLead.phone}
                     </a>
@@ -1344,7 +1382,7 @@ export function StaffLeadsPage() {
                       variant="ghost"
                       size="sm"
                       onClick={() => handleCopy(selectedLead.phone, 'phone')}
-                      className="!px-2 !py-1 text-xs text-[#0D3B3E]"
+                      className="!px-2 !py-1 text-xs text-primary"
                     >
                       <span className="material-symbols-outlined text-[14px] mr-1">
                         {copiedField === 'phone' ? 'check' : 'content_copy'}
@@ -1356,26 +1394,26 @@ export function StaffLeadsPage() {
 
                 {/* 2. Email Stacked Row (Long emails wrap cleanly) */}
                 <div className="p-3.5 rounded-xl bg-teal-50/40 border border-teal-100/60 flex flex-col gap-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#4A6062]">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
                     Email Address
                   </span>
                   <div className="flex items-start justify-between gap-2">
                     {selectedLead.email ? (
                       <a
                         href={`mailto:${selectedLead.email}`}
-                        className="text-sm font-semibold text-[#0D3B3E] hover:underline break-words [overflow-wrap:anywhere] flex-1 min-w-0"
+                        className="text-sm font-semibold text-primary hover:underline break-words [overflow-wrap:anywhere] flex-1 min-w-0"
                       >
                         {selectedLead.email}
                       </a>
                     ) : (
-                      <span className="text-sm text-[#4A6062] italic">—</span>
+                      <span className="text-sm text-on-surface-variant italic">—</span>
                     )}
                     {selectedLead.email && (
                       <Button
                         variant="ghost"
                         size="sm"
                         onClick={() => handleCopy(selectedLead.email!, 'email')}
-                        className="!px-2 !py-1 text-xs text-[#0D3B3E] shrink-0"
+                        className="!px-2 !py-1 text-xs text-primary shrink-0"
                       >
                         <span className="material-symbols-outlined text-[14px] mr-1">
                           {copiedField === 'email' ? 'check' : 'content_copy'}
@@ -1388,7 +1426,7 @@ export function StaffLeadsPage() {
 
                 {/* 3. Pipeline Stage Stacked Row */}
                 <div className="p-3.5 rounded-xl bg-teal-50/40 border border-teal-100/60 flex flex-col gap-1.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#4A6062]">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
                     Pipeline Stage
                   </span>
                   <div className="flex items-center gap-3">
@@ -1408,11 +1446,11 @@ export function StaffLeadsPage() {
 
                 {/* 4. Assigned Owner Stacked Row */}
                 <div className="p-3.5 rounded-xl bg-teal-50/40 border border-teal-100/60 flex flex-col gap-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#4A6062]">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
                     Assigned Owner
                   </span>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#0F292B]">
+                    <span className="text-xs font-semibold text-on-surface">
                       {typeof selectedLead.ownerId === 'object' && selectedLead.ownerId
                         ? selectedLead.ownerId.name
                         : selectedLead.ownerId
@@ -1434,7 +1472,7 @@ export function StaffLeadsPage() {
                             ownerId: isAssignedToMe ? null : user._id,
                           });
                         }}
-                        className="!px-2 !py-1 text-xs text-[#0D3B3E]"
+                        className="!px-2 !py-1 text-xs text-primary"
                       >
                         {typeof selectedLead.ownerId === 'object' && selectedLead.ownerId?._id === user._id
                           ? 'Unassign me'
@@ -1447,10 +1485,10 @@ export function StaffLeadsPage() {
                 {/* 5. Consultation Interest Stacked Row */}
                 {selectedLead.interest && (
                   <div className="p-3.5 rounded-xl bg-teal-50/40 border border-teal-100/60 flex flex-col gap-1">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#4A6062]">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
                       Consultation Interest
                     </span>
-                    <p className="text-xs text-[#0D3B3E] break-words [overflow-wrap:anywhere] leading-relaxed">
+                    <p className="text-xs text-primary break-words [overflow-wrap:anywhere] leading-relaxed">
                       {selectedLead.interest}
                     </p>
                   </div>
@@ -1490,7 +1528,7 @@ export function StaffLeadsPage() {
 
               {/* Activity Timeline */}
               <div className="flex flex-col gap-3 pt-2">
-                <span className="font-headline text-xs font-bold text-[#0F292B] uppercase tracking-wider">
+                <span className="font-headline text-xs font-bold text-on-surface uppercase tracking-wider">
                   Activity Timeline
                 </span>
                 {isTimelineLoading ? (
@@ -1499,17 +1537,17 @@ export function StaffLeadsPage() {
                     <Skeleton variant="text" width="40%" />
                   </div>
                 ) : leadTimeline.length === 0 ? (
-                  <p className="text-xs text-[#4A6062] italic py-2">
+                  <p className="text-xs text-on-surface-variant italic py-2">
                     No activity recorded for this lead yet.
                   </p>
                 ) : (
                   <div className="border-l-2 border-teal-200 ml-2 pl-4 flex flex-col gap-3">
                     {leadTimeline.map((item) => (
                       <div key={item._id} className="flex flex-col gap-0.5">
-                        <span className="text-xs font-bold text-[#0F292B] capitalize">
+                        <span className="text-xs font-bold text-on-surface capitalize">
                           {item.type.replace(/_/g, ' ')}
                         </span>
-                        <span className="text-[10px] text-[#4A6062]">
+                        <span className="text-[10px] text-on-surface-variant">
                           {getRelativeTime(item.at)}
                         </span>
                       </div>
@@ -1561,7 +1599,7 @@ export function StaffLeadsPage() {
             <Select
               id="task-priority"
               value={taskPriority}
-              onChange={(e) => setTaskPriority(e.target.value as any)}
+              onChange={(e) => setTaskPriority(e.target.value as 'low' | 'medium' | 'high')}
             >
               <option value="low">Low</option>
               <option value="medium">Medium</option>
@@ -1591,7 +1629,7 @@ export function StaffLeadsPage() {
         onClose={() => {
           setCreateStageOpen(false);
           setNewStageTitle('');
-          setNewStageColor('#3FA396');
+          setNewStageColor(STAGE_COLOR_PRESETS[0].cssColor);
           setCreateStageError(null);
         }}
         title="Add Pipeline Stage"
@@ -1611,7 +1649,7 @@ export function StaffLeadsPage() {
           }}
           className="flex flex-col gap-4"
         >
-          <p className="text-xs text-[#4A6062]">
+          <p className="text-xs text-on-surface-variant">
             Create a custom stage for tracking inquiries across the intake and consultation pipeline.
           </p>
 
@@ -1622,7 +1660,7 @@ export function StaffLeadsPage() {
           )}
 
           <div>
-            <label className="block text-xs font-bold text-[#0F292B] mb-1">Stage Title</label>
+            <label className="block text-xs font-bold text-on-surface mb-1">Stage Title</label>
             <Input
               placeholder="e.g. Insurance Verification"
               value={newStageTitle}
@@ -1635,29 +1673,20 @@ export function StaffLeadsPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-[#0F292B] mb-2">Stage Color</label>
+            <label className="block text-xs font-bold text-on-surface mb-2">Stage Color</label>
             <div className="flex items-center gap-2.5 flex-wrap">
-              {[
-                { color: '#3FA396', name: 'Mint' },
-                { color: '#0E7C86', name: 'Teal' },
-                { color: '#3B82F6', name: 'Blue' },
-                { color: '#8B5CF6', name: 'Purple' },
-                { color: '#EC4899', name: 'Pink' },
-                { color: '#F59E0B', name: 'Amber' },
-                { color: '#10B981', name: 'Emerald' },
-                { color: '#64748B', name: 'Slate' },
-              ].map((c) => (
+              {STAGE_COLOR_PRESETS.map((c) => (
                 <button
-                  key={c.color}
+                  key={c.cssColor}
                   type="button"
-                  onClick={() => setNewStageColor(c.color)}
+                  onClick={() => setNewStageColor(c.cssColor)}
                   className={`w-7 h-7 rounded-full transition-transform cursor-pointer flex items-center justify-center ${
-                    newStageColor === c.color ? 'ring-2 ring-offset-2 ring-[#0D3B3E] scale-110' : 'hover:scale-105'
+                    newStageColor === c.cssColor ? 'ring-2 ring-offset-2 ring-primary scale-110' : 'hover:scale-105'
                   }`}
-                  style={{ backgroundColor: c.color }}
+                  style={{ backgroundColor: c.cssColor }}
                   title={c.name}
                 >
-                  {newStageColor === c.color && (
+                  {newStageColor === c.cssColor && (
                     <span className="material-symbols-outlined text-white text-[14px]">check</span>
                   )}
                 </button>
@@ -1673,7 +1702,7 @@ export function StaffLeadsPage() {
               onClick={() => {
                 setCreateStageOpen(false);
                 setNewStageTitle('');
-                setNewStageColor('#3FA396');
+                setNewStageColor(STAGE_COLOR_PRESETS[0].cssColor);
                 setCreateStageError(null);
               }}
             >
@@ -1708,7 +1737,7 @@ export function StaffLeadsPage() {
           title="Delete Pipeline Stage"
         >
           <div className="flex flex-col gap-4">
-            <p className="text-sm text-[#0F292B] leading-relaxed">
+            <p className="text-sm text-on-surface leading-relaxed">
               Are you sure you want to delete the stage <strong>"{stageToDelete.title}"</strong>?
             </p>
 
@@ -1734,7 +1763,7 @@ export function StaffLeadsPage() {
                 </div>
               </div>
             ) : (
-              <p className="text-xs text-[#4A6062]">
+              <p className="text-xs text-on-surface-variant">
                 This stage has no active leads and will be permanently removed from your pipeline.
               </p>
             )}

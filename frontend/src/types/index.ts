@@ -331,7 +331,7 @@ export interface ActivityItem {
   entityId: string;
   type: string;
   actorId?: { _id: string; name: string; role?: string } | string;
-  meta?: Record<string, any>;
+  meta?: Record<string, unknown>;
   at: string;
 }
 

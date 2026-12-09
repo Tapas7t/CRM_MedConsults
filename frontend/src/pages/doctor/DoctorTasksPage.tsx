@@ -80,7 +80,7 @@ export function DoctorTasksPage() {
   } = useQuery({
     queryKey: ['doctor-tasks', activeTab, priorityFilter],
     queryFn: async () => {
-      const params: Record<string, any> = { tab: activeTab, limit: 50 };
+      const params: Record<string, string | number> = { tab: activeTab, limit: 50 };
       if (priorityFilter) params.priority = priorityFilter;
       const res = await api.get<ApiSuccessResponse<{ tasks: TaskItem[] }>>('/tasks', { params });
       return res.data.data.tasks || [];
@@ -171,7 +171,7 @@ export function DoctorTasksPage() {
       queryClient.invalidateQueries({ queryKey: ['doctor-tasks'] });
       queryClient.invalidateQueries({ queryKey: ['doctor-task-tab-counts'] });
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setFormError(apiErr.message);
     },
@@ -200,7 +200,7 @@ export function DoctorTasksPage() {
       queryClient.invalidateQueries({ queryKey: ['doctor-tasks'] });
       queryClient.invalidateQueries({ queryKey: ['doctor-task-tab-counts'] });
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setEditError(apiErr.message);
     },
@@ -217,7 +217,7 @@ export function DoctorTasksPage() {
       queryClient.invalidateQueries({ queryKey: ['doctor-tasks'] });
       queryClient.invalidateQueries({ queryKey: ['doctor-task-tab-counts'] });
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       showToastError('Delete failed', apiErr.message);
     },
@@ -275,7 +275,7 @@ export function DoctorTasksPage() {
             { id: 'completed', label: `Completed (${tabCounts.completed})` },
           ]}
           activeTab={activeTab}
-          onChange={(id) => setActiveTab(id as any)}
+          onChange={(id) => setActiveTab(id as 'today' | 'upcoming' | 'overdue' | 'completed')}
         />
 
         <div className="w-48">
@@ -342,7 +342,7 @@ export function DoctorTasksPage() {
                     onClick={() =>
                       toggleMutation.mutate({ taskId: task._id, isCompleted })
                     }
-                    className="mt-0.5 text-[#3FA396] hover:text-[#0D3B3E] transition-colors focus:outline-none"
+                    className="mt-0.5 text-secondary hover:text-primary transition-colors focus:outline-none"
                     aria-label={isCompleted ? 'Mark task open' : 'Mark task completed'}
                   >
                     <Icon
@@ -356,7 +356,7 @@ export function DoctorTasksPage() {
                     <div className="flex items-center gap-2 flex-wrap">
                       <span
                         className={`text-sm font-bold truncate ${
-                          isCompleted ? 'line-through text-[#4A6062]' : 'text-[#0F292B]'
+                          isCompleted ? 'line-through text-on-surface-variant' : 'text-on-surface'
                         }`}
                       >
                         {task.title}
@@ -368,12 +368,12 @@ export function DoctorTasksPage() {
                     </div>
 
                     {task.description && (
-                      <p className="text-xs text-[#4A6062] mt-0.5 line-clamp-2">
+                      <p className="text-xs text-on-surface-variant mt-0.5 line-clamp-2">
                         {task.description}
                       </p>
                     )}
 
-                    <div className="flex items-center gap-3 text-[11px] text-[#4A6062] mt-1.5 flex-wrap">
+                    <div className="flex items-center gap-3 text-[11px] text-on-surface-variant mt-1.5 flex-wrap">
                       <span>Due: {formatKolkataDate(task.dueDate)}</span>
                       {patientName && (
                         <span className="flex items-center gap-1 text-teal-700 font-medium">

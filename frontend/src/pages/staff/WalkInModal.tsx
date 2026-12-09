@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, getApiError } from '../../lib/api';
 import { Modal } from '../../components/ui/Modal';
@@ -90,7 +90,9 @@ export function WalkInModal({ isOpen, onClose, onSuccess }: WalkInModalProps) {
   const availableSlots: Slot[] = slotsData?.slots || [];
 
   // Reset form on open/close
-  useEffect(() => {
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  if (isOpen !== prevIsOpen) {
+    setPrevIsOpen(isOpen);
     if (!isOpen) {
       setPatientMode('new');
       setSearchPhone('');
@@ -104,17 +106,18 @@ export function WalkInModal({ isOpen, onClose, onSuccess }: WalkInModalProps) {
       setReason('');
       setFormError(null);
       setConfirmedData(null);
-    } else if (doctors.length > 0 && !doctorId) {
-      setDoctorId(doctors[0]._id);
-      setSelectedSlot(null);
     }
-  }, [isOpen, doctors]);
+  }
+  if (isOpen && doctors.length > 0 && !doctorId) {
+    setDoctorId(doctors[0]._id);
+    setSelectedSlot(null);
+  }
 
   // Walk-in creation mutation
   const walkInMutation = useMutation({
     mutationFn: async () => {
       setFormError(null);
-      const payload: Record<string, any> = {
+      const payload: Record<string, string | undefined> = {
         doctorId,
         reason: reason.trim() || undefined,
       };
@@ -166,7 +169,7 @@ export function WalkInModal({ isOpen, onClose, onSuccess }: WalkInModalProps) {
         onSuccess(appointment);
       }
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setFormError(apiErr.message);
     },
@@ -197,19 +200,19 @@ export function WalkInModal({ isOpen, onClose, onSuccess }: WalkInModalProps) {
               <span>Token Active</span>
             </div>
 
-            <span className="text-xs uppercase tracking-widest text-[#4A6062] font-semibold">
+            <span className="text-xs uppercase tracking-widest text-on-surface-variant font-semibold">
               Daily OPD Token
             </span>
-            <span className="text-5xl font-black font-headline text-[#0F292B] my-2 tracking-tight">
+            <span className="text-5xl font-black font-headline text-on-surface my-2 tracking-tight">
               #{String(confirmedData.tokenNumber).padStart(2, '0')}
             </span>
 
-            <p className="font-bold text-base text-[#0F292B]">{confirmedData.patientName}</p>
-            <p className="text-xs text-[#4A6062] mt-0.5">
+            <p className="font-bold text-base text-on-surface">{confirmedData.patientName}</p>
+            <p className="text-xs text-on-surface-variant mt-0.5">
               {confirmedData.doctorName} • {confirmedData.specialty} ({confirmedData.clinicRoom})
             </p>
 
-            <div className="mt-4 pt-4 border-t border-teal-100/80 w-full flex items-center justify-around text-xs text-[#0D3B3E] font-medium">
+            <div className="mt-4 pt-4 border-t border-teal-100/80 w-full flex items-center justify-around text-xs text-primary font-medium">
               <span>Appointment Code: <strong className="font-mono">{confirmedData.appointmentCode}</strong></span>
               <span>Time: <strong>{confirmedData.slotTime}</strong></span>
               <span>Payment: <strong>Pay at clinic</strong></span>
@@ -256,7 +259,7 @@ export function WalkInModal({ isOpen, onClose, onSuccess }: WalkInModalProps) {
 
           {/* 1. Patient Selection Mode */}
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-semibold text-[#0F292B] uppercase tracking-wider">
+            <span className="text-xs font-semibold text-on-surface uppercase tracking-wider">
               Patient Information
             </span>
             <div className="grid grid-cols-2 gap-2 p-1 bg-surface-container rounded-xl">
@@ -265,8 +268,8 @@ export function WalkInModal({ isOpen, onClose, onSuccess }: WalkInModalProps) {
                 onClick={() => setPatientMode('new')}
                 className={`py-1.5 text-xs font-bold rounded-lg transition-all ${
                   patientMode === 'new'
-                    ? 'bg-white text-[#0D3B3E] shadow-xs'
-                    : 'text-[#4A6062] hover:text-[#0F292B]'
+                    ? 'bg-white text-primary shadow-xs'
+                    : 'text-on-surface-variant hover:text-on-surface'
                 }`}
               >
                 New Patient
@@ -276,8 +279,8 @@ export function WalkInModal({ isOpen, onClose, onSuccess }: WalkInModalProps) {
                 onClick={() => setPatientMode('existing')}
                 className={`py-1.5 text-xs font-bold rounded-lg transition-all ${
                   patientMode === 'existing'
-                    ? 'bg-white text-[#0D3B3E] shadow-xs'
-                    : 'text-[#4A6062] hover:text-[#0F292B]'
+                    ? 'bg-white text-primary shadow-xs'
+                    : 'text-on-surface-variant hover:text-on-surface'
                 }`}
               >
                 Existing Patient Lookup
@@ -301,7 +304,7 @@ export function WalkInModal({ isOpen, onClose, onSuccess }: WalkInModalProps) {
               </FormField>
 
               {isSearching && (
-                <p className="text-xs text-[#4A6062] flex items-center gap-1.5">
+                <p className="text-xs text-on-surface-variant flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
                   <span>Searching patient directory...</span>
                 </p>
@@ -319,8 +322,8 @@ export function WalkInModal({ isOpen, onClose, onSuccess }: WalkInModalProps) {
                       <div className="flex items-center gap-2.5">
                         <Avatar name={p.name} size="sm" />
                         <div>
-                          <p className="text-xs font-bold text-[#0F292B]">{p.name}</p>
-                          <p className="text-[11px] text-[#4A6062]">{p.phone} • {p.patientCode}</p>
+                          <p className="text-xs font-bold text-on-surface">{p.name}</p>
+                          <p className="text-[11px] text-on-surface-variant">{p.phone} • {p.patientCode}</p>
                         </div>
                       </div>
                       <Badge variant="teal" size="sm">Select</Badge>
@@ -334,8 +337,8 @@ export function WalkInModal({ isOpen, onClose, onSuccess }: WalkInModalProps) {
                   <div className="flex items-center gap-3">
                     <Avatar name={selectedPatient.name} size="md" />
                     <div>
-                      <p className="text-xs font-bold text-[#0F292B]">{selectedPatient.name}</p>
-                      <p className="text-[11px] text-[#4A6062]">
+                      <p className="text-xs font-bold text-on-surface">{selectedPatient.name}</p>
+                      <p className="text-[11px] text-on-surface-variant">
                         {selectedPatient.phone} • Code: {selectedPatient.patientCode}
                       </p>
                     </div>
@@ -382,7 +385,7 @@ export function WalkInModal({ isOpen, onClose, onSuccess }: WalkInModalProps) {
                 <Select
                   id="walkin-gender"
                   value={gender}
-                  onChange={(e) => setGender(e.target.value as any)}
+                  onChange={(e) => setGender(e.target.value as 'male' | 'female' | 'other')}
                 >
                   <option value="male">Male</option>
                   <option value="female">Female</option>
@@ -414,10 +417,10 @@ export function WalkInModal({ isOpen, onClose, onSuccess }: WalkInModalProps) {
           {/* 2.1 Consultation Slot / Timing Selection */}
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#0F292B] uppercase tracking-wider">
+              <span className="text-xs font-semibold text-on-surface uppercase tracking-wider">
                 Slot Timing (Today)
               </span>
-              <span className="text-[11px] text-[#4A6062]">
+              <span className="text-[11px] text-on-surface-variant">
                 {availableSlots.length} available slot{availableSlots.length === 1 ? '' : 's'}
               </span>
             </div>
@@ -429,8 +432,8 @@ export function WalkInModal({ isOpen, onClose, onSuccess }: WalkInModalProps) {
                 onClick={() => setSelectedSlot(null)}
                 className={`flex-1 py-2 px-3 text-xs font-semibold rounded-xl border transition-all flex items-center justify-center gap-1.5 ${
                   selectedSlot === null
-                    ? 'bg-[#0D3B3E] text-white border-[#0D3B3E] shadow-xs'
-                    : 'bg-white text-[#0F292B] border-teal-200/60 hover:bg-teal-50/40'
+                    ? 'bg-primary text-white border-primary shadow-xs'
+                    : 'bg-white text-on-surface border-teal-200/60 hover:bg-teal-50/40'
                 }`}
               >
                 <span className="material-symbols-outlined text-[16px]">bolt</span>
@@ -440,13 +443,13 @@ export function WalkInModal({ isOpen, onClose, onSuccess }: WalkInModalProps) {
 
             {/* Slots Grid */}
             {isSlotsLoading ? (
-              <div className="p-3 text-xs text-[#4A6062] flex items-center justify-center gap-2 bg-teal-50/30 rounded-xl border border-teal-100/50">
+              <div className="p-3 text-xs text-on-surface-variant flex items-center justify-center gap-2 bg-teal-50/30 rounded-xl border border-teal-100/50">
                 <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
                 <span>Checking available slots for today...</span>
               </div>
             ) : availableSlots.length > 0 ? (
               <div className="flex flex-col gap-1.5">
-                <span className="text-[11px] text-[#4A6062]">Or pick a specific available consultation slot:</span>
+                <span className="text-[11px] text-on-surface-variant">Or pick a specific available consultation slot:</span>
                 <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5 max-h-36 overflow-y-auto p-1.5 border border-teal-100 rounded-xl bg-teal-50/20">
                   {availableSlots.map((slot) => {
                     const isSelected = selectedSlot?.start === slot.start;
@@ -457,8 +460,8 @@ export function WalkInModal({ isOpen, onClose, onSuccess }: WalkInModalProps) {
                         onClick={() => setSelectedSlot(slot)}
                         className={`py-1.5 px-2 rounded-lg text-xs font-medium border text-center transition-all ${
                           isSelected
-                            ? 'bg-[#3FA396] text-white border-[#3FA396] shadow-xs font-bold'
-                            : 'bg-white text-[#0D3B3E] border-teal-100 hover:border-teal-300 hover:bg-teal-50/50'
+                            ? 'bg-secondary text-white border-secondary shadow-xs font-bold'
+                            : 'bg-white text-primary border-teal-100 hover:border-teal-300 hover:bg-teal-50/50'
                         }`}
                       >
                         {formatKolkataTime(slot.start)}

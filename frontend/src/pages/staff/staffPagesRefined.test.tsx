@@ -15,7 +15,7 @@ vi.mock('../../lib/api', () => ({
     patch: vi.fn(),
     delete: vi.fn(),
   },
-  getApiError: (err: any) => ({ message: err?.message || 'Error' }),
+  getApiError: (err: unknown) => ({ message: (err as { message?: string })?.message || 'Error' }),
 }));
 
 vi.mock('../../auth/AuthContext', () => ({
@@ -84,7 +84,7 @@ describe('Staff Portal Refinements', () => {
         },
       ];
 
-      (api.get as any).mockImplementation((url: string) => {
+      vi.mocked(api.get).mockImplementation((url: string) => {
         if (url === '/doctors') return Promise.resolve({ data: { data: { doctors: [] } } });
         if (url === '/appointments') {
           return Promise.resolve({
@@ -139,7 +139,7 @@ describe('Staff Portal Refinements', () => {
         },
       ];
 
-      (api.get as any).mockImplementation((url: string) => {
+      vi.mocked(api.get).mockImplementation((url: string) => {
         if (url === '/doctors') return Promise.resolve({ data: { data: { doctors: [] } } });
         if (url === '/appointments') {
           return Promise.resolve({
@@ -178,7 +178,7 @@ describe('Staff Portal Refinements', () => {
 
   describe('Leads Page (/staff/leads)', () => {
     it('always shows all 7 columns in fixed order, including empty New column with No leads', async () => {
-      (api.get as any).mockImplementation((url: string) => {
+      vi.mocked(api.get).mockImplementation((url: string) => {
         if (url.includes('/leads/board')) {
           return Promise.resolve({
             data: {
@@ -244,7 +244,7 @@ describe('Staff Portal Refinements', () => {
     });
 
     it('summary chips show counts without 6-dot drag handles, with draggable pills, visible scrollbar, and Add Stage', async () => {
-      (api.get as any).mockImplementation((url: string) => {
+      vi.mocked(api.get).mockImplementation((url: string) => {
         if (url.includes('/leads/board')) {
           return Promise.resolve({
             data: {
@@ -315,7 +315,7 @@ describe('Staff Portal Refinements', () => {
         },
       ];
 
-      (api.get as any).mockImplementation((url: string) => {
+      vi.mocked(api.get).mockImplementation((url: string) => {
         if (url.includes('tab=today')) {
           return Promise.resolve({ data: { data: { pagination: { total: 2 } } } });
         }
@@ -380,7 +380,7 @@ describe('Staff Portal Refinements', () => {
         },
       ];
 
-      (api.get as any).mockImplementation((url: string) => {
+      vi.mocked(api.get).mockImplementation((url: string) => {
         if (url.includes('/patients')) {
           return Promise.resolve({
             data: {

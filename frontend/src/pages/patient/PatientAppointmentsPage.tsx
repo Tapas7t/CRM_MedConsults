@@ -166,10 +166,10 @@ export function PatientAppointmentsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-headline text-2xl sm:text-3xl font-bold text-[#0F292B] tracking-tight">
+          <h1 className="font-headline text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
             Consultation Appointments
           </h1>
-          <p className="text-xs sm:text-sm text-[#4A6062] mt-1">
+          <p className="text-xs sm:text-sm text-on-surface-variant mt-1">
             Review confirmed doctor visits, reschedule consultation dates, and download digital OPD passes.
           </p>
         </div>
@@ -210,7 +210,7 @@ export function PatientAppointmentsPage() {
         ) : isError ? (
           <div className="p-12 text-center flex flex-col items-center gap-3">
             <span className="material-symbols-outlined text-3xl text-error">error</span>
-            <span className="font-bold text-[#0F292B]">Failed to load appointments</span>
+            <span className="font-bold text-on-surface">Failed to load appointments</span>
             <Button variant="secondary" size="sm" onClick={() => refetch()}>
               Retry
             </Button>
@@ -253,8 +253,8 @@ export function PatientAppointmentsPage() {
                 >
                   {/* Left: Token, Doctor, Date & Time */}
                   <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-200/80 flex flex-col items-center justify-center shrink-0 text-[#0D3B3E] shadow-xs">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#3FA396]">Token</span>
+                    <div className="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-200/80 flex flex-col items-center justify-center shrink-0 text-primary shadow-xs">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-secondary">Token</span>
                       <span className="font-headline text-lg font-black leading-none mt-0.5">
                         #{String(apt.tokenNumber).padStart(2, '0')}
                       </span>
@@ -262,16 +262,16 @@ export function PatientAppointmentsPage() {
 
                     <div className="flex flex-col">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-headline text-base font-bold text-[#0F292B]">
+                        <span className="font-headline text-base font-bold text-on-surface">
                           {doc.name}
                         </span>
                         {getStatusBadge(apt.status)}
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#4A6062] mt-1">
-                        <span className="font-semibold text-[#3FA396]">{doc.specialty}</span>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-on-surface-variant mt-1">
+                        <span className="font-semibold text-secondary">{doc.specialty}</span>
                         <span>•</span>
-                        <span className="font-medium text-[#0F292B]">
+                        <span className="font-medium text-on-surface">
                           {formatKolkataDate(apt.start, {
                             weekday: 'short',
                             day: 'numeric',
@@ -286,7 +286,7 @@ export function PatientAppointmentsPage() {
                       </div>
 
                       {apt.reason && (
-                        <p className="text-xs text-[#4A6062] mt-1.5 italic bg-[#F4FBF9] px-2.5 py-1 rounded-md border border-teal-100/60 max-w-lg">
+                        <p className="text-xs text-on-surface-variant mt-1.5 italic bg-surface-container-low px-2.5 py-1 rounded-md border border-teal-100/60 max-w-lg">
                           &ldquo;{apt.reason}&rdquo;
                         </p>
                       )}
@@ -375,7 +375,7 @@ export function PatientAppointmentsPage() {
           </div>
         }
       >
-        <div className="flex flex-col gap-3 text-xs text-[#0F292B]">
+        <div className="flex flex-col gap-3 text-xs text-on-surface">
           <p>
             Are you sure you want to cancel your consultation with{' '}
             <strong>
@@ -393,12 +393,12 @@ export function PatientAppointmentsPage() {
                 })}
             </strong>?
           </p>
-          <p className="text-[#4A6062]">
+          <p className="text-on-surface-variant">
             Your sequential OPD token #{cancellingAppointment?.tokenNumber} will be released. Patients can cancel up to 2 hours before the scheduled time.
           </p>
 
           <div className="flex flex-col gap-1 mt-1">
-            <label htmlFor="modal-cancel-reason" className="font-bold text-[#4A6062]">
+            <label htmlFor="modal-cancel-reason" className="font-bold text-on-surface-variant">
               Reason for cancellation (optional)
             </label>
             <textarea
@@ -408,7 +408,7 @@ export function PatientAppointmentsPage() {
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
               placeholder="e.g. Schedule conflict, feeling better..."
-              className="w-full p-2.5 rounded-xl border border-teal-200/80 bg-[#F4FBF9] text-xs focus:ring-2 focus:ring-[#3FA396] outline-none"
+              className="w-full p-2.5 rounded-xl border border-teal-200/80 bg-surface-container-low text-xs focus:ring-2 focus:ring-secondary outline-none"
             />
           </div>
 
@@ -454,14 +454,14 @@ export function PatientAppointmentsPage() {
           </div>
         }
       >
-        <div className="flex flex-col gap-4 text-xs text-[#0F292B]">
-          <p className="text-[#4A6062]">
+        <div className="flex flex-col gap-4 text-xs text-on-surface">
+          <p className="text-on-surface-variant">
             Select a new date and available time slot. Rescheduling will assign a new sequential daily token for the selected day.
           </p>
 
           {/* Date Picker Input */}
-          <div className="flex items-center justify-between p-3 rounded-xl bg-[#F4FBF9] border border-teal-100">
-            <label htmlFor="reschedule-date" className="font-bold text-[#0F292B]">
+          <div className="flex items-center justify-between p-3 rounded-xl bg-surface-container-low border border-teal-100">
+            <label htmlFor="reschedule-date" className="font-bold text-on-surface">
               Choose Date:
             </label>
             <input
@@ -474,13 +474,13 @@ export function PatientAppointmentsPage() {
                 setRescheduleSlot(null);
                 setRescheduleError(null);
               }}
-              className="px-3 py-1.5 rounded-lg border border-teal-200 bg-white font-semibold text-xs text-[#0D3B3E] outline-none"
+              className="px-3 py-1.5 rounded-lg border border-teal-200 bg-white font-semibold text-xs text-primary outline-none"
             />
           </div>
 
           {/* Slots Viewport */}
           <div className="flex flex-col gap-2">
-            <span className="font-bold text-[#0F292B]">Available Slots for {rescheduleDate}</span>
+            <span className="font-bold text-on-surface">Available Slots for {rescheduleDate}</span>
 
             {isRescheduleSlotsLoading ? (
               <div className="grid grid-cols-3 gap-2 py-4">
@@ -489,14 +489,14 @@ export function PatientAppointmentsPage() {
                 ))}
               </div>
             ) : slots.length === 0 ? (
-              <div className="p-4 rounded-xl bg-teal-50/40 text-center text-[#4A6062]">
+              <div className="p-4 rounded-xl bg-teal-50/40 text-center text-on-surface-variant">
                 No available slots on this date. Please choose another date.
               </div>
             ) : (
               <div className="flex flex-col gap-3 max-h-60 overflow-y-auto pr-1">
                 {morningSlots.length > 0 && (
                   <div>
-                    <span className="text-[11px] font-bold text-[#4A6062]">Morning</span>
+                    <span className="text-[11px] font-bold text-on-surface-variant">Morning</span>
                     <div className="grid grid-cols-4 gap-2 mt-1">
                       {morningSlots.map((s) => {
                         const isChosen = rescheduleSlot?.start === s.start;
@@ -507,8 +507,8 @@ export function PatientAppointmentsPage() {
                             onClick={() => setRescheduleSlot(s)}
                             className={`py-1.5 rounded-lg text-xs font-bold transition-colors ${
                               isChosen
-                                ? 'bg-[#3FA396] text-white'
-                                : 'bg-white border border-teal-200 text-[#0F292B] hover:bg-teal-50'
+                                ? 'bg-secondary text-white'
+                                : 'bg-white border border-teal-200 text-on-surface hover:bg-teal-50'
                             }`}
                           >
                             {formatKolkataTime(s.start)}
@@ -521,7 +521,7 @@ export function PatientAppointmentsPage() {
 
                 {afternoonSlots.length > 0 && (
                   <div>
-                    <span className="text-[11px] font-bold text-[#4A6062]">Afternoon</span>
+                    <span className="text-[11px] font-bold text-on-surface-variant">Afternoon</span>
                     <div className="grid grid-cols-4 gap-2 mt-1">
                       {afternoonSlots.map((s) => {
                         const isChosen = rescheduleSlot?.start === s.start;
@@ -532,8 +532,8 @@ export function PatientAppointmentsPage() {
                             onClick={() => setRescheduleSlot(s)}
                             className={`py-1.5 rounded-lg text-xs font-bold transition-colors ${
                               isChosen
-                                ? 'bg-[#3FA396] text-white'
-                                : 'bg-white border border-teal-200 text-[#0F292B] hover:bg-teal-50'
+                                ? 'bg-secondary text-white'
+                                : 'bg-white border border-teal-200 text-on-surface hover:bg-teal-50'
                             }`}
                           >
                             {formatKolkataTime(s.start)}
@@ -546,7 +546,7 @@ export function PatientAppointmentsPage() {
 
                 {eveningSlots.length > 0 && (
                   <div>
-                    <span className="text-[11px] font-bold text-[#4A6062]">Evening</span>
+                    <span className="text-[11px] font-bold text-on-surface-variant">Evening</span>
                     <div className="grid grid-cols-4 gap-2 mt-1">
                       {eveningSlots.map((s) => {
                         const isChosen = rescheduleSlot?.start === s.start;
@@ -557,8 +557,8 @@ export function PatientAppointmentsPage() {
                             onClick={() => setRescheduleSlot(s)}
                             className={`py-1.5 rounded-lg text-xs font-bold transition-colors ${
                               isChosen
-                                ? 'bg-[#3FA396] text-white'
-                                : 'bg-white border border-teal-200 text-[#0F292B] hover:bg-teal-50'
+                                ? 'bg-secondary text-white'
+                                : 'bg-white border border-teal-200 text-on-surface hover:bg-teal-50'
                             }`}
                           >
                             {formatKolkataTime(s.start)}

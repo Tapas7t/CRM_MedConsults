@@ -20,16 +20,16 @@ export function PageHeader({
   return (
     <div className={`flex flex-col gap-2 pb-6 border-b border-teal-100 ${className}`}>
       {breadcrumbs && breadcrumbs.length > 0 && (
-        <nav aria-label="Breadcrumbs" className="flex items-center gap-1.5 text-xs text-[#4A6062] mb-1">
+        <nav aria-label="Breadcrumbs" className="flex items-center gap-1.5 text-xs text-on-surface-variant mb-1">
           {breadcrumbs.map((crumb, idx) => (
             <React.Fragment key={crumb.label}>
               {idx > 0 && <span className="text-teal-200">/</span>}
               {crumb.href ? (
-                <a href={crumb.href} className="hover:text-[#0D3B3E] transition-colors">
+                <a href={crumb.href} className="hover:text-primary transition-colors">
                   {crumb.label}
                 </a>
               ) : (
-                <span className="font-semibold text-[#0F292B]">{crumb.label}</span>
+                <span className="font-semibold text-on-surface">{crumb.label}</span>
               )}
             </React.Fragment>
           ))}
@@ -39,13 +39,13 @@ export function PageHeader({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-[#0F292B] tracking-tight font-headline">
+            <h1 className="text-2xl font-bold text-on-surface tracking-tight font-headline">
               {title}
             </h1>
             {badge && <div>{badge}</div>}
           </div>
           {subtitle && (
-            <p className="text-sm text-[#4A6062] mt-1 max-w-2xl">{subtitle}</p>
+            <p className="text-sm text-on-surface-variant mt-1 max-w-2xl">{subtitle}</p>
           )}
         </div>
 

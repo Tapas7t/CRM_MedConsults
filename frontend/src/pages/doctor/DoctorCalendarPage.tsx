@@ -48,8 +48,9 @@ export function DoctorCalendarPage() {
   const { data: doctorProfile } = useQuery({
     queryKey: ['doctor-me'],
     queryFn: async () => {
-      const res = await api.get<ApiSuccessResponse<any>>('/doctors/me');
-      return (res.data.data?.doctor || res.data.data) as DoctorProfile;
+      const res = await api.get<ApiSuccessResponse<DoctorProfile | { doctor: DoctorProfile }>>('/doctors/me');
+      const payload = res.data.data;
+      return 'doctor' in payload ? payload.doctor : payload;
     },
   });
 
@@ -165,7 +166,7 @@ export function DoctorCalendarPage() {
       queryClient.invalidateQueries({ queryKey: ['doctor-calendar-appointments'] });
       queryClient.invalidateQueries({ queryKey: ['queue-today'] });
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setActionError(apiErr.message);
     },
@@ -182,7 +183,7 @@ export function DoctorCalendarPage() {
       queryClient.invalidateQueries({ queryKey: ['doctor-calendar-appointments'] });
       queryClient.invalidateQueries({ queryKey: ['queue-today'] });
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setActionError(apiErr.message);
     },
@@ -200,7 +201,7 @@ export function DoctorCalendarPage() {
       queryClient.invalidateQueries({ queryKey: ['doctor-calendar-appointments'] });
       queryClient.invalidateQueries({ queryKey: ['queue-today'] });
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setActionError(apiErr.message);
     },
@@ -244,7 +245,9 @@ export function DoctorCalendarPage() {
         )
       );
 
-      const blocked = isDateBlocked(dateStr);
+      const blocked = Boolean(
+        doctorProfile?.blockedDates?.some((b) => b.date === dateStr)
+      );
       const isToday = dateStr === todayKolkata;
 
       // Filter appointments on this day
@@ -274,14 +277,15 @@ export function DoctorCalendarPage() {
   const getPatientName = (apt?: Appointment | null): string => {
     if (!apt) return '';
     if (apt.patient && typeof apt.patient === 'object' && apt.patient.name) return apt.patient.name;
-    if (apt.patientId && typeof apt.patientId === 'object' && (apt.patientId as any).name)
-      return (apt.patientId as any).name;
+    if (apt.patientId && typeof apt.patientId === 'object' && 'name' in apt.patientId && apt.patientId.name)
+      return apt.patientId.name;
     return 'Registered Patient';
   };
 
   const getPatientAge = (apt?: Appointment | null): string => {
     if (!apt) return '';
-    const dob = (apt.patient as any)?.dob || (apt.patientId as any)?.dob;
+    const pObj = (apt.patient || (typeof apt.patientId === 'object' ? apt.patientId : null)) as { dob?: string } | null;
+    const dob = pObj?.dob;
     if (!dob) return '';
     const birthYear = new Date(dob).getFullYear();
     const currentYear = new Date().getFullYear();
@@ -362,7 +366,7 @@ export function DoctorCalendarPage() {
 
           <span
             data-testid="calendar-period-label"
-            className="text-sm font-bold font-headline text-[#0F292B] ml-2"
+            className="text-sm font-bold font-headline text-on-surface ml-2"
           >
             {dateRange.label}
           </span>
@@ -424,13 +428,13 @@ export function DoctorCalendarPage() {
                 {/* Column Day Header */}
                 <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
                   <div className="flex flex-col">
-                    <span className="text-xs font-bold text-[#0F292B] uppercase">
+                    <span className="text-xs font-bold text-on-surface uppercase">
                       {dayName}
                     </span>
-                    <span className="text-[11px] text-[#4A6062] font-medium">{dayNum}</span>
+                    <span className="text-[11px] text-on-surface-variant font-medium">{dayNum}</span>
                   </div>
                   {col.isToday && (
-                    <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#3FA396] text-white">
+                    <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-secondary text-white">
                       Today
                     </span>
                   )}
@@ -444,11 +448,11 @@ export function DoctorCalendarPage() {
                 {/* Day Content Area */}
                 <div className="flex-1 flex flex-col gap-2 overflow-y-auto max-h-[500px]">
                   {col.isBlocked ? (
-                    <div className="flex-1 flex items-center justify-center p-3 text-center text-xs text-[#4A6062] italic">
+                    <div className="flex-1 flex items-center justify-center p-3 text-center text-xs text-on-surface-variant italic">
                       Clinician on scheduled leave
                     </div>
                   ) : col.appointments.length === 0 ? (
-                    <div className="flex-1 flex items-center justify-center p-3 text-center text-[11px] text-[#4A6062] italic">
+                    <div className="flex-1 flex items-center justify-center p-3 text-center text-[11px] text-on-surface-variant italic">
                       {col.isWorkingDay ? 'No bookings' : 'Off-duty'}
                     </div>
                   ) : (
@@ -460,13 +464,13 @@ export function DoctorCalendarPage() {
                         onClick={() => setSelectedAppointment(apt)}
                         className="w-full text-left p-2.5 rounded-xl border border-teal-100 hover:border-teal-300 bg-white shadow-xs hover:shadow-sm transition-all focus-visible:ring-2 focus-visible:ring-secondary outline-none cursor-pointer group"
                       >
-                        <div className="flex items-center justify-between text-[11px] text-[#4A6062] mb-1">
+                        <div className="flex items-center justify-between text-[11px] text-on-surface-variant mb-1">
                           <span className="font-mono font-bold text-teal-800">
                             #{apt.tokenNumber}
                           </span>
                           <span className="font-mono">{formatKolkataTime(apt.start)}</span>
                         </div>
-                        <p className="text-xs font-bold text-[#0F292B] truncate group-hover:text-[#0D3B3E]">
+                        <p className="text-xs font-bold text-on-surface truncate group-hover:text-primary">
                           {getPatientName(apt)}
                         </p>
                         <div className="mt-1.5">
@@ -488,11 +492,11 @@ export function DoctorCalendarPage() {
         <Card data-testid="calendar-day-view" className="p-6 flex flex-col gap-4">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2">
-              <h3 className="text-base font-bold font-headline text-[#0F292B]">
+              <h3 className="text-base font-bold font-headline text-on-surface">
                 {formatKolkataDate(new Date(`${currentDateStr}T12:00:00+05:30`))}
               </h3>
               {currentDateStr === todayKolkata && (
-                <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-[#3FA396] text-white">
+                <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-secondary text-white">
                   Today
                 </span>
               )}
@@ -502,7 +506,7 @@ export function DoctorCalendarPage() {
                 </span>
               )}
             </div>
-            <span className="text-xs text-[#4A6062]">
+            <span className="text-xs text-on-surface-variant">
               {appointments.length} consultation{appointments.length === 1 ? '' : 's'} scheduled
             </span>
           </div>
@@ -519,7 +523,7 @@ export function DoctorCalendarPage() {
                 <div
                   key={apt._id}
                   onClick={() => setSelectedAppointment(apt)}
-                  className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 rounded-2xl bg-[#F6FCFA] border border-teal-100 hover:border-teal-300 transition-colors cursor-pointer gap-3"
+                  className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 rounded-2xl bg-surface-container-low border border-teal-100 hover:border-teal-300 transition-colors cursor-pointer gap-3"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
                     <div className="w-12 h-12 rounded-xl bg-teal-100 text-teal-900 flex items-center justify-center font-mono font-bold text-sm shrink-0">
@@ -527,7 +531,7 @@ export function DoctorCalendarPage() {
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold text-[#0F292B] truncate">
+                        <span className="text-sm font-bold text-on-surface truncate">
                           {getPatientName(apt)}
                         </span>
                         <StatusChip
@@ -535,7 +539,7 @@ export function DoctorCalendarPage() {
                           variant={getAppointmentStatusVariant(apt.status)}
                         />
                       </div>
-                      <p className="text-xs text-[#4A6062] truncate mt-0.5">
+                      <p className="text-xs text-on-surface-variant truncate mt-0.5">
                         {apt.reason || 'General specialist consultation'} •{' '}
                         {formatKolkataTime(apt.start)} – {formatKolkataTime(apt.end)}
                       </p>
@@ -554,10 +558,10 @@ export function DoctorCalendarPage() {
         /* ======================== MONTH VIEW ======================== */
         <Card data-testid="calendar-month-view" className="p-6">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
-            <h3 className="text-base font-bold font-headline text-[#0F292B]">
+            <h3 className="text-base font-bold font-headline text-on-surface">
               {dateRange.label}
             </h3>
-            <span className="text-xs text-[#4A6062]">
+            <span className="text-xs text-on-surface-variant">
               Total {appointments.length} consultations
             </span>
           </div>
@@ -566,7 +570,7 @@ export function DoctorCalendarPage() {
             {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
               <div
                 key={d}
-                className="text-center font-bold text-xs uppercase text-[#4A6062] py-2"
+                className="text-center font-bold text-xs uppercase text-on-surface-variant py-2"
               >
                 {d}
               </div>
@@ -611,7 +615,7 @@ export function DoctorCalendarPage() {
                       : 'bg-slate-50/40 border-slate-200/60'
                   }`}
                 >
-                  <span className={`text-xs font-bold ${isToday ? 'text-teal-800' : 'text-[#0F292B]'}`}>
+                  <span className={`text-xs font-bold ${isToday ? 'text-teal-800' : 'text-on-surface'}`}>
                     {dayNum}
                   </span>
                   {count > 0 && (
@@ -628,10 +632,10 @@ export function DoctorCalendarPage() {
         /* ======================== AGENDA VIEW ======================== */
         <Card data-testid="calendar-agenda-view" className="p-6 flex flex-col gap-4">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 className="text-base font-bold font-headline text-[#0F292B]">
+            <h3 className="text-base font-bold font-headline text-on-surface">
               Chronological Consultation Agenda
             </h3>
-            <span className="text-xs text-[#4A6062]">
+            <span className="text-xs text-on-surface-variant">
               {appointments.length} upcoming appointments
             </span>
           </div>
@@ -656,7 +660,7 @@ export function DoctorCalendarPage() {
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-[#0F292B] truncate">
+                        <span className="text-xs font-bold text-on-surface truncate">
                           {getPatientName(apt)}
                         </span>
                         <StatusChip
@@ -664,7 +668,7 @@ export function DoctorCalendarPage() {
                           variant={getAppointmentStatusVariant(apt.status)}
                         />
                       </div>
-                      <p className="text-[11px] text-[#4A6062] truncate mt-0.5">
+                      <p className="text-[11px] text-on-surface-variant truncate mt-0.5">
                         {formatKolkataDate(apt.start)} • {formatKolkataTime(apt.start)} –{' '}
                         {formatKolkataTime(apt.end)} • {apt.reason || 'General appointment'}
                       </p>
@@ -739,7 +743,7 @@ export function DoctorCalendarPage() {
             {/* Status & Code */}
             <div className="flex items-center justify-between p-3.5 rounded-xl bg-teal-50/50 border border-teal-100">
               <div className="flex flex-col">
-                <span className="text-[10px] uppercase font-bold text-[#4A6062]">Current Status</span>
+                <span className="text-[10px] uppercase font-bold text-on-surface-variant">Current Status</span>
                 <span className="mt-1">
                   <StatusChip
                     label={formatAppointmentStatus(selectedAppointment.status)}
@@ -748,8 +752,8 @@ export function DoctorCalendarPage() {
                 </span>
               </div>
               <div className="flex flex-col text-right">
-                <span className="text-[10px] uppercase font-bold text-[#4A6062]">Appointment Code</span>
-                <span className="font-mono font-bold text-xs text-[#0D3B3E] mt-1">
+                <span className="text-[10px] uppercase font-bold text-on-surface-variant">Appointment Code</span>
+                <span className="font-mono font-bold text-xs text-primary mt-1">
                   {selectedAppointment.appointmentCode}
                 </span>
               </div>
@@ -757,27 +761,27 @@ export function DoctorCalendarPage() {
 
             {/* Patient Details */}
             <div className="flex flex-col gap-2">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#4A6062]">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
                 Patient Information
               </h4>
               <div className="p-3.5 rounded-xl bg-white border border-slate-200/80 flex flex-col gap-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-[#0F292B] text-base">
+                  <span className="font-bold text-on-surface text-base">
                     {getPatientName(selectedAppointment)}
                   </span>
                   {getPatientAge(selectedAppointment) && (
-                    <span className="text-xs text-[#4A6062] font-medium">
+                    <span className="text-xs text-on-surface-variant font-medium">
                       {getPatientAge(selectedAppointment)}
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-[#4A6062]">
+                <p className="text-xs text-on-surface-variant">
                   Reason for visit: {selectedAppointment.reason || 'General specialist consultation'}
                 </p>
                 <div className="pt-2 mt-2 border-t border-slate-100 flex items-center justify-between">
                   <Link
                     to="/doctor/patients"
-                    className="text-xs font-semibold text-teal-700 hover:text-[#0D3B3E] flex items-center gap-1"
+                    className="text-xs font-semibold text-teal-700 hover:text-primary flex items-center gap-1"
                   >
                     <span>View assigned patients directory</span>
                     <Icon name="arrow_forward" size="xs" />
@@ -788,25 +792,25 @@ export function DoctorCalendarPage() {
 
             {/* Schedule Details */}
             <div className="flex flex-col gap-2">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#4A6062]">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
                 Timetable & Slot
               </h4>
               <div className="p-3.5 rounded-xl bg-white border border-slate-200/80 flex flex-col gap-2 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-[#4A6062]">Date</span>
-                  <span className="font-medium text-[#0F292B]">
+                  <span className="text-on-surface-variant">Date</span>
+                  <span className="font-medium text-on-surface">
                     {formatKolkataDate(selectedAppointment.start)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[#4A6062]">Scheduled Slot</span>
-                  <span className="font-mono font-medium text-[#0F292B]">
+                  <span className="text-on-surface-variant">Scheduled Slot</span>
+                  <span className="font-mono font-medium text-on-surface">
                     {formatKolkataTime(selectedAppointment.start)} – {formatKolkataTime(selectedAppointment.end)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[#4A6062]">Consultation Fee</span>
-                  <span className="font-mono font-bold text-[#0D3B3E]">
+                  <span className="text-on-surface-variant">Consultation Fee</span>
+                  <span className="font-mono font-bold text-primary">
                     ₹{selectedAppointment.fee ?? doctorProfile?.consultationFee ?? 800}
                   </span>
                 </div>

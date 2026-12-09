@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, getApiError } from '../../lib/api';
 import { useDocumentMeta } from '../../lib/seo';
@@ -11,6 +11,7 @@ import {
   formatRole,
 } from '../../lib/labels';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { FilterBar } from '../../components/ui/FilterBar';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -68,9 +69,12 @@ export function AdminAuditLogPage() {
   const debouncedActor = useDebouncedValue(actor.trim(), 300);
   const rangeError = from && to && from > to ? 'From date cannot be after To date.' : null;
 
-  useEffect(() => {
+  const filterKey = `${debouncedActor}|${action}|${entityType}|${from}|${to}`;
+  const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
+  if (filterKey !== prevFilterKey) {
+    setPrevFilterKey(filterKey);
     setPage(1);
-  }, [debouncedActor, action, entityType, from, to]);
+  }
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['admin-audit-logs', debouncedActor, action, entityType, from, to, page],
@@ -109,44 +113,46 @@ export function AdminAuditLogPage() {
         badge={data?.pagination ? <StatusChip label={`${data.pagination.total} entries`} variant="teal" /> : undefined}
       />
 
-      <Card padding="md" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
-        <FormField label="Actor" htmlFor="audit-actor">
-          <Input
-            id="audit-actor"
-            type="search"
-            placeholder="Name or email"
-            value={actor}
-            onChange={(e) => setActor(e.target.value)}
-            leftIcon={<Icon name="search" size="sm" />}
-          />
-        </FormField>
-        <FormField label="Action" htmlFor="audit-action">
-          <Select id="audit-action" value={action} onChange={(e) => setAction(e.target.value)}>
-            <option value="">All actions</option>
-            {Object.keys(AUDIT_ACTION_LABELS).map((key) => (
-              <option key={key} value={key}>
-                {formatAuditAction(key)}
-              </option>
-            ))}
-          </Select>
-        </FormField>
-        <FormField label="Entity" htmlFor="audit-entity">
-          <Select id="audit-entity" value={entityType} onChange={(e) => setEntityType(e.target.value)}>
-            <option value="">All entities</option>
-            {Object.keys(AUDIT_ENTITY_LABELS).map((key) => (
-              <option key={key} value={key}>
-                {formatAuditEntity(key)}
-              </option>
-            ))}
-          </Select>
-        </FormField>
-        <FormField label="From" htmlFor="audit-from" error={rangeError || undefined}>
-          <Input id="audit-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-        </FormField>
-        <FormField label="To" htmlFor="audit-to">
-          <Input id="audit-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-        </FormField>
-      </Card>
+      <FilterBar>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end w-full">
+          <FormField label="Actor" htmlFor="audit-actor">
+            <Input
+              id="audit-actor"
+              type="search"
+              placeholder="Name or email"
+              value={actor}
+              onChange={(e) => setActor(e.target.value)}
+              leftIcon={<Icon name="search" size="sm" />}
+            />
+          </FormField>
+          <FormField label="Action" htmlFor="audit-action">
+            <Select id="audit-action" value={action} onChange={(e) => setAction(e.target.value)}>
+              <option value="">All actions</option>
+              {Object.keys(AUDIT_ACTION_LABELS).map((key) => (
+                <option key={key} value={key}>
+                  {formatAuditAction(key)}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+          <FormField label="Entity" htmlFor="audit-entity">
+            <Select id="audit-entity" value={entityType} onChange={(e) => setEntityType(e.target.value)}>
+              <option value="">All entities</option>
+              {Object.keys(AUDIT_ENTITY_LABELS).map((key) => (
+                <option key={key} value={key}>
+                  {formatAuditEntity(key)}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+          <FormField label="From" htmlFor="audit-from" error={rangeError || undefined}>
+            <Input id="audit-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+          </FormField>
+          <FormField label="To" htmlFor="audit-to">
+            <Input id="audit-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+          </FormField>
+        </div>
+      </FilterBar>
 
       {rangeError ? (
         <ErrorState title="Check the date range" message={rangeError} />

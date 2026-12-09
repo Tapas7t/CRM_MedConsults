@@ -33,10 +33,13 @@ vi.mock('../../lib/api', () => ({
     patch: vi.fn(),
     delete: vi.fn(),
   },
-  getApiError: vi.fn((err: any) => ({
-    code: err?.response?.data?.error?.code || 'ERROR',
-    message: err?.response?.data?.error?.message || err?.message || 'Error occurred',
-  })),
+  getApiError: vi.fn((err: unknown) => {
+    const e = err as { response?: { data?: { error?: { code?: string; message?: string } } }; message?: string };
+    return {
+      code: e?.response?.data?.error?.code || 'ERROR',
+      message: e?.response?.data?.error?.message || e?.message || 'Error occurred',
+    };
+  }),
 }));
 
 const mockStaffUser: User = {
@@ -106,14 +109,14 @@ const mockAppointment: Appointment = {
     name: 'Ananya Deshmukh',
     phone: '9820199887',
     patientCode: 'PT-88912',
-  } as any,
+  } as never,
   doctorId: {
     _id: 'doc-1',
     name: 'Dr. Vikram Seth',
     specialty: 'Cardiology',
     clinicRoom: 'Room 204',
     userId: { name: 'Dr. Vikram Seth' },
-  } as any,
+  } as never,
   queueDate: '2026-11-22',
   start: '2026-11-22T04:30:00.000Z',
   end: '2026-11-22T04:45:00.000Z',
@@ -197,15 +200,15 @@ describe('Staff (Reception) Portal Integration Suite', () => {
   it('renders StaffOverviewPage with 4 focused stat cards, appointments table, and compact tasks without removed blocks', async () => {
     vi.mocked(api.get).mockImplementation(async (url: string) => {
       if (url.includes('/appointments?date=')) {
-        return { data: { success: true, data: { appointments: [mockAppointment] } } } as any;
+        return { data: { success: true, data: { appointments: [mockAppointment] } } } as never;
       }
       if (url.includes('/tasks?tab=today')) {
-        return { data: { success: true, data: { tasks: [mockTask] } } } as any;
+        return { data: { success: true, data: { tasks: [mockTask] } } } as never;
       }
       if (url.includes('/leads?stage=new')) {
-        return { data: { success: true, data: { pagination: { total: 4 }, leads: [] } } } as any;
+        return { data: { success: true, data: { pagination: { total: 4 }, leads: [] } } } as never;
       }
-      return { data: { success: true, data: {} } } as any;
+      return { data: { success: true, data: {} } } as never;
     });
 
     renderWithClient(<StaffOverviewPage />);
@@ -239,16 +242,16 @@ describe('Staff (Reception) Portal Integration Suite', () => {
   });
 
   it('shows loading skeletons before data settles and avoids flashing empty state', async () => {
-    let resolveAppts: (val: any) => void;
+    let resolveAppts: (val: unknown) => void;
     const pendingPromise = new Promise((resolve) => {
       resolveAppts = resolve;
     });
 
     vi.mocked(api.get).mockImplementation(async (url: string) => {
       if (url.includes('/appointments?date=')) {
-        return pendingPromise as any;
+        return pendingPromise as never;
       }
-      return { data: { success: true, data: {} } } as any;
+      return { data: { success: true, data: {} } } as never;
     });
 
     renderWithClient(<StaffOverviewPage />);
@@ -267,14 +270,14 @@ describe('Staff (Reception) Portal Integration Suite', () => {
   it('allows reception staff to check in booked patient from overview', async () => {
     vi.mocked(api.get).mockImplementation(async (url: string) => {
       if (url.includes('/appointments')) {
-        return { data: { success: true, data: { appointments: [mockAppointment], counts: { total: 1 } } } } as any;
+        return { data: { success: true, data: { appointments: [mockAppointment], counts: { total: 1 } } } } as never;
       }
-      return { data: { success: true, data: { tasks: [], doctors: mockDoctors, leads: [] } } } as any;
+      return { data: { success: true, data: { tasks: [], doctors: mockDoctors, leads: [] } } } as never;
     });
 
     vi.mocked(api.post).mockResolvedValueOnce({
       data: { success: true, data: { appointment: { ...mockAppointment, status: 'checked_in' } } },
-    } as any);
+    } as never);
 
     renderWithClient(<StaffOverviewPage />);
 
@@ -290,12 +293,12 @@ describe('Staff (Reception) Portal Integration Suite', () => {
   it('renders all 7 columns, handles fixture with 60+ char email, drawer stacked layout, and lost-reason rule', async () => {
     vi.mocked(api.get).mockImplementation(async (url: string) => {
       if (url.includes('/leads/board')) {
-        return { data: { success: true, data: { board: mockFullBoard } } } as any;
+        return { data: { success: true, data: { board: mockFullBoard } } } as never;
       }
       if (url.includes('/timeline')) {
-        return { data: { success: true, data: { timeline: [] } } } as any;
+        return { data: { success: true, data: { timeline: [] } } } as never;
       }
-      return { data: { success: true, data: {} } } as any;
+      return { data: { success: true, data: {} } } as never;
     });
 
     renderWithClient(<StaffLeadsPage />);
@@ -340,7 +343,7 @@ describe('Staff (Reception) Portal Integration Suite', () => {
 
     vi.mocked(api.post).mockResolvedValueOnce({
       data: { success: true, data: { lead: { ...mockLongLead, stage: 'lost' } } },
-    } as any);
+    } as never);
 
     fireEvent.click(confirmLostBtn);
 
@@ -407,7 +410,7 @@ describe('Staff (Reception) Portal Integration Suite', () => {
               },
             },
           },
-        } as any;
+        } as never;
       }
       if (url.includes('/leads')) {
         return {
@@ -415,9 +418,9 @@ describe('Staff (Reception) Portal Integration Suite', () => {
             success: true,
             data: { leads: [mockLongLead], total: 1, page: 1, totalPages: 1 },
           },
-        } as any;
+        } as never;
       }
-      return { data: { success: true, data: {} } } as any;
+      return { data: { success: true, data: {} } } as never;
     });
 
     renderWithClient(<StaffLeadsPage />);
@@ -451,21 +454,21 @@ describe('Staff (Reception) Portal Integration Suite', () => {
   it('renders Patient 360 dossier with strict absence of clinical notes and diagnoses', async () => {
     vi.mocked(api.get).mockImplementation(async (url: string) => {
       if (url.includes('/patients/pat-1/timeline')) {
-        return { data: { success: true, data: { timeline: [] } } } as any;
+        return { data: { success: true, data: { timeline: [] } } } as never;
       }
       if (url.includes('/patients/pat-1')) {
-        return { data: { success: true, data: { patient: mockPatient } } } as any;
+        return { data: { success: true, data: { patient: mockPatient } } } as never;
       }
       if (url.includes('/appointments?patientId=')) {
-        return { data: { success: true, data: { appointments: [mockAppointment] } } } as any;
+        return { data: { success: true, data: { appointments: [mockAppointment] } } } as never;
       }
       if (url.includes('/notes?patientId=')) {
-        return { data: { success: true, data: { notes: [] } } } as any;
+        return { data: { success: true, data: { notes: [] } } } as never;
       }
       if (url.includes('/tasks?patientId=')) {
-        return { data: { success: true, data: { tasks: [] } } } as any;
+        return { data: { success: true, data: { tasks: [] } } } as never;
       }
-      return { data: { success: true, data: {} } } as any;
+      return { data: { success: true, data: {} } } as never;
     });
 
     renderWithClient(
@@ -507,15 +510,15 @@ describe('Staff (Reception) Portal Integration Suite', () => {
               doctor: { name: 'Dr. Vikram Seth' },
             },
           },
-        } as any;
+        } as never;
       }
       if (url.includes('/appointments')) {
-        return { data: { success: true, data: { appointments: [mockAppointment] } } } as any;
+        return { data: { success: true, data: { appointments: [mockAppointment] } } } as never;
       }
       if (url.includes('/doctors')) {
-        return { data: { success: true, data: { doctors: mockDoctors } } } as any;
+        return { data: { success: true, data: { doctors: mockDoctors } } } as never;
       }
-      return { data: { success: true, data: {} } } as any;
+      return { data: { success: true, data: {} } } as never;
     });
 
     renderWithClient(<StaffAppointmentsPage />);
@@ -534,7 +537,7 @@ describe('Staff (Reception) Portal Integration Suite', () => {
     // Confirm check in
     vi.mocked(api.post).mockResolvedValueOnce({
       data: { success: true, data: { appointment: { ...mockAppointment, status: 'checked_in' } } },
-    } as any);
+    } as never);
 
     const confirmCheckInBtn = screen.getByRole('button', { name: /confirm check in/i });
     fireEvent.click(confirmCheckInBtn);
@@ -579,15 +582,15 @@ describe('Staff (Reception) Portal Integration Suite', () => {
 
     vi.mocked(api.get).mockImplementation(async (url: string) => {
       if (url.includes('/reports/summary')) {
-        return { data: { success: true, data: mockSummary } } as any;
+        return { data: { success: true, data: mockSummary } } as never;
       }
       if (url.includes('/reports/leads-by-source')) {
-        return { data: { success: true, data: { sources: [{ source: 'website', count: 20, percentage: 50 }] } } } as any;
+        return { data: { success: true, data: { sources: [{ source: 'website', count: 20, percentage: 50 }] } } } as never;
       }
       if (url.includes('/reports/funnel')) {
-        return { data: { success: true, data: { funnel: [{ stage: 'new', count: 40, conversionRate: 100 }] } } } as any;
+        return { data: { success: true, data: { funnel: [{ stage: 'new', count: 40, conversionRate: 100 }] } } } as never;
       }
-      return { data: { success: true, data: {} } } as any;
+      return { data: { success: true, data: {} } } as never;
     });
 
     renderWithClient(<StaffReportsPage />);
@@ -609,7 +612,7 @@ describe('Staff (Reception) Portal Integration Suite', () => {
   it('ensures no removed or prohibited claims appear in staff portal pages', async () => {
     vi.mocked(api.get).mockResolvedValue({
       data: { success: true, data: { appointments: [], counts: {}, tasks: [], doctors: [], leads: [] } },
-    } as any);
+    } as never);
 
     const { container } = renderWithClient(<StaffOverviewPage />);
 
@@ -634,7 +637,7 @@ describe('Staff (Reception) Portal Integration Suite', () => {
           totalPages: 1,
         },
       },
-    } as any);
+    } as never);
 
     renderWithClient(<StaffPatientsPage />, '/staff/patients');
 
@@ -652,7 +655,7 @@ describe('Staff (Reception) Portal Integration Suite', () => {
           tasks: [mockTask],
         },
       },
-    } as any);
+    } as never);
 
     renderWithClient(<StaffTasksPage />, '/staff/tasks');
 
@@ -681,12 +684,12 @@ describe('Staff (Reception) Portal Integration Suite', () => {
               },
             },
           },
-        } as any;
+        } as never;
       }
       if (url.includes('/doctors')) {
-        return { data: { success: true, data: { doctors: mockDoctors } } } as any;
+        return { data: { success: true, data: { doctors: mockDoctors } } } as never;
       }
-      return { data: { success: true, data: {} } } as any;
+      return { data: { success: true, data: {} } } as never;
     });
 
     renderWithClient(
@@ -742,7 +745,7 @@ describe('Staff (Reception) Portal Integration Suite', () => {
               ],
             },
           },
-        } as any;
+        } as never;
       }
       if (url.includes('/leads/board')) {
         return {
@@ -755,9 +758,9 @@ describe('Staff (Reception) Portal Integration Suite', () => {
               },
             },
           },
-        } as any;
+        } as never;
       }
-      return { data: { success: true, data: {} } } as any;
+      return { data: { success: true, data: {} } } as never;
     });
 
     renderWithClient(<StaffLeadsPage />);
@@ -775,7 +778,7 @@ describe('Staff (Reception) Portal Integration Suite', () => {
 
     vi.mocked(api.delete).mockResolvedValueOnce({
       data: { success: true, data: { message: 'Stage deleted' } },
-    } as any);
+    } as never);
 
     const confirmBtn = screen.getByTestId('confirm-delete-stage-button');
     fireEvent.click(confirmBtn);
@@ -809,9 +812,9 @@ describe('Staff (Reception) Portal Integration Suite', () => {
               totalPages: 1,
             },
           },
-        } as any;
+        } as never;
       }
-      return { data: { success: true, data: {} } } as any;
+      return { data: { success: true, data: {} } } as never;
     });
 
     renderWithClient(<StaffPatientsPage />);
@@ -845,7 +848,7 @@ describe('Staff (Reception) Portal Integration Suite', () => {
               ],
             },
           },
-        } as any;
+        } as never;
       }
       if (url.includes('/leads/board')) {
         return {
@@ -858,9 +861,9 @@ describe('Staff (Reception) Portal Integration Suite', () => {
               },
             },
           },
-        } as any;
+        } as never;
       }
-      return { data: { success: true, data: {} } } as any;
+      return { data: { success: true, data: {} } } as never;
     });
 
     vi.mocked(api.put).mockResolvedValueOnce({
@@ -873,7 +876,7 @@ describe('Staff (Reception) Portal Integration Suite', () => {
           ],
         },
       },
-    } as any);
+    } as never);
 
     renderWithClient(<StaffLeadsPage />);
 
@@ -919,9 +922,9 @@ describe('Staff (Reception) Portal Integration Suite', () => {
               counts: { today: 0, upcoming: 0, overdue: 0, completed: 0 },
             },
           },
-        } as any;
+        } as never;
       }
-      return { data: { success: true, data: {} } } as any;
+      return { data: { success: true, data: {} } } as never;
     });
 
     vi.mocked(api.post).mockResolvedValueOnce({
@@ -939,7 +942,7 @@ describe('Staff (Reception) Portal Integration Suite', () => {
           },
         },
       },
-    } as any);
+    } as never);
 
     renderWithClient(<StaffTasksPage />);
 

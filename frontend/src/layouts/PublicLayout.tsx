@@ -78,16 +78,16 @@ export function PublicLayout() {
           {/* Left: Logo and Brand */}
           <Link
             to="/"
-            className="flex items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396] rounded-lg p-1"
+            className="flex items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary rounded-lg p-1"
           >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#0D3B3E] to-[#3FA396] flex items-center justify-center text-white shadow-sm font-headline font-bold text-lg">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-secondary flex items-center justify-center text-white shadow-sm font-headline font-bold text-lg">
               MC
             </div>
             <div className="flex flex-col">
-              <span className="font-headline text-lg text-[#0F292B] font-bold tracking-tight leading-tight">
+              <span className="font-headline text-lg text-on-surface font-bold tracking-tight leading-tight">
                 MedConsults
               </span>
-              <span className="text-[10px] tracking-widest text-[#3FA396] font-semibold uppercase">
+              <span className="text-[10px] tracking-widest text-secondary font-semibold uppercase">
                 BOOK • CONSULT • CARE
               </span>
             </div>
@@ -100,25 +100,25 @@ export function PublicLayout() {
           >
             <Link
               to="/doctors"
-              className="text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white text-sm font-semibold px-4.5 py-2 rounded-full transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396]"
+              className="text-on-surface-variant hover:text-primary hover:bg-white text-sm font-semibold px-4.5 py-2 rounded-full transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
             >
               Find Doctors
             </Link>
             <a
               href="/#specialties"
-              className="text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white text-sm font-semibold px-4.5 py-2 rounded-full transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396]"
+              className="text-on-surface-variant hover:text-primary hover:bg-white text-sm font-semibold px-4.5 py-2 rounded-full transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
             >
               Specialties
             </a>
             <a
               href="/#how-it-works"
-              className="text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white text-sm font-semibold px-4.5 py-2 rounded-full transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396]"
+              className="text-on-surface-variant hover:text-primary hover:bg-white text-sm font-semibold px-4.5 py-2 rounded-full transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
             >
               How it works
             </a>
             <a
               href="/#clinic-info"
-              className="text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white text-sm font-semibold px-4.5 py-2 rounded-full transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396]"
+              className="text-on-surface-variant hover:text-primary hover:bg-white text-sm font-semibold px-4.5 py-2 rounded-full transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
             >
               Contact
             </a>
@@ -137,18 +137,18 @@ export function PublicLayout() {
                   aria-expanded={userDropdownOpen}
                   aria-haspopup="menu"
                   onClick={() => setUserDropdownOpen((prev) => !prev)}
-                  className="flex items-center gap-2 p-1.5 rounded-full bg-teal-50/70 hover:bg-teal-100/70 border border-teal-200/60 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396]"
+                  className="flex items-center gap-2 p-1.5 rounded-full bg-teal-50/70 hover:bg-teal-100/70 border border-teal-200/60 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
                 >
                   <Avatar name={user.name} size="sm" />
                   <div className="hidden md:flex flex-col text-left pr-2">
-                    <span className="text-xs font-bold text-[#0F292B] leading-tight truncate max-w-[120px]">
+                    <span className="text-xs font-bold text-on-surface leading-tight truncate max-w-[120px]">
                       {user.name}
                     </span>
-                    <span className="text-[10px] text-[#3FA396] font-semibold uppercase tracking-wider capitalize">
+                    <span className="text-[10px] text-secondary font-semibold uppercase tracking-wider capitalize">
                       {user.role}
                     </span>
                   </div>
-                  <span className="material-symbols-outlined text-[#0F292B] text-[18px]">
+                  <span className="material-symbols-outlined text-on-surface text-[18px]">
                     {userDropdownOpen ? 'expand_less' : 'expand_more'}
                   </span>
                 </button>
@@ -157,12 +157,12 @@ export function PublicLayout() {
                   <div
                     role="menu"
                     aria-label="User account menu"
-                    className="absolute right-0 mt-2 w-56 rounded-2xl bg-white shadow-xl border border-teal-100 py-2 z-50 animate-fadeIn text-[#0F292B]"
+                    className="absolute right-0 mt-2 w-56 rounded-2xl bg-white shadow-xl border border-teal-100 py-2 z-50 animate-fadeIn text-on-surface"
                   >
                     <div className="px-4 py-2 border-b border-teal-100/60">
-                      <p className="text-xs font-bold text-[#0F292B] truncate">{user.name}</p>
-                      <p className="text-[11px] text-[#4A6062] truncate">{user.email}</p>
-                      <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-teal-50 text-[#0D3B3E] border border-teal-200/60 text-[10px] font-bold uppercase tracking-wider">
+                      <p className="text-xs font-bold text-on-surface truncate">{user.name}</p>
+                      <p className="text-[11px] text-on-surface-variant truncate">{user.email}</p>
+                      <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-teal-50 text-primary border border-teal-200/60 text-[10px] font-bold uppercase tracking-wider">
                         {user.role}
                       </span>
                     </div>
@@ -172,9 +172,9 @@ export function PublicLayout() {
                         to={getDefaultRouteForRole(user.role)}
                         role="menuitem"
                         onClick={() => setUserDropdownOpen(false)}
-                        className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-[#0F292B] hover:bg-teal-50/80 transition-colors"
+                        className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-on-surface hover:bg-teal-50/80 transition-colors"
                       >
-                        <span className="material-symbols-outlined text-[18px] text-[#3FA396]">
+                        <span className="material-symbols-outlined text-[18px] text-secondary">
                           space_dashboard
                         </span>
                         <span>Go to dashboard</span>
@@ -198,15 +198,15 @@ export function PublicLayout() {
               <div className="flex items-center gap-2.5">
                 <Link
                   to="/sign-in"
-                  className="inline-flex items-center justify-center h-10 px-5 rounded-full text-sm font-semibold text-[#0F292B] hover:text-[#0D3B3E] bg-white hover:bg-teal-50/80 border border-teal-200/80 shadow-2xs hover:shadow-xs transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396]"
+                  className="inline-flex items-center justify-center h-10 px-5 rounded-full text-sm font-semibold text-on-surface hover:text-primary bg-white hover:bg-teal-50/80 border border-teal-200/80 shadow-2xs hover:shadow-xs transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
                 >
                   Sign in
                 </Link>
                 <Link
                   to="/doctors"
-                  className="inline-flex items-center justify-center gap-2 h-10 px-5.5 rounded-full text-sm font-bold text-white bg-gradient-to-r from-[#0D3B3E] to-[#124b4f] hover:from-[#08282A] hover:to-[#0D3B3E] shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396]"
+                  className="inline-flex items-center justify-center gap-2 h-10 px-5.5 rounded-full text-sm font-bold text-white bg-gradient-to-r from-primary to-tertiary hover:from-primary hover:to-primary shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
                 >
-                  <span className="material-symbols-outlined text-[17px] text-[#3FA396]" aria-hidden="true">
+                  <span className="material-symbols-outlined text-[17px] text-secondary" aria-hidden="true">
                     calendar_today
                   </span>
                   <span>Book appointment</span>
@@ -221,7 +221,7 @@ export function PublicLayout() {
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open mobile menu"
-              className="p-2 rounded-xl text-[#0F292B] hover:bg-teal-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396]"
+              className="p-2 rounded-xl text-on-surface hover:bg-teal-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
             >
               <span className="material-symbols-outlined text-2xl">menu</span>
             </button>
@@ -245,15 +245,15 @@ export function PublicLayout() {
           />
 
           {/* Drawer Surface */}
-          <div className="relative w-full max-w-xs bg-white text-[#0F292B] h-full shadow-2xl flex flex-col justify-between p-6 z-10 animate-slideInRight border-l border-teal-100">
+          <div className="relative w-full max-w-xs bg-white text-on-surface h-full shadow-2xl flex flex-col justify-between p-6 z-10 animate-slideInRight border-l border-teal-100">
             <div>
               {/* Drawer Header */}
               <div className="flex items-center justify-between pb-6 border-b border-teal-100">
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#0D3B3E] to-[#3FA396] text-white flex items-center justify-center font-bold text-sm">
+                  <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-primary to-secondary text-white flex items-center justify-center font-bold text-sm">
                     MC
                   </div>
-                  <span className="font-headline font-bold text-base text-[#0F292B]">
+                  <span className="font-headline font-bold text-base text-on-surface">
                     MedConsults
                   </span>
                 </div>
@@ -261,7 +261,7 @@ export function PublicLayout() {
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
                   aria-label="Close mobile menu"
-                  className="p-1 rounded-lg text-[#4A6062] hover:text-[#0F292B] hover:bg-teal-50 focus:outline-none"
+                  className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-teal-50 focus:outline-none"
                 >
                   <span className="material-symbols-outlined text-2xl">close</span>
                 </button>
@@ -272,28 +272,28 @@ export function PublicLayout() {
                 <Link
                   to="/doctors"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="px-3.5 py-2.5 rounded-xl text-sm font-semibold text-[#0F292B] hover:bg-teal-50/80 hover:text-[#0D3B3E] transition-colors"
+                  className="px-3.5 py-2.5 rounded-xl text-sm font-semibold text-on-surface hover:bg-teal-50/80 hover:text-primary transition-colors"
                 >
                   Find Doctors
                 </Link>
                 <a
                   href="/#specialties"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="px-3.5 py-2.5 rounded-xl text-sm font-semibold text-[#0F292B] hover:bg-teal-50/80 hover:text-[#0D3B3E] transition-colors"
+                  className="px-3.5 py-2.5 rounded-xl text-sm font-semibold text-on-surface hover:bg-teal-50/80 hover:text-primary transition-colors"
                 >
                   Specialties
                 </a>
                 <a
                   href="/#how-it-works"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="px-3.5 py-2.5 rounded-xl text-sm font-semibold text-[#0F292B] hover:bg-teal-50/80 hover:text-[#0D3B3E] transition-colors"
+                  className="px-3.5 py-2.5 rounded-xl text-sm font-semibold text-on-surface hover:bg-teal-50/80 hover:text-primary transition-colors"
                 >
                   How it works
                 </a>
                 <a
                   href="/#clinic-info"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="px-3.5 py-2.5 rounded-xl text-sm font-semibold text-[#0F292B] hover:bg-teal-50/80 hover:text-[#0D3B3E] transition-colors"
+                  className="px-3.5 py-2.5 rounded-xl text-sm font-semibold text-on-surface hover:bg-teal-50/80 hover:text-primary transition-colors"
                 >
                   Contact
                 </a>
@@ -318,8 +318,8 @@ export function PublicLayout() {
                   <div className="flex items-center gap-3 p-3 rounded-xl bg-teal-50/60 border border-teal-100">
                     <Avatar name={user.name} size="sm" />
                     <div className="flex flex-col min-w-0">
-                      <span className="text-xs font-bold text-[#0F292B] truncate">{user.name}</span>
-                      <span className="text-[10px] text-[#3FA396] uppercase font-semibold">
+                      <span className="text-xs font-bold text-on-surface truncate">{user.name}</span>
+                      <span className="text-[10px] text-secondary uppercase font-semibold">
                         {user.role}
                       </span>
                     </div>
@@ -328,7 +328,7 @@ export function PublicLayout() {
                     to={getDefaultRouteForRole(user.role)}
                     onClick={() => setMobileMenuOpen(false)}
                   >
-                    <Button variant="primary" size="md" className="w-full rounded-full bg-[#0D3B3E] text-white">
+                    <Button variant="primary" size="md" className="w-full rounded-full bg-primary text-white">
                       Go to dashboard
                     </Button>
                   </Link>
@@ -347,7 +347,7 @@ export function PublicLayout() {
                     <Button
                       variant="outline"
                       size="md"
-                      className="w-full rounded-full border border-slate-200/90 text-[#0F292B] hover:bg-teal-50"
+                      className="w-full rounded-full border border-slate-200/90 text-on-surface hover:bg-teal-50"
                     >
                       Sign in
                     </Button>
@@ -356,7 +356,7 @@ export function PublicLayout() {
                     <Button
                       variant="primary"
                       size="md"
-                      className="w-full rounded-full bg-[#0D3B3E] text-white font-bold"
+                      className="w-full rounded-full bg-primary text-white font-bold"
                     >
                       Book appointment
                     </Button>
@@ -374,54 +374,54 @@ export function PublicLayout() {
       </main>
 
       {/* Footer (Matches UI Reference Image 2) */}
-      <footer className="bg-[#F4FBF9] text-[#4A6062] border-t border-teal-100/80 pt-16 pb-12 px-4 sm:px-6 lg:px-8 mt-auto shadow-xs">
+      <footer className="bg-surface-container-low text-on-surface-variant border-t border-teal-100/80 pt-16 pb-12 px-4 sm:px-6 lg:px-8 mt-auto shadow-xs">
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
           {/* Column 1: Brand & Accreditation */}
           <div className="flex flex-col gap-3 lg:col-span-1">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#0D3B3E] to-[#3FA396] text-white flex items-center justify-center font-bold text-base shadow-xs">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-primary to-secondary text-white flex items-center justify-center font-bold text-base shadow-xs">
                 MC
               </div>
-              <span className="font-headline text-lg font-bold text-[#0F292B]">
+              <span className="font-headline text-lg font-bold text-on-surface">
                 MedConsults
               </span>
             </div>
-            <p className="text-xs text-[#3FA396] font-semibold tracking-widest uppercase">
+            <p className="text-xs text-secondary font-semibold tracking-widest uppercase">
               Book • Consult • Care
             </p>
-            <p className="text-xs text-[#4A6062] leading-relaxed mt-1">
+            <p className="text-xs text-on-surface-variant leading-relaxed mt-1">
               Nationally accredited specialist consultation network connecting patients with board-certified physicians, dental surgeons, and verified tertiary health centers.
             </p>
           </div>
 
           {/* Column 2: Quick Links */}
           <div className="flex flex-col gap-3 text-xs">
-            <span className="font-headline text-xs font-bold text-[#0F292B] uppercase tracking-wider">
+            <span className="font-headline text-xs font-bold text-on-surface uppercase tracking-wider">
               Quick Links
             </span>
             <ul className="flex flex-col gap-2">
               <li>
-                <Link to="/doctors" className="hover:text-[#0D3B3E] transition-colors">
+                <Link to="/doctors" className="hover:text-primary transition-colors">
                   Find Doctors
                 </Link>
               </li>
               <li>
-                <Link to="/doctors?specialty=Dentistry" className="hover:text-[#0D3B3E] transition-colors">
+                <Link to="/doctors?specialty=Dentistry" className="hover:text-primary transition-colors">
                   Dental Specialists
                 </Link>
               </li>
               <li>
-                <a href="/#how-it-works" className="hover:text-[#0D3B3E] transition-colors">
+                <a href="/#how-it-works" className="hover:text-primary transition-colors">
                   In-Clinic Care
                 </a>
               </li>
               <li>
-                <a href="/#clinic-info" className="hover:text-[#0D3B3E] transition-colors">
+                <a href="/#clinic-info" className="hover:text-primary transition-colors">
                   Emergency Directory
                 </a>
               </li>
               <li>
-                <a href="/#available-doctors" className="hover:text-[#0D3B3E] transition-colors">
+                <a href="/#available-doctors" className="hover:text-primary transition-colors">
                   Fee Transparency
                 </a>
               </li>
@@ -430,32 +430,32 @@ export function PublicLayout() {
 
           {/* Column 3: Portals & Operations */}
           <div className="flex flex-col gap-3 text-xs">
-            <span className="font-headline text-xs font-bold text-[#0F292B] uppercase tracking-wider">
+            <span className="font-headline text-xs font-bold text-on-surface uppercase tracking-wider">
               Portals &amp; Operations
             </span>
             <ul className="flex flex-col gap-2">
               <li>
-                <Link to="/patient" className="hover:text-[#0D3B3E] transition-colors">
+                <Link to="/patient" className="hover:text-primary transition-colors">
                   Patient Dashboard
                 </Link>
               </li>
               <li>
-                <Link to="/doctor" className="hover:text-[#0D3B3E] transition-colors">
+                <Link to="/doctor" className="hover:text-primary transition-colors">
                   Doctor Practice Suite
                 </Link>
               </li>
               <li>
-                <a href="/#how-it-works" className="hover:text-[#0D3B3E] transition-colors">
+                <a href="/#how-it-works" className="hover:text-primary transition-colors">
                   OPD Queue Management
                 </a>
               </li>
               <li>
-                <Link to="/admin" className="hover:text-[#0D3B3E] transition-colors">
+                <Link to="/admin" className="hover:text-primary transition-colors">
                   Admin Console
                 </Link>
               </li>
               <li>
-                <Link to="/join-as-doctor" className="hover:text-[#0D3B3E] transition-colors">
+                <Link to="/join-as-doctor" className="hover:text-primary transition-colors">
                   Doctor Verification
                 </Link>
               </li>
@@ -464,23 +464,23 @@ export function PublicLayout() {
 
           {/* Column 4: Contact & Support */}
           <div className="flex flex-col gap-3 text-xs">
-            <span className="font-headline text-xs font-bold text-[#0F292B] uppercase tracking-wider">
+            <span className="font-headline text-xs font-bold text-on-surface uppercase tracking-wider">
               Contact &amp; Support
             </span>
             <div className="flex flex-col gap-2">
-              <p className="text-xs text-[#4A6062] leading-relaxed">
-                <span className="font-semibold text-[#0F292B]">Headquarters:</span> {clinicAddress}
+              <p className="text-xs text-on-surface-variant leading-relaxed">
+                <span className="font-semibold text-on-surface">Headquarters:</span> {clinicAddress}
               </p>
-              <p className="text-xs text-[#4A6062]">
-                <span className="font-semibold text-[#0F292B]">Hours:</span> {clinicHours}
+              <p className="text-xs text-on-surface-variant">
+                <span className="font-semibold text-on-surface">Hours:</span> {clinicHours}
               </p>
-              <p className="text-xs text-[#4A6062]">
-                <span className="font-semibold text-[#0F292B]">Desk:</span> 24/7 Verification &amp; Care Ops ({clinicPhone})
+              <p className="text-xs text-on-surface-variant">
+                <span className="font-semibold text-on-surface">Desk:</span> 24/7 Verification &amp; Care Ops ({clinicPhone})
               </p>
-              <p className="text-xs text-[#4A6062]">
-                <span className="font-semibold text-[#0F292B]">Direct:</span> contact@medconsults.demo
+              <p className="text-xs text-on-surface-variant">
+                <span className="font-semibold text-on-surface">Direct:</span> contact@medconsults.demo
               </p>
-              <div className="mt-1 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-teal-50 border border-teal-200/80 text-[#0D3B3E] text-[11px] font-semibold w-fit shadow-xs">
+              <div className="mt-1 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-teal-50 border border-teal-200/80 text-primary text-[11px] font-semibold w-fit shadow-xs">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
                 <span>OPD Care Network Online</span>
               </div>
@@ -489,22 +489,22 @@ export function PublicLayout() {
         </div>
 
         {/* Legal Disclaimer & Demonstration Note (Matches Image 2) */}
-        <div className="max-w-7xl mx-auto pt-8 mt-8 border-t border-teal-100/80 flex flex-col md:flex-row items-center justify-between text-xs text-[#4A6062]/80 gap-4 text-center md:text-left">
+        <div className="max-w-7xl mx-auto pt-8 mt-8 border-t border-teal-100/80 flex flex-col md:flex-row items-center justify-between text-xs text-on-surface-variant/80 gap-4 text-center md:text-left">
           <p>© {new Date().getFullYear()} MedConsults Healthcare Technologies. Portfolio Demo Platform.</p>
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-            <Link to="/privacy" className="hover:text-[#0D3B3E] transition-colors">
+            <Link to="/privacy" className="hover:text-primary transition-colors">
               Privacy Policy
             </Link>
             <span>•</span>
-            <Link to="/terms" className="hover:text-[#0D3B3E] transition-colors">
+            <Link to="/terms" className="hover:text-primary transition-colors">
               Terms of Service
             </Link>
             <span>•</span>
-            <Link to="/terms" className="hover:text-[#0D3B3E] transition-colors">
+            <Link to="/terms" className="hover:text-primary transition-colors">
               Medical Disclaimer
             </Link>
             <span>•</span>
-            <a href="/#how-it-works" className="text-[#3FA396] hover:underline transition-colors font-medium">
+            <a href="/#how-it-works" className="text-secondary hover:underline transition-colors font-medium">
               Pay at Clinic Guarantee
             </a>
           </div>

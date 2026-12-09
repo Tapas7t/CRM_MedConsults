@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, getApiError } from '../../lib/api';
 import { Modal } from '../../components/ui/Modal';
@@ -26,7 +26,9 @@ export function NewLeadModal({ isOpen, onClose, onSuccess }: NewLeadModalProps) 
   const [whatsappConsent, setWhatsappConsent] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  if (isOpen !== prevIsOpen) {
+    setPrevIsOpen(isOpen);
     if (!isOpen) {
       setName('');
       setPhone('');
@@ -36,7 +38,7 @@ export function NewLeadModal({ isOpen, onClose, onSuccess }: NewLeadModalProps) 
       setWhatsappConsent(false);
       setFormError(null);
     }
-  }, [isOpen]);
+  }
 
   const createLeadMutation = useMutation({
     mutationFn: async () => {
@@ -44,7 +46,7 @@ export function NewLeadModal({ isOpen, onClose, onSuccess }: NewLeadModalProps) 
       if (!name.trim()) throw new Error('Lead name is required.');
       if (!phone.trim() || phone.trim().length < 10) throw new Error('Valid 10-digit phone number is required.');
 
-      const payload: Record<string, any> = {
+      const payload: Record<string, unknown> = {
         name: name.trim(),
         phone: phone.trim(),
         source,
@@ -63,7 +65,7 @@ export function NewLeadModal({ isOpen, onClose, onSuccess }: NewLeadModalProps) 
       if (onSuccess) onSuccess(lead);
       onClose();
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setFormError(apiErr.message);
     },
@@ -152,7 +154,7 @@ export function NewLeadModal({ isOpen, onClose, onSuccess }: NewLeadModalProps) 
             onChange={(e) => setWhatsappConsent(e.target.checked)}
             label="Patient agreed to WhatsApp updates"
           />
-          <p className="text-[11px] text-[#4A6062] pl-6 leading-relaxed">
+          <p className="text-[11px] text-on-surface-variant pl-6 leading-relaxed">
             Consent is recorded for clinic records. No automated WhatsApp messages are sent.
           </p>
         </div>

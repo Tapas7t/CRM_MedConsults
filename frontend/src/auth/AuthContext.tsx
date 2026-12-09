@@ -60,11 +60,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           tokenStore.set(accessToken);
           await fetchCurrentUser();
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (isMounted) {
+          const axiosErr = err as { response?: { status?: number; data?: { error?: { code?: string } } } };
           const isInvalidToken =
-            err?.response?.status === 401 &&
-            err?.response?.data?.error?.code === 'REFRESH_TOKEN_INVALID';
+            axiosErr?.response?.status === 401 &&
+            axiosErr?.response?.data?.error?.code === 'REFRESH_TOKEN_INVALID';
 
           if (isInvalidToken) {
             tokenStore.clear();

@@ -42,9 +42,11 @@ export function DoctorsPage() {
   const [searchInput, setSearchInput] = useState(qParam);
 
   // Sync searchInput when URL changes externally
-  useEffect(() => {
+  const [prevQParam, setPrevQParam] = useState(qParam);
+  if (qParam !== prevQParam) {
+    setPrevQParam(qParam);
     setSearchInput(qParam);
-  }, [qParam]);
+  }
 
   // Debounce search input update to URL
   useEffect(() => {
@@ -128,28 +130,28 @@ export function DoctorsPage() {
   const hasActiveFilters = Boolean(specialtyParam || qParam || availableTodayParam || pageParam > 1);
 
   return (
-    <div className="w-full bg-[#F4FBF9] min-h-[calc(100vh-80px)] py-8 sm:py-12 text-[#0F292B]">
+    <div className="w-full bg-surface-container-low min-h-[calc(100vh-80px)] py-8 sm:py-12 text-on-surface">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-8">
         {/* Header Strip */}
         <div className="flex flex-col gap-4">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 border border-teal-200/80 text-[#0D3B3E] text-xs font-bold uppercase tracking-wider mb-2">
-                <span className="material-symbols-outlined text-sm text-[#3FA396]">location_on</span>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 border border-teal-200/80 text-primary text-xs font-bold uppercase tracking-wider mb-2">
+                <span className="material-symbols-outlined text-sm text-secondary">location_on</span>
                 <span>Bandra West Clinic</span>
               </div>
-              <h1 className="font-headline text-3xl sm:text-4xl font-bold text-[#0F292B] tracking-tight">
+              <h1 className="font-headline text-3xl sm:text-4xl font-bold text-on-surface tracking-tight">
                 Specialist Clinician Directory
               </h1>
-              <p className="text-xs sm:text-sm text-[#4A6062] mt-1.5 max-w-2xl leading-relaxed">
+              <p className="text-xs sm:text-sm text-on-surface-variant mt-1.5 max-w-2xl leading-relaxed">
                 Consult with verified clinicians across specialized clinical departments. Reserve guaranteed OPD time slots with zero advance payment.
               </p>
             </div>
 
             {/* Quick Summary Pill */}
             {data && (
-              <div className="text-xs text-[#4A6062] bg-white px-3.5 py-2 rounded-xl border border-teal-100/80 shadow-xs shrink-0">
-                <span className="font-bold text-[#0F292B]">{pagination?.total || 0}</span> doctors found
+              <div className="text-xs text-on-surface-variant bg-white px-3.5 py-2 rounded-xl border border-teal-100/80 shadow-xs shrink-0">
+                <span className="font-bold text-on-surface">{pagination?.total || 0}</span> doctors found
               </div>
             )}
           </div>
@@ -167,14 +169,14 @@ export function DoctorsPage() {
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Search doctor by name, specialty, or condition..."
-                  className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-[#F4FBF9] border border-teal-200/80 text-sm text-[#0F292B] placeholder:text-[#4A6062]/60 focus:outline-none focus:ring-2 focus:ring-[#3FA396] focus:border-transparent transition-all"
+                  className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-surface-container-low border border-teal-200/80 text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent transition-all"
                   aria-label="Search doctors"
                 />
                 {searchInput && (
                   <button
                     type="button"
                     onClick={() => setSearchInput('')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#4A6062] hover:text-[#0F292B] p-1"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface p-1"
                     aria-label="Clear search text"
                   >
                     <span className="material-symbols-outlined text-base">close</span>
@@ -183,14 +185,14 @@ export function DoctorsPage() {
               </div>
 
               {/* Available Today Toggle */}
-              <label className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[#F4FBF9] border border-teal-200/80 hover:bg-teal-50/50 cursor-pointer select-none transition-colors shrink-0">
+              <label className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-surface-container-low border border-teal-200/80 hover:bg-teal-50/50 cursor-pointer select-none transition-colors shrink-0">
                 <input
                   type="checkbox"
                   checked={availableTodayParam}
                   onChange={(e) => handleAvailableTodayToggle(e.target.checked)}
-                  className="w-4 h-4 rounded text-[#3FA396] focus:ring-[#3FA396] cursor-pointer"
+                  className="w-4 h-4 rounded text-secondary focus:ring-secondary cursor-pointer"
                 />
-                <span className="text-xs font-bold text-[#0F292B] flex items-center gap-1.5">
+                <span className="text-xs font-bold text-on-surface flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                   Available Today
                 </span>
@@ -201,7 +203,7 @@ export function DoctorsPage() {
                   variant="ghost"
                   size="sm"
                   onClick={handleClearFilters}
-                  className="!text-xs text-[#3FA396] hover:text-[#0D3B3E] shrink-0"
+                  className="!text-xs text-secondary hover:text-primary shrink-0"
                 >
                   <span className="material-symbols-outlined text-base">filter_alt_off</span>
                   <span>Clear filters</span>
@@ -223,8 +225,8 @@ export function DoctorsPage() {
                     onClick={() => handleSpecialtySelect(spec)}
                     className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all shrink-0 cursor-pointer ${
                       isSelected
-                        ? 'bg-[#0D3B3E] text-white shadow-xs'
-                        : 'bg-white border border-teal-200/70 text-[#4A6062] hover:border-[#3FA396] hover:text-[#0F292B]'
+                        ? 'bg-primary text-white shadow-xs'
+                        : 'bg-white border border-teal-200/70 text-on-surface-variant hover:border-secondary hover:text-on-surface'
                     }`}
                   >
                     {spec}
@@ -260,10 +262,10 @@ export function DoctorsPage() {
             <div className="w-12 h-12 rounded-full bg-error-container/40 text-error flex items-center justify-center">
               <span className="material-symbols-outlined text-2xl">error</span>
             </div>
-            <h3 className="font-headline text-lg font-bold text-[#0F292B]">
+            <h3 className="font-headline text-lg font-bold text-on-surface">
               Unable to load clinicians
             </h3>
-            <p className="text-xs text-[#4A6062] leading-relaxed">
+            <p className="text-xs text-on-surface-variant leading-relaxed">
               We encountered an issue retrieving the physician directory. Please try again.
             </p>
             <Button variant="secondary" size="sm" onClick={() => refetch()}>
@@ -312,15 +314,15 @@ export function DoctorsPage() {
                         <Link
                           data-testid="doctor-card-name"
                           to={`/doctors/${doctor._id}`}
-                          className="font-headline text-base font-bold text-[#0F292B] hover:text-[#3FA396] transition-colors truncate"
+                          className="font-headline text-base font-bold text-on-surface hover:text-secondary transition-colors truncate"
                         >
                           {doctor.name}
                         </Link>
                       </div>
-                      <span className="text-xs font-semibold text-[#3FA396] mt-0.5">
+                      <span className="text-xs font-semibold text-secondary mt-0.5">
                         {doctor.specialty}
                       </span>
-                      <span className="text-[11px] text-[#4A6062] truncate mt-0.5">
+                      <span className="text-[11px] text-on-surface-variant truncate mt-0.5">
                         {Array.isArray(doctor.qualifications)
                           ? doctor.qualifications.join(', ')
                           : doctor.qualifications || ''}
@@ -329,21 +331,21 @@ export function DoctorsPage() {
                   </div>
 
                   {/* Highlights Strip: Experience, Languages, Room */}
-                  <div className="p-3 rounded-xl bg-[#F4FBF9] border border-teal-100/60 flex flex-col gap-1.5 text-xs text-[#4A6062]">
+                  <div className="p-3 rounded-xl bg-surface-container-low border border-teal-100/60 flex flex-col gap-1.5 text-xs text-on-surface-variant">
                     <div className="flex items-center justify-between">
                       <span className="flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-[15px] text-[#3FA396]">
+                        <span className="material-symbols-outlined text-[15px] text-secondary">
                           work_history
                         </span>
-                        <span>{doctor.experienceYears ?? (doctor as any).experience ?? 0}+ years experience</span>
+                        <span>{doctor.experienceYears ?? (doctor as DoctorPublic & { experience?: number }).experience ?? 0}+ years experience</span>
                       </span>
-                      <span className="font-semibold text-[#0D3B3E] bg-white px-2 py-0.5 rounded border border-teal-100/80 text-[11px]">
+                      <span className="font-semibold text-primary bg-white px-2 py-0.5 rounded border border-teal-100/80 text-[11px]">
                         {doctor.clinicRoom || 'Room 101'}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-1.5 text-[11px] text-[#4A6062]">
-                      <span className="material-symbols-outlined text-[15px] text-[#3FA396]">
+                    <div className="flex items-center gap-1.5 text-[11px] text-on-surface-variant">
+                      <span className="material-symbols-outlined text-[15px] text-secondary">
                         translate
                       </span>
                       <span className="truncate">
@@ -357,7 +359,7 @@ export function DoctorsPage() {
 
                   {/* Bio teaser */}
                   {doctor.bio && (
-                    <p className="text-xs text-[#4A6062] line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-on-surface-variant line-clamp-2 leading-relaxed">
                       {doctor.bio}
                     </p>
                   )}
@@ -366,10 +368,10 @@ export function DoctorsPage() {
                 {/* Footer Action Strip */}
                 <div className="mt-4 pt-3 border-t border-teal-100/70 flex items-center justify-between gap-2">
                   <div className="flex flex-col">
-                    <span className="text-xs text-[#4A6062]">Consultation fee</span>
-                    <span className="font-headline text-sm font-bold text-[#0D3B3E]">
+                    <span className="text-xs text-on-surface-variant">Consultation fee</span>
+                    <span className="font-headline text-sm font-bold text-primary">
                       ₹{doctor.consultationFee.toLocaleString('en-IN')}{' '}
-                      <span className="text-[10px] font-normal text-[#4A6062]">
+                      <span className="text-[10px] font-normal text-on-surface-variant">
                         • Pay at clinic
                       </span>
                     </span>

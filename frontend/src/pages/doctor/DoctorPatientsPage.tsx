@@ -7,6 +7,7 @@ import { formatKolkataDate } from '../../lib/date';
 import { formatGender } from '../../lib/labels';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
+import { FilterBar } from '../../components/ui/FilterBar';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { Skeleton } from '../../components/ui/Skeleton';
@@ -61,7 +62,7 @@ export function DoctorPatientsPage() {
   } = useQuery({
     queryKey: ['doctor-me-patients', search, page],
     queryFn: async () => {
-      const params: Record<string, any> = { page, limit };
+      const params: Record<string, string | number> = { page, limit };
       if (search.trim()) params.q = search.trim();
       const res = await api.get<
         ApiSuccessResponse<{
@@ -89,7 +90,13 @@ export function DoctorPatientsPage() {
       />
 
       {/* Search & Filter Bar */}
-      <div className="p-4 rounded-2xl bg-white/90 backdrop-blur-sm border border-teal-100/80 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      <FilterBar
+        actions={
+          <div className="text-xs text-on-surface-variant font-semibold">
+            {!isLoading && `${pagination.total} assigned patient${pagination.total === 1 ? '' : 's'}`}
+          </div>
+        }
+      >
         <div className="w-full sm:w-96">
           <Input
             placeholder="Search by patient name, phone, code..."
@@ -102,10 +109,7 @@ export function DoctorPatientsPage() {
             aria-label="Search patients"
           />
         </div>
-        <div className="text-xs text-[#4A6062] font-semibold">
-          {!isLoading && `${pagination.total} assigned patient${pagination.total === 1 ? '' : 's'}`}
-        </div>
-      </div>
+      </FilterBar>
 
       {/* Patients Table & Mobile Card Layout */}
       <Card padding="none" className="overflow-hidden bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm">
@@ -120,7 +124,7 @@ export function DoctorPatientsPage() {
             <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
               <Icon name="error" size="md" />
             </div>
-            <p className="text-xs text-[#4A6062] font-semibold">Unable to load patient records.</p>
+            <p className="text-xs text-on-surface-variant font-semibold">Unable to load patient records.</p>
             <Button variant="outline" size="sm" onClick={() => refetch()}>
               Retry
             </Button>
@@ -140,7 +144,7 @@ export function DoctorPatientsPage() {
             {/* Desktop Table View (>= 768px) */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-teal-50/50 border-b border-teal-100 text-[#4A6062] uppercase tracking-wider font-semibold">
+                <thead className="bg-teal-50/50 border-b border-teal-100 text-on-surface-variant uppercase tracking-wider font-semibold">
                   <tr>
                     <th className="py-3 px-4">Patient</th>
                     <th className="py-3 px-4">Patient Code</th>
@@ -165,23 +169,23 @@ export function DoctorPatientsPage() {
                           <div className="flex items-center gap-2.5">
                             <Avatar name={p.name} size="sm" />
                             <div className="min-w-0">
-                              <p className="font-bold text-[#0F292B] truncate">{p.name}</p>
-                              {p.email && <p className="text-[11px] text-[#4A6062] truncate">{p.email}</p>}
+                              <p className="font-bold text-on-surface truncate">{p.name}</p>
+                              {p.email && <p className="text-[11px] text-on-surface-variant truncate">{p.email}</p>}
                             </div>
                           </div>
                         </td>
-                        <td className="py-3 px-4 font-mono font-bold text-[#0D3B3E]">
+                        <td className="py-3 px-4 font-mono font-bold text-primary">
                           {p.patientCode}
                         </td>
-                        <td className="py-3 px-4 text-[#4A6062]">
+                        <td className="py-3 px-4 text-on-surface-variant">
                           <span>{formatGender(p.gender)}</span>
-                          {ageStr && <span className="ml-1.5 text-[11px] text-[#4A6062]">({ageStr})</span>}
+                          {ageStr && <span className="ml-1.5 text-[11px] text-on-surface-variant">({ageStr})</span>}
                         </td>
-                        <td className="py-3 px-4 text-[#4A6062]">{p.phone}</td>
-                        <td className="py-3 px-4 text-center font-semibold text-[#0F292B]">
+                        <td className="py-3 px-4 text-on-surface-variant">{p.phone}</td>
+                        <td className="py-3 px-4 text-center font-semibold text-on-surface">
                           {p.visitCount}
                         </td>
-                        <td className="py-3 px-4 text-[#4A6062]">
+                        <td className="py-3 px-4 text-on-surface-variant">
                           {p.lastVisitDate ? formatKolkataDate(p.lastVisitDate) : 'First consultation'}
                         </td>
                         <td className="py-3 px-4">
@@ -190,7 +194,7 @@ export function DoctorPatientsPage() {
                               {formatKolkataDate(p.nextAppointmentDate)}
                             </span>
                           ) : (
-                            <span className="text-[#4A6062]">None scheduled</span>
+                            <span className="text-on-surface-variant">None scheduled</span>
                           )}
                         </td>
                         <td className="py-3 px-4 text-right" onClick={(e) => e.stopPropagation()}>
@@ -225,8 +229,8 @@ export function DoctorPatientsPage() {
                       <div className="flex items-center gap-2.5 min-w-0">
                         <Avatar name={p.name} size="md" />
                         <div className="min-w-0">
-                          <p className="font-bold text-sm text-[#0F292B] truncate">{p.name}</p>
-                          <p className="text-xs font-mono font-bold text-[#0D3B3E]">{p.patientCode}</p>
+                          <p className="font-bold text-sm text-on-surface truncate">{p.name}</p>
+                          <p className="text-xs font-mono font-bold text-primary">{p.patientCode}</p>
                         </div>
                       </div>
                       <Button
@@ -243,22 +247,22 @@ export function DoctorPatientsPage() {
 
                     <div className="grid grid-cols-2 gap-2 text-xs pt-1 border-t border-slate-100">
                       <div>
-                        <span className="text-[#4A6062] block text-[11px]">Gender &amp; Age</span>
-                        <span className="font-semibold text-[#0F292B]">
+                        <span className="text-on-surface-variant block text-[11px]">Gender &amp; Age</span>
+                        <span className="font-semibold text-on-surface">
                           {formatGender(p.gender)} {ageStr ? `(${ageStr})` : ''}
                         </span>
                       </div>
                       <div>
-                        <span className="text-[#4A6062] block text-[11px]">Phone</span>
-                        <span className="font-semibold text-[#0F292B]">{p.phone}</span>
+                        <span className="text-on-surface-variant block text-[11px]">Phone</span>
+                        <span className="font-semibold text-on-surface">{p.phone}</span>
                       </div>
                       <div>
-                        <span className="text-[#4A6062] block text-[11px]">Completed Visits</span>
-                        <span className="font-semibold text-[#0F292B]">{p.visitCount} visits</span>
+                        <span className="text-on-surface-variant block text-[11px]">Completed Visits</span>
+                        <span className="font-semibold text-on-surface">{p.visitCount} visits</span>
                       </div>
                       <div>
-                        <span className="text-[#4A6062] block text-[11px]">Next Appointment</span>
-                        <span className="font-semibold text-[#0F292B]">
+                        <span className="text-on-surface-variant block text-[11px]">Next Appointment</span>
+                        <span className="font-semibold text-on-surface">
                           {p.nextAppointmentDate ? formatKolkataDate(p.nextAppointmentDate) : 'None scheduled'}
                         </span>
                       </div>

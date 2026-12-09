@@ -199,7 +199,7 @@ export function DoctorNotesEditor({
   // 4. Create Follow-Up Task Mutation
   const createTaskMutation = useMutation({
     mutationFn: async () => {
-      const res = await api.post<ApiSuccessResponse<{ task: any }>>('/tasks', {
+      const res = await api.post<ApiSuccessResponse<{ task: Record<string, unknown> }>>('/tasks', {
         title: taskTitle.trim(),
         description: taskDesc.trim(),
         patientId,
@@ -263,8 +263,8 @@ export function DoctorNotesEditor({
     <div className="flex flex-col gap-5">
       {/* Bidirectional Amendment Links */}
       {amendsNoteId && (
-        <div className="p-3.5 rounded-xl bg-teal-50/80 border border-teal-200/90 text-xs text-[#0D3B3E] flex items-center gap-2">
-          <Icon name="link" size="sm" className="text-[#3FA396]" />
+        <div className="p-3.5 rounded-xl bg-teal-50/80 border border-teal-200/90 text-xs text-primary flex items-center gap-2">
+          <Icon name="link" size="sm" className="text-secondary" />
           <span>
             Amends consultation note from{' '}
             <strong className="font-semibold">
@@ -303,8 +303,8 @@ export function DoctorNotesEditor({
             </span>
           )}
           {lastAutosavedAt && !isDirty && (
-            <span className="text-xs text-[#4A6062] flex items-center gap-1">
-              <Icon name="check" size="xs" className="text-[#3FA396]" />
+            <span className="text-xs text-on-surface-variant flex items-center gap-1">
+              <Icon name="check" size="xs" className="text-secondary" />
               Autosaved at {lastAutosavedAt}
             </span>
           )}
@@ -382,17 +382,17 @@ export function DoctorNotesEditor({
 
       {/* Visibility Selector */}
       <Card className="p-4 bg-teal-50/40 border border-teal-100/80 rounded-2xl flex flex-col gap-2.5">
-        <label className="text-xs font-bold uppercase tracking-wider text-[#0D3B3E] flex items-center gap-1.5">
-          <Icon name="visibility" size="sm" className="text-[#3FA396]" />
+        <label className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
+          <Icon name="visibility" size="sm" className="text-secondary" />
           <span>Note Visibility</span>
         </label>
 
         {isFinalised ? (
           <div className="flex flex-col gap-1">
-            <span className="text-xs font-bold text-[#0F292B]">
+            <span className="text-xs font-bold text-on-surface">
               {NOTE_VISIBILITY_LABELS[visibility]}
             </span>
-            <span className="text-xs text-[#4A6062]">
+            <span className="text-xs text-on-surface-variant">
               {NOTE_VISIBILITY_DESCRIPTIONS[visibility]}
             </span>
           </div>
@@ -411,17 +411,17 @@ export function DoctorNotesEditor({
                   }}
                   className={`p-3 text-left rounded-xl border transition-all cursor-pointer flex flex-col gap-1 ${
                     isSelected
-                      ? 'bg-white border-[#3FA396] ring-2 ring-[#3FA396]/20 shadow-xs'
-                      : 'bg-white/70 border-teal-100/60 hover:bg-white text-[#4A6062]'
+                      ? 'bg-white border-secondary ring-2 ring-secondary/20 shadow-xs'
+                      : 'bg-white/70 border-teal-100/60 hover:bg-white text-on-surface-variant'
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className={`text-xs font-bold ${isSelected ? 'text-[#0D3B3E]' : 'text-[#0F292B]'}`}>
+                    <span className={`text-xs font-bold ${isSelected ? 'text-primary' : 'text-on-surface'}`}>
                       {NOTE_VISIBILITY_LABELS[visKey]}
                     </span>
-                    {isSelected && <Icon name="check_circle" size="xs" className="text-[#3FA396]" />}
+                    {isSelected && <Icon name="check_circle" size="xs" className="text-secondary" />}
                   </div>
-                  <span className="text-[11px] text-[#4A6062] leading-tight">
+                  <span className="text-[11px] text-on-surface-variant leading-tight">
                     {NOTE_VISIBILITY_DESCRIPTIONS[visKey]}
                   </span>
                 </button>
@@ -434,13 +434,13 @@ export function DoctorNotesEditor({
       {/* Clinical Template Quick Buttons (Complaint, Findings, Diagnosis, Plan, Follow-up) */}
       {!isFinalised && (
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs font-semibold text-[#4A6062]">Insert Section:</span>
+          <span className="text-xs font-semibold text-on-surface-variant">Insert Section:</span>
           {TEMPLATE_HEADINGS.map((heading) => (
             <button
               key={heading}
               type="button"
               onClick={() => handleInsertTemplate(heading)}
-              className="px-2.5 py-1 text-xs font-medium rounded-lg bg-teal-50 hover:bg-teal-100/70 border border-teal-200/80 text-[#0D3B3E] transition-colors cursor-pointer flex items-center gap-1"
+              className="px-2.5 py-1 text-xs font-medium rounded-lg bg-teal-50 hover:bg-teal-100/70 border border-teal-200/80 text-primary transition-colors cursor-pointer flex items-center gap-1"
             >
               <Icon name="add" size="xs" />
               <span>{heading}</span>
@@ -466,21 +466,21 @@ export function DoctorNotesEditor({
             }
             className={`w-full p-4 rounded-2xl text-xs sm:text-sm font-sans leading-relaxed border transition-all resize-y outline-none ${
               isFinalised
-                ? 'bg-slate-50 text-[#0F292B] border-slate-200 cursor-not-allowed select-text'
-                : 'bg-white text-[#0F292B] border-teal-100/80 focus:border-[#3FA396] focus:ring-2 focus:ring-[#3FA396]/20'
+                ? 'bg-slate-50 text-on-surface border-slate-200 cursor-not-allowed select-text'
+                : 'bg-white text-on-surface border-teal-100/80 focus:border-secondary focus:ring-2 focus:ring-secondary/20'
             }`}
           />
         </div>
 
         {/* Character Count & Security Assurance */}
-        <div className="flex items-center justify-between text-xs text-[#4A6062] px-1">
+        <div className="flex items-center justify-between text-xs text-on-surface-variant px-1">
           <span className="flex items-center gap-1.5">
-            <Icon name="security" size="xs" className="text-[#3FA396]" />
+            <Icon name="security" size="xs" className="text-secondary" />
             <span>Strict plain text • Stored securely with audit logging</span>
           </span>
           <span
             className={`font-mono font-semibold ${
-              body.length > 4800 ? 'text-amber-700' : 'text-[#4A6062]'
+              body.length > 4800 ? 'text-amber-700' : 'text-on-surface-variant'
             }`}
           >
             {body.length} / 5000 characters
@@ -499,10 +499,10 @@ export function DoctorNotesEditor({
         isLoading={finaliseMutation.isPending}
       >
         <div className="space-y-2">
-          <p className="text-xs text-[#0F292B] font-semibold leading-relaxed">
+          <p className="text-xs text-on-surface font-semibold leading-relaxed">
             Finalising this consultation note will lock it permanently.
           </p>
-          <p className="text-xs text-[#4A6062] leading-relaxed">
+          <p className="text-xs text-on-surface-variant leading-relaxed">
             Once finalised, the note cannot be edited or deleted. If medical details need amendment in the future, you can add an official correction note linked to this record.
           </p>
         </div>
@@ -518,7 +518,7 @@ export function DoctorNotesEditor({
         confirmVariant="danger"
         isLoading={deleteMutation.isPending}
       >
-        <p className="text-xs text-[#4A6062] leading-relaxed">
+        <p className="text-xs text-on-surface-variant leading-relaxed">
           Are you sure you want to permanently delete this unfinalised draft? This action cannot be undone.
         </p>
       </ConfirmModal>

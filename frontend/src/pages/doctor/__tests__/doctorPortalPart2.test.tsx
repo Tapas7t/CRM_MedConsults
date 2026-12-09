@@ -23,10 +23,13 @@ vi.mock('../../../lib/api', () => ({
     put: vi.fn(),
     delete: vi.fn(),
   },
-  getApiError: (err: any) => ({
-    code: err?.code || 'ERROR',
-    message: err?.message || 'API Error occurred',
-  }),
+  getApiError: (err: unknown) => {
+    const e = err as { code?: string; message?: string };
+    return {
+      code: e?.code || 'ERROR',
+      message: e?.message || 'API Error occurred',
+    };
+  },
 }));
 
 const mockDoctorUser: User = {
@@ -164,9 +167,9 @@ describe('Doctor Portal Part 2 - Patients Directory, Workspace, & Consultation N
               pagination: { total: 2, page: 1, limit: 15, totalPages: 1 },
             },
           },
-        } as any;
+        } as never;
       }
-      return { data: { success: true, data: {} } } as any;
+      return { data: { success: true, data: {} } } as never;
     });
 
     renderWithProviders(<DoctorPatientsPage />);
@@ -200,12 +203,12 @@ describe('Doctor Portal Part 2 - Patients Directory, Workspace, & Consultation N
       if (url === '/patients/pat_1') {
         return {
           data: { success: true, data: { patient: mockPatient1 } },
-        } as any;
+        } as never;
       }
       if (url === '/notes?patientId=pat_1') {
         return {
           data: { success: true, data: { notes: mockNotesList } },
-        } as any;
+        } as never;
       }
       if (url === '/appointments?patientId=pat_1') {
         return {
@@ -226,7 +229,7 @@ describe('Doctor Portal Part 2 - Patients Directory, Workspace, & Consultation N
               ],
             },
           },
-        } as any;
+        } as never;
       }
       if (url.startsWith('/tasks?patientId=pat_1')) {
         return {
@@ -244,9 +247,9 @@ describe('Doctor Portal Part 2 - Patients Directory, Workspace, & Consultation N
               ],
             },
           },
-        } as any;
+        } as never;
       }
-      return { data: { success: true, data: {} } } as any;
+      return { data: { success: true, data: {} } } as never;
     });
 
     render(
@@ -431,12 +434,12 @@ describe('Doctor Portal Part 2 - Patients Directory, Workspace, & Consultation N
               pagination: { total: 1, page: 1, limit: 15, totalPages: 1 },
             },
           },
-        } as any;
+        } as never;
       }
       if (url.startsWith('/doctors/me/patients')) {
-        return { data: { success: true, data: { patients: [] } } } as any;
+        return { data: { success: true, data: { patients: [] } } } as never;
       }
-      return { data: { success: true, data: {} } } as any;
+      return { data: { success: true, data: {} } } as never;
     });
 
     renderWithProviders(<DoctorNotesPage />);
@@ -446,8 +449,9 @@ describe('Doctor Portal Part 2 - Patients Directory, Workspace, & Consultation N
 
     // Verify that NO <script> or <img> tags were injected into the DOM
     expect(document.querySelector('script[src="x"]')).toBeNull();
-    expect((window as any).xssExecuted).toBeUndefined();
-    expect((window as any).xssImg).toBeUndefined();
+    const xssWindow = window as unknown as Record<string, unknown>;
+    expect(xssWindow.xssExecuted).toBeUndefined();
+    expect(xssWindow.xssImg).toBeUndefined();
   });
 
   // 8. ZERO RAW ENUMS
@@ -462,12 +466,12 @@ describe('Doctor Portal Part 2 - Patients Directory, Workspace, & Consultation N
               pagination: { total: 2, page: 1, limit: 15, totalPages: 1 },
             },
           },
-        } as any;
+        } as never;
       }
       if (url.startsWith('/doctors/me/patients')) {
-        return { data: { success: true, data: { patients: [mockPatient1] } } } as any;
+        return { data: { success: true, data: { patients: [mockPatient1] } } } as never;
       }
-      return { data: { success: true, data: {} } } as any;
+      return { data: { success: true, data: {} } } as never;
     });
 
     renderWithProviders(<DoctorNotesPage />);

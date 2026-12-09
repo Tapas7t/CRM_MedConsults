@@ -92,9 +92,10 @@ async function doRefreshHttp(retryCount = 0): Promise<string> {
     notifyConnectionStatus(false);
     broadcastAuthSync({ type: 'REFRESH_SUCCESS', accessToken: token });
     return token;
-  } catch (error: any) {
-    const status = error.response?.status;
-    const errorCode = error.response?.data?.error?.code;
+  } catch (error: unknown) {
+    const axiosErr = error as { response?: { status?: number; data?: { error?: { code?: string } } } };
+    const status = axiosErr.response?.status;
+    const errorCode = axiosErr.response?.data?.error?.code;
 
     // Retry once if 401 with REFRESH_TOKEN_INVALID
     if (status === 401 && errorCode === 'REFRESH_TOKEN_INVALID') {
@@ -111,7 +112,7 @@ async function doRefreshHttp(retryCount = 0): Promise<string> {
     }
 
     // Network error (no response) or 5xx server error: never sign out
-    if (!error.response || (status >= 500 && status <= 599)) {
+    if (!axiosErr.response || (status !== undefined && status >= 500 && status <= 599)) {
       notifyConnectionStatus(true);
     }
 

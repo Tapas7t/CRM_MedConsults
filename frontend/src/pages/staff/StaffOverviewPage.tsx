@@ -104,7 +104,7 @@ export function StaffOverviewPage() {
       queryClient.invalidateQueries({ queryKey: ['appointments-summary'] });
       queryClient.invalidateQueries({ queryKey: ['queue-today'] });
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setActionError(apiErr.message);
     },
@@ -172,7 +172,7 @@ export function StaffOverviewPage() {
             <Button
               variant="outline"
               onClick={() => setNewLeadOpen(true)}
-              leftIcon={<Icon name="person_add" size="sm" className="text-[#3FA396]" />}
+              leftIcon={<Icon name="person_add" size="sm" className="text-secondary" />}
             >
               New Lead
             </Button>
@@ -236,16 +236,16 @@ export function StaffOverviewPage() {
         <div className="lg:col-span-8 flex flex-col gap-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <h2 className="font-headline text-lg font-bold text-[#0F292B]">
+              <h2 className="font-headline text-lg font-bold text-on-surface">
                 Today&apos;s Appointments
               </h2>
-              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-100 text-[#0D3B3E]">
+              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-100 text-primary">
                 {activeAppointmentsToday.length} scheduled
               </span>
             </div>
             <Link
               to="/staff/appointments"
-              className="text-xs font-bold text-[#3FA396] hover:text-[#0D3B3E] transition-colors inline-flex items-center gap-1"
+              className="text-xs font-bold text-secondary hover:text-primary transition-colors inline-flex items-center gap-1"
             >
               <span>Full schedule</span>
               <span className="material-symbols-outlined text-sm">arrow_forward</span>
@@ -267,7 +267,7 @@ export function StaffOverviewPage() {
             ) : isApptsError ? (
               <div className="p-8 text-center flex flex-col items-center gap-2">
                 <span className="material-symbols-outlined text-error text-3xl">error</span>
-                <p className="text-xs text-[#4A6062]">Failed to load today&apos;s appointments roster.</p>
+                <p className="text-xs text-on-surface-variant">Failed to load today&apos;s appointments roster.</p>
                 <Button variant="outline" size="sm" onClick={() => refetchAppts()}>
                   Retry
                 </Button>
@@ -284,7 +284,7 @@ export function StaffOverviewPage() {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-teal-50/50 border-b border-teal-100/60 text-[#4A6062] uppercase tracking-wider font-semibold">
+                  <thead className="bg-teal-50/50 border-b border-teal-100/60 text-on-surface-variant uppercase tracking-wider font-semibold">
                     <tr>
                       <th className="py-2.5 px-4">Time</th>
                       <th className="py-2.5 px-4">Token</th>
@@ -299,7 +299,7 @@ export function StaffOverviewPage() {
                       const patientObj = typeof appt.patientId === 'object' ? appt.patientId : null;
                       const doctorObj = typeof appt.doctorId === 'object' ? appt.doctorId : null;
                       const patientName = patientObj?.name || 'Patient';
-                      const doctorName = (doctorObj as any)?.userId?.name || (doctorObj as any)?.name || 'Doctor';
+                      const doctorName = (doctorObj as { userId?: { name?: string }; name?: string } | null)?.userId?.name || doctorObj?.name || 'Doctor';
                       const room = doctorObj?.clinicRoom || 'Room 101';
                       const isInactive = appt.status === 'cancelled' || appt.status === 'no_show';
 
@@ -310,19 +310,19 @@ export function StaffOverviewPage() {
                             isInactive ? 'opacity-60 bg-slate-50/50' : 'hover:bg-teal-50/30'
                           }`}
                         >
-                          <td className="py-2.5 px-4 font-mono font-medium text-[#0F292B]">
+                          <td className="py-2.5 px-4 font-mono font-medium text-on-surface">
                             {formatKolkataTime(appt.start)}
                           </td>
-                          <td className="py-2.5 px-4 font-headline font-bold text-[#0D3B3E]">
+                          <td className="py-2.5 px-4 font-headline font-bold text-primary">
                             #{String(appt.tokenNumber).padStart(2, '0')}
                           </td>
                           <td className="py-2.5 px-4">
-                            <div className="font-bold text-[#0F292B]">{patientName}</div>
+                            <div className="font-bold text-on-surface">{patientName}</div>
                             {patientObj?.patientCode && (
-                              <div className="text-[11px] text-[#4A6062]">{patientObj.patientCode}</div>
+                              <div className="text-[11px] text-on-surface-variant">{patientObj.patientCode}</div>
                             )}
                           </td>
-                          <td className="py-2.5 px-4 text-[#4A6062]">
+                          <td className="py-2.5 px-4 text-on-surface-variant">
                             <div>{doctorName}</div>
                             <div className="text-[11px]">{room}</div>
                           </td>
@@ -346,7 +346,7 @@ export function StaffOverviewPage() {
                                 Check In
                               </Button>
                             ) : (
-                              <span className="text-[11px] text-[#4A6062] italic">—</span>
+                              <span className="text-[11px] text-on-surface-variant italic">—</span>
                             )}
                           </td>
                         </tr>
@@ -364,16 +364,16 @@ export function StaffOverviewPage() {
           <Card padding="md" className="flex flex-col gap-3 bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm">
             <div className="flex items-center justify-between border-b border-teal-100/60 pb-2.5">
               <div className="flex items-center gap-2">
-                <span className="font-headline text-sm font-bold text-[#0F292B]">
+                <span className="font-headline text-sm font-bold text-on-surface">
                   My Tasks Today
                 </span>
-                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-teal-50 border border-teal-100 text-[#0D3B3E]">
+                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-teal-50 border border-teal-100 text-primary">
                   {followUpsDueCount}
                 </span>
               </div>
               <Link
                 to="/staff/tasks"
-                className="text-xs font-bold text-[#3FA396] hover:text-[#0D3B3E] transition-colors"
+                className="text-xs font-bold text-secondary hover:text-primary transition-colors"
               >
                 View all
               </Link>
@@ -386,7 +386,7 @@ export function StaffOverviewPage() {
                 <Skeleton variant="text" width="90%" />
               </div>
             ) : todayTasks.length === 0 ? (
-              <p className="text-xs text-[#4A6062] py-4 italic text-center">
+              <p className="text-xs text-on-surface-variant py-4 italic text-center">
                 All daily tasks completed.
               </p>
             ) : (
@@ -407,12 +407,12 @@ export function StaffOverviewPage() {
                             isCompleted,
                           })
                         }
-                        className="mt-0.5 rounded text-[#0D3B3E] focus:ring-teal-500"
+                        className="mt-0.5 rounded text-primary focus:ring-teal-500"
                       />
                       <div className="flex flex-col flex-1 min-w-0">
                         <span
-                          className={`text-xs font-medium text-[#0F292B] truncate ${
-                            isCompleted ? 'line-through text-[#4A6062]/60' : ''
+                          className={`text-xs font-medium text-on-surface truncate ${
+                            isCompleted ? 'line-through text-on-surface-variant/60' : ''
                           }`}
                         >
                           {task.title}

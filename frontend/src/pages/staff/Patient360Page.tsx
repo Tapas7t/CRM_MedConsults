@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, getApiError } from '../../lib/api';
@@ -106,16 +106,16 @@ export function Patient360Page() {
   );
 
   // Sync edit form with patient data
-  useEffect(() => {
-    if (patient) {
-      setEditName(patient.name);
-      setEditPhone(patient.phone);
-      setEditEmail(patient.email || '');
-      setEditDob(patient.dob ? patient.dob.substring(0, 10) : '');
-      setEditGender((patient.gender as any) || 'male');
-      setEditAddress(patient.address || '');
-    }
-  }, [patient]);
+  const [prevPatient, setPrevPatient] = useState(patient);
+  if (patient && patient !== prevPatient) {
+    setPrevPatient(patient);
+    setEditName(patient.name);
+    setEditPhone(patient.phone);
+    setEditEmail(patient.email || '');
+    setEditDob(patient.dob ? patient.dob.substring(0, 10) : '');
+    setEditGender((patient.gender as 'male' | 'female' | 'other') || 'male');
+    setEditAddress(patient.address || '');
+  }
 
   // 2. Fetch Patient Appointments History
   const { data: appointments = [], isLoading: isAppointmentsLoading } = useQuery({
@@ -175,11 +175,9 @@ export function Patient360Page() {
     enabled: bookModalOpen,
   });
 
-  useEffect(() => {
-    if (doctors.length > 0 && !selectedDoctorId) {
-      setSelectedDoctorId(doctors[0]._id);
-    }
-  }, [doctors, selectedDoctorId]);
+  if (doctors.length > 0 && !selectedDoctorId) {
+    setSelectedDoctorId(doctors[0]._id);
+  }
 
   // 7. Fetch Slots for selected doctor & booking date
   const { data: slotsData, isLoading: isSlotsLoading } = useQuery({
@@ -197,7 +195,7 @@ export function Patient360Page() {
   const editDetailsMutation = useMutation({
     mutationFn: async () => {
       setEditError(null);
-      const payload: Record<string, any> = {
+      const payload: Record<string, unknown> = {
         name: editName.trim(),
         phone: editPhone.trim(),
         gender: editGender,
@@ -214,7 +212,7 @@ export function Patient360Page() {
       queryClient.invalidateQueries({ queryKey: ['patients'] });
       setEditDetailsOpen(false);
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setEditError(apiErr.message);
     },
@@ -237,7 +235,7 @@ export function Patient360Page() {
       setNoteBody('');
       setAddNoteOpen(false);
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setNoteError(apiErr.message);
     },
@@ -252,7 +250,7 @@ export function Patient360Page() {
       queryClient.invalidateQueries({ queryKey: ['notes', 'patient', id] });
       setNoteToDelete(null);
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setNoteError(apiErr.message);
     },
@@ -268,7 +266,7 @@ export function Patient360Page() {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       setTaskToDelete(null);
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setTaskError(apiErr.message);
     },
@@ -294,7 +292,7 @@ export function Patient360Page() {
       setTaskDueDate('');
       setAddTaskOpen(false);
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setTaskError(apiErr.message);
     },
@@ -318,7 +316,7 @@ export function Patient360Page() {
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
       setBookedSuccessAppointment(appointment);
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setBookingError(apiErr.message);
     },
@@ -337,11 +335,12 @@ export function Patient360Page() {
   });
 
   // Derived patient age
+  const [mountTimeMs] = useState(() => Date.now());
   const calculateAge = (dobString?: string) => {
     if (!dobString) return null;
     const dob = new Date(dobString);
     if (isNaN(dob.getTime())) return null;
-    const diffMs = Date.now() - dob.getTime();
+    const diffMs = mountTimeMs - dob.getTime();
     const ageDt = new Date(diffMs);
     return Math.abs(ageDt.getUTCFullYear() - 1970);
   };
@@ -349,7 +348,7 @@ export function Patient360Page() {
 
   // Next upcoming appointment
   const upcomingAppointment = appointments.find((a) =>
-    ['booked', 'checked_in'].includes(a.status) && new Date(a.start).getTime() >= Date.now() - 3600000
+    ['booked', 'checked_in'].includes(a.status) && new Date(a.start).getTime() >= mountTimeMs - 3600000
   );
 
   if (isPatientLoading) {
@@ -365,8 +364,8 @@ export function Patient360Page() {
     return (
       <div className="p-12 text-center flex flex-col items-center gap-3">
         <span className="material-symbols-outlined text-4xl text-error">person_off</span>
-        <h2 className="font-headline text-lg font-bold text-[#0F292B]">Patient Not Found</h2>
-        <p className="text-xs text-[#4A6062]">The requested patient dossier does not exist or has been removed.</p>
+        <h2 className="font-headline text-lg font-bold text-on-surface">Patient Not Found</h2>
+        <p className="text-xs text-on-surface-variant">The requested patient dossier does not exist or has been removed.</p>
         <Link to="/staff/patients">
           <Button variant="outline" size="sm">Back to Patient Directory</Button>
         </Link>
@@ -377,19 +376,19 @@ export function Patient360Page() {
   return (
     <div className="flex flex-col gap-6 pb-12">
       {/* Breadcrumb Navigation with Back Button */}
-      <div className="flex items-center gap-3 text-xs text-[#4A6062]">
+      <div className="flex items-center gap-3 text-xs text-on-surface-variant">
         <Link
           to="/staff/patients"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/80 border border-teal-100/80 hover:bg-teal-50 hover:text-[#0D3B3E] text-[#4A6062] font-semibold transition-colors shadow-2xs group"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/80 border border-teal-100/80 hover:bg-teal-50 hover:text-primary text-on-surface-variant font-semibold transition-colors shadow-2xs group"
           title="Back to Patient Directory"
         >
-          <span className="material-symbols-outlined text-[16px] text-[#3FA396] group-hover:-translate-x-0.5 transition-transform" aria-hidden="true">
+          <span className="material-symbols-outlined text-[16px] text-secondary group-hover:-translate-x-0.5 transition-transform" aria-hidden="true">
             arrow_back
           </span>
           <span>Back to Patients</span>
         </Link>
         <span>/</span>
-        <span className="font-bold text-[#0F292B]">{patient.name}</span>
+        <span className="font-bold text-on-surface">{patient.name}</span>
       </div>
 
       {/* Header Card (Patient 360 summary) */}
@@ -398,10 +397,10 @@ export function Patient360Page() {
           <Avatar name={patient.name} size="xl" />
           <div className="flex flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="font-headline text-2xl font-bold text-[#0F292B]">
+              <h1 className="font-headline text-2xl font-bold text-on-surface">
                 {patient.name}
               </h1>
-              <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded-full bg-teal-100/70 text-[#0D3B3E] border border-teal-200">
+              <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded-full bg-teal-100/70 text-primary border border-teal-200">
                 {patient.patientCode}
               </span>
               <StatusChip
@@ -411,7 +410,7 @@ export function Patient360Page() {
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-y-1 gap-x-3 text-xs text-[#4A6062]">
+            <div className="flex flex-wrap items-center gap-y-1 gap-x-3 text-xs text-on-surface-variant">
               {patientAge !== null && (
                 <span>
                   <strong>{patientAge} yrs</strong> • <span>{formatGender(patient.gender)}</span>
@@ -419,14 +418,14 @@ export function Patient360Page() {
               )}
               <span>•</span>
               <span className="flex items-center gap-1">
-                <span className="material-symbols-outlined text-[14px] text-[#3FA396]">call</span>
+                <span className="material-symbols-outlined text-[14px] text-secondary">call</span>
                 {patient.phone}
               </span>
               {patient.email && (
                 <>
                   <span>•</span>
                   <span className="flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[14px] text-[#3FA396]">mail</span>
+                    <span className="material-symbols-outlined text-[14px] text-secondary">mail</span>
                     {patient.email}
                   </span>
                 </>
@@ -435,7 +434,7 @@ export function Patient360Page() {
                 <>
                   <span>•</span>
                   <span className="flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[14px] text-[#3FA396]">location_on</span>
+                    <span className="material-symbols-outlined text-[14px] text-secondary">location_on</span>
                     {patient.address}
                   </span>
                 </>
@@ -460,21 +459,21 @@ export function Patient360Page() {
           <Button
             variant="outline"
             onClick={() => setAddNoteOpen(true)}
-            leftIcon={<span className="material-symbols-outlined text-[16px] text-[#3FA396]">note_add</span>}
+            leftIcon={<span className="material-symbols-outlined text-[16px] text-secondary">note_add</span>}
           >
             Add Note
           </Button>
           <Button
             variant="outline"
             onClick={() => setAddTaskOpen(true)}
-            leftIcon={<span className="material-symbols-outlined text-[16px] text-[#3FA396]">add_task</span>}
+            leftIcon={<span className="material-symbols-outlined text-[16px] text-secondary">add_task</span>}
           >
             Add Task
           </Button>
           <Button
             variant="ghost"
             onClick={() => setEditDetailsOpen(true)}
-            leftIcon={<span className="material-symbols-outlined text-[16px] text-[#3FA396]">edit</span>}
+            leftIcon={<span className="material-symbols-outlined text-[16px] text-secondary">edit</span>}
           >
             Edit
           </Button>
@@ -491,7 +490,7 @@ export function Patient360Page() {
           { id: 'activity', label: 'Activity Timeline', icon: 'history' },
         ]}
         activeTab={activeTab}
-        onChange={(tabId) => setActiveTab(tabId as any)}
+        onChange={(tabId) => setActiveTab(tabId as 'overview' | 'notes' | 'tasks' | 'activity')}
       />
 
       {/* Tab 1: OVERVIEW */}
@@ -505,7 +504,7 @@ export function Patient360Page() {
                 <div className="flex items-center justify-between pb-2 border-b border-teal-100">
                   <div className="flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                    <span className="font-headline text-sm font-bold text-[#0F292B]">
+                    <span className="font-headline text-sm font-bold text-on-surface">
                       Upcoming Confirmed Appointment
                     </span>
                   </div>
@@ -516,7 +515,7 @@ export function Patient360Page() {
 
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div>
-                    <p className="font-bold text-sm text-[#0F292B]">
+                    <p className="font-bold text-sm text-on-surface">
                       {formatKolkataDate(upcomingAppointment.start, {
                         weekday: 'short',
                         day: 'numeric',
@@ -524,10 +523,10 @@ export function Patient360Page() {
                         year: 'numeric',
                       })}
                     </p>
-                    <p className="text-xs text-[#0D3B3E] font-medium mt-0.5">
+                    <p className="text-xs text-primary font-medium mt-0.5">
                       {formatKolkataTime(upcomingAppointment.start)} • Slot Confirmed
                     </p>
-                    <p className="text-xs text-[#4A6062] mt-1 font-mono">
+                    <p className="text-xs text-on-surface-variant mt-1 font-mono">
                       Code: {upcomingAppointment.appointmentCode}
                     </p>
                   </div>
@@ -536,7 +535,7 @@ export function Patient360Page() {
                     variant="outline"
                     size="sm"
                     onClick={() => setSelectedPassAppointment(upcomingAppointment)}
-                    leftIcon={<span className="material-symbols-outlined text-[16px] text-[#3FA396]">qr_code_2</span>}
+                    leftIcon={<span className="material-symbols-outlined text-[16px] text-secondary">qr_code_2</span>}
                   >
                     View Digital Pass
                   </Button>
@@ -545,14 +544,14 @@ export function Patient360Page() {
             ) : (
               <div className="p-6 rounded-2xl bg-white/90 backdrop-blur-sm border border-teal-100/80 shadow-xs flex items-center justify-between">
                 <div>
-                  <p className="font-bold text-xs text-[#0F292B]">No Upcoming Appointment</p>
-                  <p className="text-[11px] text-[#4A6062] mt-0.5">Patient has no active appointments scheduled.</p>
+                  <p className="font-bold text-xs text-on-surface">No Upcoming Appointment</p>
+                  <p className="text-[11px] text-on-surface-variant mt-0.5">Patient has no active appointments scheduled.</p>
                 </div>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setBookModalOpen(true)}
-                  leftIcon={<span className="material-symbols-outlined text-sm text-[#3FA396]">add</span>}
+                  leftIcon={<span className="material-symbols-outlined text-sm text-secondary">add</span>}
                 >
                   Schedule Visit
                 </Button>
@@ -561,24 +560,24 @@ export function Patient360Page() {
 
             {/* Visit History Summary */}
             <Card padding="md" className="flex flex-col gap-4 bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm">
-              <h2 className="font-headline text-sm font-bold text-[#0F292B]">
+              <h2 className="font-headline text-sm font-bold text-on-surface">
                 Consultation Summary
               </h2>
               <div className="grid grid-cols-3 gap-3 text-center">
                 <div className="p-3 rounded-xl bg-teal-50/50 border border-teal-100">
-                  <span className="text-[10px] uppercase font-bold text-[#4A6062]">Total Visits</span>
-                  <p className="text-xl font-headline font-bold text-[#0D3B3E] mt-0.5">
+                  <span className="text-[10px] uppercase font-bold text-on-surface-variant">Total Visits</span>
+                  <p className="text-xl font-headline font-bold text-primary mt-0.5">
                     {appointments.length}
                   </p>
                 </div>
                 <div className="p-3 rounded-xl bg-teal-50/50 border border-teal-100">
-                  <span className="text-[10px] uppercase font-bold text-[#4A6062]">Completed</span>
+                  <span className="text-[10px] uppercase font-bold text-on-surface-variant">Completed</span>
                   <p className="text-xl font-headline font-bold text-emerald-700 mt-0.5">
                     {appointments.filter((a) => a.status === 'completed').length}
                   </p>
                 </div>
                 <div className="p-3 rounded-xl bg-teal-50/50 border border-teal-100">
-                  <span className="text-[10px] uppercase font-bold text-[#4A6062]">No-Shows</span>
+                  <span className="text-[10px] uppercase font-bold text-on-surface-variant">No-Shows</span>
                   <p className="text-xl font-headline font-bold text-amber-700 mt-0.5">
                     {appointments.filter((a) => a.status === 'no_show').length}
                   </p>
@@ -591,13 +590,13 @@ export function Patient360Page() {
           <div className="lg:col-span-5 flex flex-col gap-4">
             <Card padding="md" className="flex flex-col gap-3 bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm">
               <div className="flex items-center justify-between pb-2 border-b border-teal-100">
-                <span className="font-headline text-sm font-bold text-[#0F292B]">
+                <span className="font-headline text-sm font-bold text-on-surface">
                   Recent Activity
                 </span>
                 <button
                   type="button"
                   onClick={() => setActiveTab('activity')}
-                  className="text-xs font-bold text-[#3FA396] hover:text-[#0D3B3E]"
+                  className="text-xs font-bold text-secondary hover:text-primary"
                 >
                   Full timeline
                 </button>
@@ -609,17 +608,17 @@ export function Patient360Page() {
                   <Skeleton variant="text" width="60%" />
                 </div>
               ) : timeline.length === 0 ? (
-                <p className="text-xs text-[#4A6062] py-4 italic text-center">
+                <p className="text-xs text-on-surface-variant py-4 italic text-center">
                   No activity entries logged yet.
                 </p>
               ) : (
                 <div className="border-l-2 border-teal-200 ml-2 pl-3 flex flex-col gap-3">
                   {timeline.slice(0, 5).map((item) => (
                     <div key={item._id} className="flex flex-col gap-0.5">
-                      <span className="text-xs font-bold text-[#0F292B]">
+                      <span className="text-xs font-bold text-on-surface">
                         {item.type.replace(/_/g, ' ')}
                       </span>
-                      <span className="text-[10px] text-[#4A6062]">{getRelativeTime(item.at)}</span>
+                      <span className="text-[10px] text-on-surface-variant">{getRelativeTime(item.at)}</span>
                     </div>
                   ))}
                 </div>
@@ -647,7 +646,7 @@ export function Patient360Page() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-teal-50/50 border-b border-teal-100 text-[#4A6062] uppercase tracking-wider font-semibold">
+                <thead className="bg-teal-50/50 border-b border-teal-100 text-on-surface-variant uppercase tracking-wider font-semibold">
                   <tr>
                     <th className="py-3 px-4">Date & Time</th>
                     <th className="py-3 px-4">Token</th>
@@ -659,16 +658,16 @@ export function Patient360Page() {
                 </thead>
                 <tbody className="divide-y divide-teal-50">
                   {appointments.map((a) => {
-                    const docName = (a.doctorId as any)?.name || 'Doctor';
+                    const docName = (typeof a.doctorId === 'object' && a.doctorId ? a.doctorId.name : null) || 'Doctor';
                     return (
                       <tr key={a._id} className="hover:bg-teal-50/30 transition-colors">
-                        <td className="py-3 px-4 font-mono font-medium text-[#0F292B]">
+                        <td className="py-3 px-4 font-mono font-medium text-on-surface">
                           {formatKolkataDate(a.start, { day: 'numeric', month: 'short', year: 'numeric' })} at {formatKolkataTime(a.start)}
                         </td>
-                        <td className="py-3 px-4 font-bold text-[#0D3B3E]">
+                        <td className="py-3 px-4 font-bold text-primary">
                           #{String(a.tokenNumber).padStart(2, '0')}
                         </td>
-                        <td className="py-3 px-4 text-[#0F292B] font-medium">{docName}</td>
+                        <td className="py-3 px-4 text-on-surface font-medium">{docName}</td>
                         <td className="py-3 px-4">
                           <StatusChip
                             label={formatAppointmentType(a.isWalkIn)}
@@ -707,10 +706,10 @@ export function Patient360Page() {
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="font-headline text-base font-bold text-[#0F292B]">
+              <h2 className="font-headline text-base font-bold text-on-surface">
                 Internal Administrative Notes
               </h2>
-              <p className="text-xs text-[#4A6062]">
+              <p className="text-xs text-on-surface-variant">
                 Visible exclusively to front-desk staff and clinic administrators. Clinical records are isolated.
               </p>
             </div>
@@ -742,9 +741,9 @@ export function Patient360Page() {
                   return (
                     <div key={note._id} className="p-4 flex flex-col gap-1.5 hover:bg-teal-50/20 group">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-[#0F292B]">{authorName}</span>
+                        <span className="font-bold text-on-surface">{authorName}</span>
                         <div className="flex items-center gap-2">
-                          <span className="text-[11px] text-[#4A6062]">{getRelativeTime(note.createdAt)}</span>
+                          <span className="text-[11px] text-on-surface-variant">{getRelativeTime(note.createdAt)}</span>
                           <button
                             type="button"
                             onClick={() => setNoteToDelete(note)}
@@ -756,7 +755,7 @@ export function Patient360Page() {
                           </button>
                         </div>
                       </div>
-                      <p className="text-xs text-[#4A6062] whitespace-pre-wrap leading-relaxed">{note.body}</p>
+                      <p className="text-xs text-on-surface-variant whitespace-pre-wrap leading-relaxed">{note.body}</p>
                     </div>
                   );
                 })}
@@ -770,7 +769,7 @@ export function Patient360Page() {
       {activeTab === 'tasks' && (
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-headline text-base font-bold text-[#0F292B]">
+            <h2 className="font-headline text-base font-bold text-on-surface">
               Follow-up Tasks
             </h2>
             <Button
@@ -805,13 +804,13 @@ export function Patient360Page() {
                           type="checkbox"
                           checked={isDone}
                           onChange={() => toggleTaskMutation.mutate({ taskId: t._id, isCompleted: isDone })}
-                          className="rounded text-[#0D3B3E] focus:ring-teal-500"
+                          className="rounded text-primary focus:ring-teal-500"
                         />
                         <div>
-                          <p className={`text-xs font-bold text-[#0F292B] ${isDone ? 'line-through text-[#4A6062]/60' : ''}`}>
+                          <p className={`text-xs font-bold text-on-surface ${isDone ? 'line-through text-on-surface-variant/60' : ''}`}>
                             {t.title}
                           </p>
-                          <p className="text-[11px] text-[#4A6062]">Due: {formatKolkataDate(t.dueDate)}</p>
+                          <p className="text-[11px] text-on-surface-variant">Due: {formatKolkataDate(t.dueDate)}</p>
                         </div>
                       </label>
                       <div className="flex items-center gap-2">
@@ -842,7 +841,7 @@ export function Patient360Page() {
       {/* Tab 5: ACTIVITY TIMELINE */}
       {activeTab === 'activity' && (
         <Card padding="md" className="flex flex-col gap-4 bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm">
-          <h2 className="font-headline text-base font-bold text-[#0F292B]">
+          <h2 className="font-headline text-base font-bold text-on-surface">
             Patient Activity Timeline
           </h2>
           {isTimelineLoading ? (
@@ -850,14 +849,14 @@ export function Patient360Page() {
               <Skeleton variant="text" width="70%" />
             </div>
           ) : timeline.length === 0 ? (
-            <p className="text-xs text-[#4A6062] py-4 italic text-center">No activity events recorded.</p>
+            <p className="text-xs text-on-surface-variant py-4 italic text-center">No activity events recorded.</p>
           ) : (
             <div className="border-l-2 border-teal-200 ml-4 pl-4 flex flex-col gap-4">
               {timeline.map((act) => (
                 <div key={act._id} className="flex flex-col gap-1 relative">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#0D3B3E] absolute -left-[21px] top-1" />
-                  <p className="text-xs font-bold text-[#0F292B]">{act.type.replace(/_/g, ' ')}</p>
-                  <p className="text-[11px] text-[#4A6062]">{formatKolkataDate(act.at)} ({getRelativeTime(act.at)})</p>
+                  <span className="w-2.5 h-2.5 rounded-full bg-primary absolute -left-[21px] top-1" />
+                  <p className="text-xs font-bold text-on-surface">{act.type.replace(/_/g, ' ')}</p>
+                  <p className="text-[11px] text-on-surface-variant">{formatKolkataDate(act.at)} ({getRelativeTime(act.at)})</p>
                 </div>
               ))}
             </div>
@@ -993,7 +992,7 @@ export function Patient360Page() {
             <Select
               id="p360-task-priority"
               value={taskPriority}
-              onChange={(e) => setTaskPriority(e.target.value as any)}
+              onChange={(e) => setTaskPriority(e.target.value as 'low' | 'medium' | 'high')}
             >
               <option value="low">Low</option>
               <option value="medium">Medium</option>
@@ -1089,7 +1088,7 @@ export function Patient360Page() {
 
             {/* Slots Selection */}
             <div className="flex flex-col gap-2">
-              <span className="text-xs font-semibold text-[#0F292B] uppercase tracking-wider">
+              <span className="text-xs font-semibold text-on-surface uppercase tracking-wider">
                 Select Available Slot
               </span>
               {isSlotsLoading ? (
@@ -1098,7 +1097,7 @@ export function Patient360Page() {
                   <Skeleton variant="rectangular" width="80px" height="36px" className="rounded-xl" />
                 </div>
               ) : !slotsData || !slotsData.slots || slotsData.slots.length === 0 ? (
-                <p className="text-xs text-[#4A6062] italic py-2">
+                <p className="text-xs text-on-surface-variant italic py-2">
                   No slots available for this clinician on {formatKolkataDate(bookingDate)}.
                 </p>
               ) : (
@@ -1112,8 +1111,8 @@ export function Patient360Page() {
                         onClick={() => setBookingSlot(s)}
                         className={`py-2 px-2.5 rounded-xl text-xs font-bold font-mono transition-all border ${
                           isSelected
-                            ? 'bg-[#0D3B3E] text-white border-[#0D3B3E] shadow-sm'
-                            : 'bg-white text-[#0F292B] border-teal-200/80 hover:bg-teal-50'
+                            ? 'bg-primary text-white border-primary shadow-sm'
+                            : 'bg-white text-on-surface border-teal-200/80 hover:bg-teal-50'
                         }`}
                       >
                         {formatKolkataTime(s.start)}
@@ -1185,7 +1184,7 @@ export function Patient360Page() {
         isLoading={deleteNoteMutation.isPending}
       >
         {noteToDelete && (
-          <p className="text-xs text-[#4A6062] bg-teal-50/50 p-2.5 rounded-lg border border-teal-100 italic line-clamp-3">
+          <p className="text-xs text-on-surface-variant bg-teal-50/50 p-2.5 rounded-lg border border-teal-100 italic line-clamp-3">
             &ldquo;{noteToDelete.body}&rdquo;
           </p>
         )}

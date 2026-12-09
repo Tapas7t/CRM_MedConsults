@@ -51,9 +51,9 @@ describe('authRefresh: multi-tab lock, single-flight, and error resilience', () 
     });
 
     // Mock navigator.locks to simulate serial lock acquisition between two tabs
-    let lockHolder: Promise<any> = Promise.resolve();
+    let lockHolder: Promise<unknown> = Promise.resolve();
     const mockLocks = {
-      request: vi.fn().mockImplementation(async (_name: string, callback: () => Promise<any>) => {
+      request: vi.fn().mockImplementation(async (_name: string, callback: () => Promise<unknown>) => {
         // Queue behind previous holder
         const result = lockHolder.then(() => callback());
         lockHolder = result.catch(() => {});

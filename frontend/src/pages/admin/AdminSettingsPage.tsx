@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, getApiError } from '../../lib/api';
 import { useDocumentMeta } from '../../lib/seo';
@@ -84,9 +84,11 @@ export function AdminSettingsPage() {
   const [errors, setErrors] = useState<SettingsErrors>({});
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  useEffect(() => {
+  const [prevInitial, setPrevInitial] = useState<SettingsForm | null>(null);
+  if (initial !== prevInitial) {
+    setPrevInitial(initial);
     if (initial) setForm(initial);
-  }, [initial]);
+  }
 
   const isDirty = Boolean(form && initial && JSON.stringify(form) !== JSON.stringify(initial));
   const { guardModal } = useUnsavedChangesGuard(isDirty);

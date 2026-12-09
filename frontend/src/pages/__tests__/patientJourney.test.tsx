@@ -22,10 +22,13 @@ vi.mock('../../lib/api', () => ({
     patch: vi.fn(),
     delete: vi.fn(),
   },
-  getApiError: vi.fn((err: any) => ({
-    code: err?.response?.data?.error?.code || 'ERROR',
-    message: err?.response?.data?.error?.message || err?.message || 'Error occurred',
-  })),
+  getApiError: vi.fn((err: unknown) => {
+    const e = err as { response?: { data?: { error?: { code?: string; message?: string } } }; message?: string };
+    return {
+      code: e?.response?.data?.error?.code || 'ERROR',
+      message: e?.response?.data?.error?.message || e?.message || 'Error occurred',
+    };
+  }),
 }));
 
 const mockDoctor: DoctorPublic = {
@@ -134,7 +137,7 @@ describe('Patient Journey Integration Tests', () => {
               unreadCount: 1,
             },
           },
-        } as any;
+        } as never;
       }
 
       if (url.includes('/slots')) {
@@ -148,7 +151,7 @@ describe('Patient Journey Integration Tests', () => {
               slots: mockSlots,
             },
           },
-        } as any;
+        } as never;
       }
 
       if (url.includes('/doctors/doc-123')) {
@@ -157,7 +160,7 @@ describe('Patient Journey Integration Tests', () => {
             success: true,
             data: { doctor: mockDoctor },
           },
-        } as any;
+        } as never;
       }
 
       if (url.includes('/doctors')) {
@@ -170,7 +173,7 @@ describe('Patient Journey Integration Tests', () => {
             data: { doctors: mockDoctorsList },
             pagination: { total: mockDoctorsList.length, page: 1, limit: 12, totalPages: 1 },
           },
-        } as any;
+        } as never;
       }
 
       if (url.includes('/appointments/apt-555')) {
@@ -179,7 +182,7 @@ describe('Patient Journey Integration Tests', () => {
             success: true,
             data: mockAppointment,
           },
-        } as any;
+        } as never;
       }
 
       if (url.includes('/appointments')) {
@@ -188,7 +191,7 @@ describe('Patient Journey Integration Tests', () => {
             success: true,
             data: { appointments: [mockAppointment] },
           },
-        } as any;
+        } as never;
       }
 
       if (url.includes('/notes/mine')) {
@@ -197,7 +200,7 @@ describe('Patient Journey Integration Tests', () => {
             success: true,
             data: { notes: [] },
           },
-        } as any;
+        } as never;
       }
 
       if (url.includes('/patients/me')) {
@@ -217,16 +220,16 @@ describe('Patient Journey Integration Tests', () => {
               },
             },
           },
-        } as any;
+        } as never;
       }
 
-      return { data: { success: true, data: {} } } as any;
+      return { data: { success: true, data: {} } } as never;
     });
 
     vi.mocked(api.post).mockImplementation(async (url: string) => {
       if (url.includes('/cancel')) {
         if (mockCancelWindowError) {
-          const err: any = new Error('Cancellation window expired');
+          const err: Error & { response?: unknown } = new Error('Cancellation window expired');
           err.response = {
             status: 400,
             data: {
@@ -239,12 +242,12 @@ describe('Patient Journey Integration Tests', () => {
           };
           throw err;
         }
-        return { data: { success: true } } as any;
+        return { data: { success: true } } as never;
       }
 
       if (url.includes('/appointments')) {
         if (mockBookingConflict) {
-          const err: any = new Error('Conflict');
+          const err: Error & { response?: unknown } = new Error('Conflict');
           err.response = {
             status: 409,
             data: {
@@ -266,10 +269,10 @@ describe('Patient Journey Integration Tests', () => {
               appointmentCode: 'APT-9X28KL',
             },
           },
-        } as any;
+        } as never;
       }
 
-      return { data: { success: true } } as any;
+      return { data: { success: true } } as never;
     });
   });
 
@@ -520,11 +523,11 @@ describe('Patient Journey Integration Tests', () => {
     it('enforces ownership: shows friendly 404 when user is unauthorized or record not found', async () => {
       vi.mocked(api.get).mockImplementation(async (url: string) => {
         if (url.includes('/appointments/apt-unauthorized')) {
-          const err: any = new Error('Not found');
+          const err: Error & { response?: unknown } = new Error('Not found');
           err.response = { status: 404, data: { success: false, error: { message: 'Not found' } } };
           throw err;
         }
-        return { data: { success: true, data: {} } } as any;
+        return { data: { success: true, data: {} } } as never;
       });
 
       renderWithProviders(
@@ -571,7 +574,7 @@ describe('Patient Journey Integration Tests', () => {
     it('displays unread badge, marks notifications as read, and handles visibility pause', async () => {
       vi.mocked(api.patch).mockResolvedValueOnce({
         data: { success: true },
-      } as any);
+      } as never);
 
       renderWithProviders(<NotificationBell />);
 

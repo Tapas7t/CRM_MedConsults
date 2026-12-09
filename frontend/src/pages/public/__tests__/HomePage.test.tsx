@@ -34,7 +34,7 @@ describe('HomePage', () => {
       },
       isLoading: false,
       isError: false,
-    } as any);
+    } as never);
   });
 
   const renderHomePage = () => {

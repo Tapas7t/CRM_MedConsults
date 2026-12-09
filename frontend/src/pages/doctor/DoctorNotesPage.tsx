@@ -6,6 +6,7 @@ import { useDocumentMeta } from '../../lib/seo';
 import { formatKolkataDate } from '../../lib/date';
 import { NOTE_VISIBILITY_LABELS } from '../../lib/labels';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { FilterBar } from '../../components/ui/FilterBar';
 import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
@@ -66,7 +67,7 @@ export function DoctorNotesPage() {
       page,
     ],
     queryFn: async () => {
-      const params: Record<string, any> = {
+      const params: Record<string, string | number> = {
         author: 'me',
         page,
         limit,
@@ -116,17 +117,17 @@ export function DoctorNotesPage() {
       />
 
       {/* Filter Toolbar */}
-      <div className="p-4 rounded-2xl bg-white/90 backdrop-blur-sm border border-teal-100/80 shadow-xs flex flex-col gap-3">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <FilterBar>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 w-full">
           {/* Status Filter */}
           <div>
-            <label className="text-[11px] font-bold uppercase tracking-wider text-[#4A6062] mb-1 block">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant mb-1 block">
               Status
             </label>
             <Select
               value={statusFilter}
               onChange={(e) => {
-                setStatusFilter(e.target.value as any);
+                setStatusFilter(e.target.value as 'all' | 'draft' | 'finalised');
                 setPage(1);
               }}
               aria-label="Filter by note status"
@@ -139,7 +140,7 @@ export function DoctorNotesPage() {
 
           {/* Visibility Filter */}
           <div>
-            <label className="text-[11px] font-bold uppercase tracking-wider text-[#4A6062] mb-1 block">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant mb-1 block">
               Visibility
             </label>
             <Select
@@ -159,7 +160,7 @@ export function DoctorNotesPage() {
 
           {/* Patient Filter */}
           <div>
-            <label className="text-[11px] font-bold uppercase tracking-wider text-[#4A6062] mb-1 block">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant mb-1 block">
               Patient
             </label>
             <Select
@@ -181,7 +182,7 @@ export function DoctorNotesPage() {
 
           {/* From Date */}
           <div>
-            <label className="text-[11px] font-bold uppercase tracking-wider text-[#4A6062] mb-1 block">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant mb-1 block">
               From Date
             </label>
             <Input
@@ -197,7 +198,7 @@ export function DoctorNotesPage() {
 
           {/* To Date */}
           <div>
-            <label className="text-[11px] font-bold uppercase tracking-wider text-[#4A6062] mb-1 block">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant mb-1 block">
               To Date
             </label>
             <Input
@@ -225,14 +226,14 @@ export function DoctorNotesPage() {
                 setToDate('');
                 setPage(1);
               }}
-              className="text-xs text-[#0D3B3E] font-bold hover:underline flex items-center gap-1 cursor-pointer"
+              className="text-xs text-primary font-bold hover:underline flex items-center gap-1 cursor-pointer"
             >
               <Icon name="clear" size="xs" />
               <span>Reset Filters</span>
             </button>
           </div>
         )}
-      </div>
+      </FilterBar>
 
       {/* Notes List Content */}
       {isLoading ? (
@@ -246,7 +247,7 @@ export function DoctorNotesPage() {
           <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
             <Icon name="error" size="md" />
           </div>
-          <p className="text-xs text-[#4A6062] font-semibold">Failed to load consultation notes.</p>
+          <p className="text-xs text-on-surface-variant font-semibold">Failed to load consultation notes.</p>
           <Button variant="outline" size="sm" onClick={() => refetch()}>
             Retry
           </Button>
@@ -278,20 +279,20 @@ export function DoctorNotesPage() {
                     {patObj ? (
                       <Link
                         to={`/doctor/patients/${patObj._id}`}
-                        className="font-bold text-sm text-[#0D3B3E] hover:underline flex items-center gap-1.5"
+                        className="font-bold text-sm text-primary hover:underline flex items-center gap-1.5"
                       >
                         <span>{patObj.name}</span>
                         {patObj.patientCode && (
-                          <span className="text-xs font-mono font-semibold text-[#4A6062]">
+                          <span className="text-xs font-mono font-semibold text-on-surface-variant">
                             ({patObj.patientCode})
                           </span>
                         )}
                       </Link>
                     ) : (
-                      <span className="font-bold text-sm text-[#0D3B3E]">Patient Consultation</span>
+                      <span className="font-bold text-sm text-primary">Patient Consultation</span>
                     )}
 
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#0D3B3E] ml-1">
+                    <span className="text-xs font-bold uppercase tracking-wider text-primary ml-1">
                       • {NOTE_VISIBILITY_LABELS[note.visibility] || note.visibility}
                     </span>
 
@@ -308,13 +309,13 @@ export function DoctorNotesPage() {
                     )}
                   </div>
 
-                  <span className="text-xs text-[#4A6062] flex-shrink-0">
+                  <span className="text-xs text-on-surface-variant flex-shrink-0">
                     {formatKolkataDate(note.createdAt)}
                   </span>
                 </div>
 
                 {/* Note Body Text (STRICT PLAIN TEXT - NEVER RENDERED AS HTML!) */}
-                <div className="text-xs sm:text-sm font-sans text-[#0F292B] whitespace-pre-wrap leading-relaxed select-text">
+                <div className="text-xs sm:text-sm font-sans text-on-surface whitespace-pre-wrap leading-relaxed select-text">
                   {note.body}
                 </div>
 
@@ -324,7 +325,7 @@ export function DoctorNotesPage() {
                     {patObj && (
                       <Link
                         to={`/doctor/patients/${patObj._id}`}
-                        className="text-xs text-[#0D3B3E] font-semibold hover:underline flex items-center gap-1"
+                        className="text-xs text-primary font-semibold hover:underline flex items-center gap-1"
                       >
                         <Icon name="folder_open" size="xs" />
                         <span>Open Workspace</span>

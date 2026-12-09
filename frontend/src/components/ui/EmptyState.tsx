@@ -1,4 +1,5 @@
 import React from 'react';
+import { Icon } from './Icon';
 
 export interface EmptyStateProps {
   icon?: string;
@@ -17,14 +18,14 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <div
-      className={`flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-2xl border border-dashed border-teal-200 bg-[#F4FBF9]/60 ${className}`}
+      className={`flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-2xl border border-dashed border-teal-200 bg-surface-container-low/60 ${className}`}
     >
-      <div className="w-14 h-14 rounded-2xl bg-teal-50 border border-teal-200/80 flex items-center justify-center text-[#3FA396] mb-4 shadow-xs">
-        <span className="material-symbols-outlined text-[28px]">{icon}</span>
+      <div className="w-14 h-14 rounded-2xl bg-teal-50 border border-teal-200/80 flex items-center justify-center text-secondary mb-4 shadow-xs">
+        <Icon name={icon} size="xl" />
       </div>
-      <h3 className="text-base font-bold text-[#0F292B] font-headline">{title}</h3>
+      <h3 className="text-base font-bold text-on-surface font-headline">{title}</h3>
       {description && (
-        <p className="text-sm text-[#4A6062] max-w-sm mt-1 mb-6 leading-relaxed">
+        <p className="text-sm text-on-surface-variant max-w-sm mt-1 mb-6 leading-relaxed">
           {description}
         </p>
       )}

@@ -56,7 +56,7 @@ export function Tabs({
                 </span>
               )}
               {isActive && (
-                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#3FA396] rounded-full" />
+                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-secondary rounded-full" />
               )}
             </button>
           );
@@ -78,12 +78,12 @@ export function Tabs({
             onClick={() => onChange(tab.id)}
             className={`px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 whitespace-nowrap outline-none cursor-pointer ${
               isActive
-                ? 'bg-[#0D3B3E] text-white font-semibold shadow-xs'
-                : 'text-[#4A6062] hover:text-[#0D3B3E] hover:bg-teal-50/60'
+                ? 'bg-primary text-white font-semibold shadow-xs'
+                : 'text-on-surface-variant hover:text-primary hover:bg-teal-50/60'
             }`}
           >
             {tab.icon && (
-              <span className={`material-symbols-outlined text-[15px] ${isActive ? 'text-white' : 'text-[#3FA396]'}`}>
+              <span className={`material-symbols-outlined text-[15px] ${isActive ? 'text-white' : 'text-secondary'}`}>
                 {tab.icon}
               </span>
             )}
@@ -93,7 +93,7 @@ export function Tabs({
                 className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
                   isActive
                     ? 'bg-white/20 text-white'
-                    : 'bg-teal-50 text-[#4A6062]'
+                    : 'bg-teal-50 text-on-surface-variant'
                 }`}
               >
                 {tab.count}

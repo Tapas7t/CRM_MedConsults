@@ -193,12 +193,14 @@ The Doctor Consultation Notes Editor (`DoctorNotesEditor.tsx`) follows strict po
 
 These patterns are taken from what the staff pages actually render. Every portal page (staff, doctor, admin) follows them. Admin pages express them with token classes only.
 
-| Pattern | Rule | Staff source |
+| Pattern | Rule | Shared Component |
 |---|---|---|
-| Page header | `PageHeader` with an H1 equal to the sidebar label and a one-line subtitle. Actions sit on the right. Badges use `StatusChip`. | `StaffOverviewPage`, `StaffPatientsPage` |
+| Page header | `PageHeader` with an H1 equal to the sidebar label, optional breadcrumbs, and a one-line subtitle. Actions sit on the right. Badges use `StatusChip`. | `src/components/ui/PageHeader.tsx` |
 | Top bar | Breadcrumbs and the clinic name only. No page title, no "Live" wording. | `PortalLayout` |
-| Stat row | `StatCard` grid (`grid-cols-2 md:grid-cols-3 xl:grid-cols-5` or 4 across). A card links to its page with `to`. Loading values use `Skeleton`. | `StaffOverviewPage` |
-| Filters | One `Card padding="md"` holding search `Input` (with a `search` icon), `Select` filters and optional `Tabs variant="pill"`. Changing a filter resets to page 1. Search is debounced by 300 ms. | `StaffPatientsPage`, `StaffLeadsPage` |
+| Stat row | `StatCard` grid (`grid-cols-2 md:grid-cols-3 xl:grid-cols-5` or 4 across). Supports `to` links, `onClick` interactive filtering, and `Skeleton` values. | `src/components/ui/StatCard.tsx` |
+| Filter bar | `FilterBar` wrapping `Card padding="sm"` with search `Input` (`search` icon), `Select` filters, optional `Tabs variant="pill"`, and right-aligned `actions`. Changing a filter resets to page 1. | `src/components/ui/FilterBar.tsx` |
+| Section card | `SectionCard` wrapping `Card` with a `font-headline` `h2` title, optional `subtitle`, and an optional `{ label, to }` link or custom `action` slot on the right. | `src/components/ui/SectionCard.tsx` |
+| Empty state | `EmptyState` with `<Icon>`, a title, a description, and an optional action button. A "Clear filters" action appears only when filters are set. | `src/components/ui/EmptyState.tsx` |
 | Tables | `text-xs` body, header `bg-teal-50/50 border-b border-teal-100`, uppercase `tracking-wider font-semibold` labels in on-surface-variant, cells `py-2.5 px-4`, rows `h-14` with `divide-teal-50`. The shared `Table` components render exactly this. | `StaffPatientsPage`, `StaffOverviewPage` |
 | Row actions | `RowActions`: one visible primary action, the rest in the More menu. Destructive actions open `ConfirmModal`. | `StaffAppointmentsPage` |
 | Details | `Drawer` for read-only detail, `Modal` for forms. | `StaffDoctorsPage`, `StaffAppointmentsPage` |

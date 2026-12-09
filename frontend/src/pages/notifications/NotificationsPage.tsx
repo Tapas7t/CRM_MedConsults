@@ -85,10 +85,10 @@ export function NotificationsPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-headline text-2xl sm:text-3xl font-bold text-[#0F292B] tracking-tight">
+          <h1 className="font-headline text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
             Notifications Center
           </h1>
-          <p className="text-xs sm:text-sm text-[#4A6062] mt-1">
+          <p className="text-xs sm:text-sm text-on-surface-variant mt-1">
             Stay updated on appointment confirmations, schedule shifts, and doctor notes.
           </p>
         </div>
@@ -136,7 +136,7 @@ export function NotificationsPage() {
         ) : isError ? (
           <div className="p-8 text-center flex flex-col items-center gap-3">
             <span className="material-symbols-outlined text-3xl text-error">error</span>
-            <span className="font-bold text-[#0F292B]">Failed to load notifications</span>
+            <span className="font-bold text-on-surface">Failed to load notifications</span>
             <Button variant="secondary" size="sm" onClick={() => refetch()}>
               Retry
             </Button>
@@ -159,14 +159,14 @@ export function NotificationsPage() {
               <div
                 key={item._id}
                 className={`p-4 sm:p-5 flex items-start gap-3.5 transition-colors ${
-                  !item.read ? 'bg-[#E6F7F2]/40 hover:bg-[#E6F7F2]/60' : 'hover:bg-slate-50/80'
+                  !item.read ? 'bg-surface-container/40 hover:bg-surface-container/60' : 'hover:bg-slate-50/80'
                 }`}
               >
                 <div
                   className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-xs ${
                     !item.read
-                      ? 'bg-teal-100 text-[#0D3B3E]'
-                      : 'bg-slate-100 text-[#4A6062]'
+                      ? 'bg-teal-100 text-primary'
+                      : 'bg-slate-100 text-on-surface-variant'
                   }`}
                 >
                   <span className="material-symbols-outlined text-lg">
@@ -183,14 +183,14 @@ export function NotificationsPage() {
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-[#0F292B]">
+                      <span className="text-sm font-bold text-on-surface">
                         {item.title}
                       </span>
                       {!item.read && (
-                        <span className="w-2 h-2 rounded-full bg-[#3FA396]" />
+                        <span className="w-2 h-2 rounded-full bg-secondary" />
                       )}
                     </div>
-                    <span className="text-[11px] text-[#4A6062]">
+                    <span className="text-[11px] text-on-surface-variant">
                       {getRelativeTime(item.createdAt)} •{' '}
                       {formatKolkataDate(item.createdAt, {
                         month: 'short',
@@ -201,7 +201,7 @@ export function NotificationsPage() {
                     </span>
                   </div>
 
-                  <p className="text-xs sm:text-sm text-[#4A6062] mt-1 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-on-surface-variant mt-1 leading-relaxed">
                     {item.message}
                   </p>
 
@@ -212,7 +212,7 @@ export function NotificationsPage() {
                         onClick={() => {
                           if (!item.read) markReadMutation.mutate(item._id);
                         }}
-                        className="text-xs font-bold text-[#3FA396] hover:text-[#0D3B3E] transition-colors inline-flex items-center gap-1"
+                        className="text-xs font-bold text-secondary hover:text-primary transition-colors inline-flex items-center gap-1"
                       >
                         <span>Open details</span>
                         <span className="material-symbols-outlined text-sm">arrow_forward</span>
@@ -222,7 +222,7 @@ export function NotificationsPage() {
                       <button
                         type="button"
                         onClick={() => markReadMutation.mutate(item._id)}
-                        className="text-xs text-[#4A6062] hover:text-[#0F292B] font-medium transition-colors"
+                        className="text-xs text-on-surface-variant hover:text-on-surface font-medium transition-colors"
                       >
                         Mark as read
                       </button>

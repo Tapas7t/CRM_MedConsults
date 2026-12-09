@@ -52,10 +52,10 @@ export function PatientOpdPassesPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-headline text-2xl sm:text-3xl font-bold text-[#0F292B] tracking-tight">
+          <h1 className="font-headline text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
             Digital OPD Queue Passes
           </h1>
-          <p className="text-xs sm:text-sm text-[#4A6062] mt-1">
+          <p className="text-xs sm:text-sm text-on-surface-variant mt-1">
             Access your sequential daily tokens for direct check-in at the clinic reception.
           </p>
         </div>
@@ -84,7 +84,7 @@ export function PatientOpdPassesPage() {
       ) : isError ? (
         <div className="p-12 text-center flex flex-col items-center gap-3 bg-white rounded-2xl border border-teal-100">
           <span className="material-symbols-outlined text-3xl text-error">error</span>
-          <span className="font-bold text-[#0F292B]">Unable to load OPD passes</span>
+          <span className="font-bold text-on-surface">Unable to load OPD passes</span>
           <Button variant="secondary" size="sm" onClick={() => refetch()}>
             Retry
           </Button>
@@ -143,9 +143,9 @@ export function PatientOpdPassesPage() {
                     showPayAtClinicBadge={true}
                   />
 
-                  <div className="mt-3 px-3 py-2 bg-[#F4FBF9] rounded-xl border border-teal-100/70 flex items-center justify-between text-xs text-[#4A6062]">
+                  <div className="mt-3 px-3 py-2 bg-surface-container-low rounded-xl border border-teal-100/70 flex items-center justify-between text-xs text-on-surface-variant">
                     <span>Fee: ₹{(apt.fee ?? 0).toLocaleString('en-IN')} (Pay at clinic)</span>
-                    <span className="text-[11px] text-[#3FA396] font-medium">No advance payment</span>
+                    <span className="text-[11px] text-secondary font-medium">No advance payment</span>
                   </div>
                 </div>
 
@@ -162,7 +162,7 @@ export function PatientOpdPassesPage() {
                       variant="ghost"
                       size="sm"
                       onClick={() => handleDownloadIcs(apt, doc)}
-                      className="gap-1 text-xs text-[#0D3B3E]"
+                      className="gap-1 text-xs text-primary"
                       title="Download .ics file"
                     >
                       <span className="material-symbols-outlined text-base">calendar_add_on</span>

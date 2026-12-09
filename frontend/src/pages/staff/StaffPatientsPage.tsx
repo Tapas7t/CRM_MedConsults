@@ -5,6 +5,7 @@ import { api, getApiError } from '../../lib/api';
 import { useDocumentMeta } from '../../lib/seo';
 import { formatKolkataDate } from '../../lib/date';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { FilterBar } from '../../components/ui/FilterBar';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
@@ -50,7 +51,7 @@ export function StaffPatientsPage() {
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['patients', currentPage, search, statusFilter],
     queryFn: async () => {
-      const params: Record<string, any> = { page: currentPage, limit: 15 };
+      const params: Record<string, string | number> = { page: currentPage, limit: 15 };
       if (search.trim()) {
         params.q = search.trim();
         params.search = search.trim();
@@ -71,7 +72,7 @@ export function StaffPatientsPage() {
       if (!name.trim()) throw new Error('Patient name is required.');
       if (!phone.trim() || phone.trim().length < 10) throw new Error('Valid 10-digit phone number is required.');
 
-      const payload: Record<string, any> = {
+      const payload: Record<string, string> = {
         name: name.trim(),
         phone: phone.trim(),
         gender,
@@ -88,7 +89,7 @@ export function StaffPatientsPage() {
       setNewPatientOpen(false);
       navigate(`/staff/patients/${patient._id}`);
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setFormError(apiErr.message);
     },
@@ -111,8 +112,24 @@ export function StaffPatientsPage() {
       />
 
       {/* Search & Status Filters */}
-      <div className="p-4 rounded-2xl bg-white/90 backdrop-blur-sm border border-teal-100/80 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-        <div className="flex-1">
+      <FilterBar
+        actions={
+          <div className="w-full sm:w-44">
+            <Select
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+            >
+              <option value="">All Statuses</option>
+              <option value="active">Active Patients</option>
+              <option value="inactive">Inactive</option>
+            </Select>
+          </div>
+        }
+      >
+        <div className="flex-1 min-w-[220px]">
           <Input
             placeholder="Search by name, phone, email, or patient code..."
             value={search}
@@ -120,23 +137,10 @@ export function StaffPatientsPage() {
               setSearch(e.target.value);
               setCurrentPage(1);
             }}
-            leftIcon={<span className="material-symbols-outlined text-[16px] text-[#3FA396]">search</span>}
+            leftIcon={<Icon name="search" size="sm" className="text-secondary" />}
           />
         </div>
-        <div className="w-full sm:w-44">
-          <Select
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value);
-              setCurrentPage(1);
-            }}
-          >
-            <option value="">All Statuses</option>
-            <option value="active">Active Patients</option>
-            <option value="inactive">Inactive</option>
-          </Select>
-        </div>
-      </div>
+      </FilterBar>
 
       {/* Patients Table / Mobile Cards */}
       <Card padding="none" className="overflow-hidden bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm">
@@ -149,7 +153,7 @@ export function StaffPatientsPage() {
         ) : isError ? (
           <div className="p-8 text-center flex flex-col items-center gap-2">
             <span className="material-symbols-outlined text-error text-3xl">error</span>
-            <p className="text-xs text-[#4A6062]">Unable to load patient records.</p>
+            <p className="text-xs text-on-surface-variant">Unable to load patient records.</p>
             <Button variant="outline" size="sm" onClick={() => refetch()}>
               Retry
             </Button>
@@ -163,7 +167,7 @@ export function StaffPatientsPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-teal-50/50 border-b border-teal-100 text-[#4A6062] uppercase tracking-wider font-semibold">
+              <thead className="bg-teal-50/50 border-b border-teal-100 text-on-surface-variant uppercase tracking-wider font-semibold">
                 <tr>
                   <th className="py-2.5 px-4">Patient</th>
                   <th className="py-2.5 px-4">Patient Code</th>
@@ -185,16 +189,16 @@ export function StaffPatientsPage() {
                       <div className="flex items-center gap-2.5">
                         <Avatar name={p.name} size="sm" />
                         <div>
-                          <p className="font-bold text-[#0F292B]">{p.name}</p>
-                          {p.email && <p className="text-[11px] text-[#4A6062]">{p.email}</p>}
+                          <p className="font-bold text-on-surface">{p.name}</p>
+                          {p.email && <p className="text-[11px] text-on-surface-variant">{p.email}</p>}
                         </div>
                       </div>
                     </td>
-                    <td className="py-2.5 px-4 font-mono font-bold text-[#0D3B3E]">
+                    <td className="py-2.5 px-4 font-mono font-bold text-primary">
                       {p.patientCode}
                     </td>
-                    <td className="py-2.5 px-4 text-[#4A6062]">{p.phone}</td>
-                    <td className="py-2.5 px-4 text-[#4A6062]">{formatGender(p.gender)}</td>
+                    <td className="py-2.5 px-4 text-on-surface-variant">{p.phone}</td>
+                    <td className="py-2.5 px-4 text-on-surface-variant">{formatGender(p.gender)}</td>
                     <td className="py-2.5 px-4">
                       <StatusChip
                         label={formatPatientStatus(p.status)}
@@ -202,7 +206,7 @@ export function StaffPatientsPage() {
                         size="sm"
                       />
                     </td>
-                    <td className="py-2.5 px-4 text-[#4A6062]">
+                    <td className="py-2.5 px-4 text-on-surface-variant">
                       {formatKolkataDate(p.createdAt, { day: 'numeric', month: 'short', year: 'numeric' })}
                     </td>
                     <td className="py-2.5 px-4 text-right" onClick={(e) => e.stopPropagation()}>
@@ -304,7 +308,7 @@ export function StaffPatientsPage() {
               <Select
                 id="new-p-gender"
                 value={gender}
-                onChange={(e) => setGender(e.target.value as any)}
+                onChange={(e) => setGender(e.target.value as 'male' | 'female' | 'other')}
               >
                 <option value="male">Male</option>
                 <option value="female">Female</option>
@@ -330,7 +334,7 @@ export function StaffPatientsPage() {
               onChange={(e) => setWhatsappConsent(e.target.checked)}
               label="Patient agreed to WhatsApp updates"
             />
-            <p className="text-[11px] text-[#4A6062] pl-6 leading-relaxed">
+            <p className="text-[11px] text-on-surface-variant pl-6 leading-relaxed">
               Consent is recorded for clinic records. No automated WhatsApp messages are sent.
             </p>
           </div>

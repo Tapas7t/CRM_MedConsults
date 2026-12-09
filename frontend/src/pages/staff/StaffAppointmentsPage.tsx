@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo, useEffect } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, getApiError } from '../../lib/api';
@@ -48,6 +48,7 @@ export function StaffAppointmentsPage() {
 
   const todayKolkata = getTodayKolkataString();
   const tomorrowKolkata = getTomorrowKolkataString();
+  const [mountTimeMs] = useState(() => Date.now());
 
   // Active view: 'today' | 'tomorrow' | 'week'
   const urlView = searchParams.get('view');
@@ -101,7 +102,7 @@ export function StaffAppointmentsPage() {
 
   // Check In By Code state
   const [codeScanInput, setCodeScanInput] = useState('');
-  const [codeScanResult, setCodeScanResult] = useState<any | null>(null);
+  const [codeScanResult, setCodeScanResult] = useState<Appointment | null>(null);
   const [codeScanLoading, setCodeScanLoading] = useState(false);
   const [codeScanError, setCodeScanError] = useState<string | null>(null);
   const [codeScanSuccess, setCodeScanSuccess] = useState<string | null>(null);
@@ -152,9 +153,12 @@ export function StaffAppointmentsPage() {
   };
 
   // Reset page when filters change
-  useEffect(() => {
+  const filterKey = `${activeView}|${dateMode}|${selectedDate}|${rangeFrom}|${rangeTo}|${selectedDoctorId}|${selectedStatus}`;
+  const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
+  if (filterKey !== prevFilterKey) {
+    setPrevFilterKey(filterKey);
     setPage(1);
-  }, [activeView, dateMode, selectedDate, rangeFrom, rangeTo, selectedDoctorId, selectedStatus]);
+  }
 
   // 1. Fetch Doctors for filters
   const { data: doctors = [] } = useQuery({
@@ -189,7 +193,7 @@ export function StaffAppointmentsPage() {
       page,
     ],
     queryFn: async () => {
-      const params: Record<string, any> = { limit: 100, page };
+      const params: Record<string, string | number> = { limit: 100, page };
       if (isDateRange) {
         params.from = `${rangeFrom}T00:00:00+05:30`;
         params.to = `${rangeTo}T23:59:59+05:30`;
@@ -212,18 +216,23 @@ export function StaffAppointmentsPage() {
   });
 
   // Accumulate pages for week view if user clicks "Load more"
-  useEffect(() => {
-    if (!appointmentsData?.appointments) return;
-    if (page === 1) {
-      setAllAppointments(appointmentsData.appointments);
-    } else {
-      setAllAppointments((prev) => {
-        const existingIds = new Set(prev.map((a) => a._id));
-        const newOnes = appointmentsData.appointments.filter((a) => !existingIds.has(a._id));
-        return [...prev, ...newOnes];
-      });
+  const [prevApptsData, setPrevApptsData] = useState(appointmentsData);
+  const [prevApptsPage, setPrevApptsPage] = useState(page);
+  if (appointmentsData !== prevApptsData || page !== prevApptsPage) {
+    setPrevApptsData(appointmentsData);
+    setPrevApptsPage(page);
+    if (appointmentsData?.appointments) {
+      if (page === 1) {
+        setAllAppointments(appointmentsData.appointments);
+      } else {
+        setAllAppointments((prev) => {
+          const existingIds = new Set(prev.map((a) => a._id));
+          const newOnes = appointmentsData.appointments.filter((a) => !existingIds.has(a._id));
+          return [...prev, ...newOnes];
+        });
+      }
     }
-  }, [appointmentsData, page]);
+  }
 
   const appointmentsList = appointmentsData?.appointments
     ? page === 1
@@ -234,7 +243,7 @@ export function StaffAppointmentsPage() {
   // 3. Fetch Slots for Reschedule Modal
   const rescheduleDoctorId =
     typeof appointmentToReschedule?.doctorId === 'object'
-      ? (appointmentToReschedule.doctorId as any)?._id
+      ? (appointmentToReschedule.doctorId as { _id?: string })?._id
       : appointmentToReschedule?.doctorId;
 
   const { data: rescheduleSlotsData, isLoading: isRescheduleSlotsLoading } = useQuery({
@@ -260,9 +269,10 @@ export function StaffAppointmentsPage() {
     setCodeScanResult(null);
 
     try {
-      const res = await api.get<ApiSuccessResponse<any>>(`/appointments/by-code/${raw}`);
-      setCodeScanResult(res.data.data?.appointment || res.data.data);
-    } catch (err: any) {
+      const res = await api.get<ApiSuccessResponse<Appointment | { appointment: Appointment }>>(`/appointments/by-code/${raw}`);
+      const payload = res.data.data;
+      setCodeScanResult('appointment' in payload ? payload.appointment : payload);
+    } catch (err: unknown) {
       const apiErr = getApiError(err);
       setCodeScanError(apiErr.message);
     } finally {
@@ -286,7 +296,7 @@ export function StaffAppointmentsPage() {
       queryClient.invalidateQueries({ queryKey: ['appointments-today'] });
       queryClient.invalidateQueries({ queryKey: ['appointments-summary'] });
       queryClient.invalidateQueries({ queryKey: ['queue-today'] });
-    } catch (err: any) {
+    } catch (err: unknown) {
       const apiErr = getApiError(err);
       setCodeScanError(apiErr.message);
     } finally {
@@ -306,7 +316,7 @@ export function StaffAppointmentsPage() {
       queryClient.invalidateQueries({ queryKey: ['appointments-summary'] });
       queryClient.invalidateQueries({ queryKey: ['queue-today'] });
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setActionError(apiErr.message);
     },
@@ -323,7 +333,7 @@ export function StaffAppointmentsPage() {
       queryClient.invalidateQueries({ queryKey: ['appointments-summary'] });
       queryClient.invalidateQueries({ queryKey: ['queue-today'] });
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setActionError(apiErr.message);
     },
@@ -347,7 +357,7 @@ export function StaffAppointmentsPage() {
       setAppointmentToCancel(null);
       setCancelReason('');
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setCancelError(apiErr.message);
     },
@@ -372,7 +382,7 @@ export function StaffAppointmentsPage() {
       setAppointmentToReschedule(null);
       setRescheduleSlot(null);
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setRescheduleError(apiErr.message);
     },
@@ -389,7 +399,7 @@ export function StaffAppointmentsPage() {
       const doctorObj = typeof appt.doctorId === 'object' ? appt.doctorId : null;
       const pName = (appt.patient?.name || patientObj?.name || '').toLowerCase();
       const pPhone = (appt.patient?.phone || patientObj?.phone || '').toLowerCase();
-      const docName = (appt.doctor?.name || doctorObj?.name || (doctorObj as any)?.userId?.name || '').toLowerCase();
+      const docName = (appt.doctor?.name || doctorObj?.name || (doctorObj as { userId?: { name?: string } } | null)?.userId?.name || '').toLowerCase();
       const code = (appt.appointmentCode || '').toLowerCase();
       const token = String(appt.tokenNumber);
       return pName.includes(q) || pPhone.includes(q) || docName.includes(q) || code.includes(q) || token === q;
@@ -419,16 +429,16 @@ export function StaffAppointmentsPage() {
     // Strict naming fallback: never use "Patient" or "Doctor"; show "—" if missing
     const patientName = appt.patient?.name || patientObj?.name || '—';
     const patientPhone = appt.patient?.phone || patientObj?.phone || '';
-    const patientCode = (appt.patient as any)?.patientCode || (patientObj as any)?.patientCode || appt.appointmentCode;
+    const patientCode = (appt.patient as { patientCode?: string } | undefined)?.patientCode || (patientObj as { patientCode?: string } | null)?.patientCode || appt.appointmentCode;
     const doctorName =
       appt.doctor?.name ||
       doctorObj?.name ||
-      (doctorObj as any)?.userId?.name ||
+      (doctorObj as { userId?: { name?: string } } | null)?.userId?.name ||
       '—';
     const specialty = appt.doctor?.specialty || doctorObj?.specialty || '';
     const room = appt.doctor?.clinicRoom || doctorObj?.clinicRoom || '—';
 
-    const isSlotPast = new Date(appt.start).getTime() < Date.now();
+    const isSlotPast = new Date(appt.start).getTime() < mountTimeMs;
     const isBookedPast = appt.status === 'booked' && isSlotPast;
     const inactive = isInactive(appt.status);
 
@@ -441,7 +451,7 @@ export function StaffAppointmentsPage() {
             : 'hover:bg-teal-50/30'
         }`}
       >
-        <td className="py-2 px-4 font-mono font-medium text-[#0F292B]">
+        <td className="py-2 px-4 font-mono font-medium text-on-surface">
           <div className="flex flex-col">
             <span>{formatKolkataTime(appt.start)}</span>
             {isBookedPast && (
@@ -451,21 +461,21 @@ export function StaffAppointmentsPage() {
             )}
           </div>
         </td>
-        <td className="py-2 px-4 font-bold text-[#0D3B3E]">
+        <td className="py-2 px-4 font-bold text-primary">
           #{String(appt.tokenNumber).padStart(2, '0')}
         </td>
         <td className="py-2 px-4">
           <div className="flex flex-col min-w-0">
-            <div className="font-bold text-[#0F292B] truncate">{patientName}</div>
-            <div className="text-[11px] text-[#4A6062] font-mono flex items-center gap-1.5 truncate">
+            <div className="font-bold text-on-surface truncate">{patientName}</div>
+            <div className="text-[11px] text-on-surface-variant font-mono flex items-center gap-1.5 truncate">
               <span>{appt.appointmentCode}</span>
               {patientCode && patientCode !== appt.appointmentCode && <span>({patientCode})</span>}
               {patientPhone && <span>• {patientPhone}</span>}
             </div>
           </div>
         </td>
-        <td className="py-2 px-4 text-[#4A6062]">
-          <div className="font-medium text-[#0F292B] truncate">{doctorName}</div>
+        <td className="py-2 px-4 text-on-surface-variant">
+          <div className="font-medium text-on-surface truncate">{doctorName}</div>
           <div className="text-[11px] truncate">
             <span>{room}</span>
             {specialty && <span> • {specialty}</span>}
@@ -603,11 +613,11 @@ export function StaffAppointmentsPage() {
       <Card padding="md" className="bg-white/90 backdrop-blur-sm border border-teal-100/80 rounded-2xl shadow-sm">
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
-            <span className="font-headline text-xs font-bold text-[#0D3B3E] uppercase tracking-wider flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-base text-[#3FA396]">qr_code_scanner</span>
+            <span className="font-headline text-xs font-bold text-primary uppercase tracking-wider flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-base text-secondary">qr_code_scanner</span>
               <span>Fast-Track Check-In Station</span>
             </span>
-            <span className="text-[11px] text-[#4A6062]">
+            <span className="text-[11px] text-on-surface-variant">
               Autofocus &amp; Scanner Ready
             </span>
           </div>
@@ -620,14 +630,14 @@ export function StaffAppointmentsPage() {
                 value={codeScanInput}
                 onChange={(e) => setCodeScanInput(e.target.value.toUpperCase())}
                 autoFocus
-                leftIcon={<span className="material-symbols-outlined text-base text-[#3FA396]">barcode</span>}
+                leftIcon={<span className="material-symbols-outlined text-base text-secondary">barcode</span>}
               />
             </div>
             <Button
               type="submit"
               variant="secondary"
               isLoading={codeScanLoading}
-              leftIcon={<span className="material-symbols-outlined text-base text-[#3FA396]">search</span>}
+              leftIcon={<span className="material-symbols-outlined text-base text-secondary">search</span>}
             >
               Verify Code
             </Button>
@@ -650,15 +660,22 @@ export function StaffAppointmentsPage() {
           {codeScanResult && (
             <div className="p-3.5 rounded-xl bg-teal-50 border border-teal-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mt-1 animate-in fade-in">
               <div>
-                <span className="text-[10px] font-bold text-[#3FA396] uppercase tracking-wider">
+                <span className="text-[10px] font-bold text-secondary uppercase tracking-wider">
                   Appointment Verified:
                 </span>
-                <p className="font-bold text-sm text-[#0F292B] mt-0.5">
+                <p className="font-bold text-sm text-on-surface mt-0.5">
                   {codeScanResult.patient?.name || '—'} ({codeScanResult.patient?.phone || '—'})
                 </p>
-                <p className="text-xs text-[#0D3B3E] mt-0.5">
-                  {codeScanResult.doctor?.name || '—'} • Token #{String(codeScanResult.tokenNumber).padStart(2, '0')} • Status: {codeScanResult.status}
-                </p>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-primary mt-1">
+                  <span>
+                    {codeScanResult.doctor?.name || '—'} • Token #{String(codeScanResult.tokenNumber).padStart(2, '0')}
+                  </span>
+                  <StatusChip
+                    label={formatAppointmentStatus(codeScanResult.status)}
+                    variant={getAppointmentStatusVariant(codeScanResult.status)}
+                    size="sm"
+                  />
+                </div>
               </div>
 
               <div className="flex items-center gap-2">
@@ -695,8 +712,8 @@ export function StaffAppointmentsPage() {
               aria-pressed={activeView === 'today' && selectedDate === todayKolkata}
               className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                 activeView === 'today' && selectedDate === todayKolkata
-                  ? 'bg-[#0D3B3E] text-white shadow-xs font-bold'
-                  : 'text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white'
+                  ? 'bg-primary text-white shadow-xs font-bold'
+                  : 'text-on-surface-variant hover:text-primary hover:bg-white'
               }`}
             >
               Today
@@ -707,8 +724,8 @@ export function StaffAppointmentsPage() {
               aria-pressed={activeView === 'tomorrow' || (activeView === 'today' && selectedDate === tomorrowKolkata)}
               className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                 activeView === 'tomorrow' || (activeView === 'today' && selectedDate === tomorrowKolkata)
-                  ? 'bg-[#0D3B3E] text-white shadow-xs font-bold'
-                  : 'text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white'
+                  ? 'bg-primary text-white shadow-xs font-bold'
+                  : 'text-on-surface-variant hover:text-primary hover:bg-white'
               }`}
             >
               Tomorrow
@@ -719,8 +736,8 @@ export function StaffAppointmentsPage() {
               aria-pressed={activeView === 'week'}
               className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                 activeView === 'week'
-                  ? 'bg-[#0D3B3E] text-white shadow-xs font-bold'
-                  : 'text-[#4A6062] hover:text-[#0D3B3E] hover:bg-white'
+                  ? 'bg-primary text-white shadow-xs font-bold'
+                  : 'text-on-surface-variant hover:text-primary hover:bg-white'
               }`}
             >
               This week
@@ -743,10 +760,10 @@ export function StaffAppointmentsPage() {
                   }
                 }}
               >
-                <span className="material-symbols-outlined text-[16px] text-[#3FA396] group-hover:scale-110 transition-transform">
+                <span className="material-symbols-outlined text-[16px] text-secondary group-hover:scale-110 transition-transform">
                   calendar_month
                 </span>
-                <span className="text-xs font-bold text-[#0F292B]">
+                <span className="text-xs font-bold text-on-surface">
                   {formatKolkataDate(selectedDate, { day: '2-digit', month: 'short', year: 'numeric' })}
                 </span>
                 <input
@@ -765,10 +782,10 @@ export function StaffAppointmentsPage() {
                   setDateMode('range');
                   handleRangeChange(rangeFrom, rangeTo);
                 }}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-semibold text-[#4A6062] hover:text-[#0D3B3E] hover:bg-teal-50 transition-colors border border-dashed border-teal-200 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-semibold text-on-surface-variant hover:text-primary hover:bg-teal-50 transition-colors border border-dashed border-teal-200 cursor-pointer"
                 title="Filter by custom date range"
               >
-                <span className="material-symbols-outlined text-[14px] text-[#3FA396]">date_range</span>
+                <span className="material-symbols-outlined text-[14px] text-secondary">date_range</span>
                 <span>Date Range</span>
               </button>
             </div>
@@ -789,8 +806,8 @@ export function StaffAppointmentsPage() {
                     }
                   }}
                 >
-                  <span className="text-[10px] uppercase font-bold text-[#3FA396]">From</span>
-                  <span className="text-xs font-bold text-[#0F292B]">
+                  <span className="text-[10px] uppercase font-bold text-secondary">From</span>
+                  <span className="text-xs font-bold text-on-surface">
                     {formatKolkataDate(rangeFrom, { day: '2-digit', month: 'short', year: 'numeric' })}
                   </span>
                   <input
@@ -803,7 +820,7 @@ export function StaffAppointmentsPage() {
                   />
                 </div>
 
-                <span className="text-xs text-[#4A6062] font-semibold px-0.5">to</span>
+                <span className="text-xs text-on-surface-variant font-semibold px-0.5">to</span>
 
                 {/* To Date Box */}
                 <div
@@ -819,8 +836,8 @@ export function StaffAppointmentsPage() {
                     }
                   }}
                 >
-                  <span className="text-[10px] uppercase font-bold text-[#3FA396]">To</span>
-                  <span className="text-xs font-bold text-[#0F292B]">
+                  <span className="text-[10px] uppercase font-bold text-secondary">To</span>
+                  <span className="text-xs font-bold text-on-surface">
                     {formatKolkataDate(rangeTo, { day: '2-digit', month: 'short', year: 'numeric' })}
                   </span>
                   <input
@@ -841,7 +858,7 @@ export function StaffAppointmentsPage() {
                   setDateMode('single');
                   handleDateChange(selectedDate);
                 }}
-                className="p-1.5 rounded-full text-[#4A6062] hover:text-[#0D3B3E] hover:bg-teal-50 transition-colors cursor-pointer border border-teal-200"
+                className="p-1.5 rounded-full text-on-surface-variant hover:text-primary hover:bg-teal-50 transition-colors cursor-pointer border border-teal-200"
                 title="Exit date range (return to single date)"
                 aria-label="Exit date range"
               >
@@ -895,7 +912,7 @@ export function StaffAppointmentsPage() {
               placeholder="Search patient, code, token..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              leftIcon={<span className="material-symbols-outlined text-[16px] text-[#3FA396]">search</span>}
+              leftIcon={<span className="material-symbols-outlined text-[16px] text-secondary">search</span>}
             />
           </div>
         </div>
@@ -912,7 +929,7 @@ export function StaffAppointmentsPage() {
         ) : isError ? (
           <div className="p-8 text-center flex flex-col items-center gap-2">
             <span className="material-symbols-outlined text-error text-3xl">error</span>
-            <p className="text-xs text-[#4A6062]">Unable to load appointments schedule.</p>
+            <p className="text-xs text-on-surface-variant">Unable to load appointments schedule.</p>
             <Button variant="outline" size="sm" onClick={() => refetch()}>
               Retry
             </Button>
@@ -926,7 +943,7 @@ export function StaffAppointmentsPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-teal-50/50 border-b border-teal-100 text-[#4A6062] uppercase tracking-wider font-semibold">
+              <thead className="bg-teal-50/50 border-b border-teal-100 text-on-surface-variant uppercase tracking-wider font-semibold">
                 <tr>
                   <th className="py-3 px-4">Time</th>
                   <th className="py-3 px-4">Token</th>
@@ -950,12 +967,12 @@ export function StaffAppointmentsPage() {
                       return (
                         <React.Fragment key={dayStr}>
                           {/* Day Group Header */}
-                          <tr className="bg-teal-50/80 border-y border-teal-100 font-bold text-[#0D3B3E]">
+                          <tr className="bg-teal-50/80 border-y border-teal-100 font-bold text-primary">
                             <td colSpan={7} className="py-2.5 px-4 font-headline text-xs tracking-wide">
                               <div className="flex items-center justify-between">
                                 <span className="font-bold">{formatKolkataDayHeader(dayStr, dayAppointments.length)}</span>
                                 {dayStr === todayKolkata && (
-                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#0D3B3E] text-white">
+                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary text-white">
                                     Today
                                   </span>
                                 )}
@@ -966,7 +983,7 @@ export function StaffAppointmentsPage() {
                           {/* Slim empty row or Day rows */}
                           {dayAppointments.length === 0 ? (
                             <tr className="bg-white/40 border-b border-teal-50">
-                              <td colSpan={7} className="py-2.5 px-4 text-xs text-[#5A7577] italic">
+                              <td colSpan={7} className="py-2.5 px-4 text-xs text-on-surface-variant italic">
                                 No appointments scheduled
                               </td>
                             </tr>
@@ -977,14 +994,14 @@ export function StaffAppointmentsPage() {
                       );
                     })}
                   </tbody>
-                  <tfoot className="bg-teal-50/60 border-t border-teal-200/80 font-semibold text-xs text-[#0D3B3E]">
+                  <tfoot className="bg-teal-50/60 border-t border-teal-200/80 font-semibold text-xs text-primary">
                     <tr>
                       <td colSpan={7} className="py-3 px-4">
                         <div className="flex items-center justify-between">
                           <span data-testid="week-summary-total">
                             Total: {filteredAppointments.length} {filteredAppointments.length === 1 ? 'appointment' : 'appointments'} scheduled this week
                           </span>
-                          <span className="text-[11px] text-[#4A6062] font-normal font-mono">
+                          <span className="text-[11px] text-on-surface-variant font-normal font-mono">
                             {formatKolkataDate(weekDays[0], { day: 'numeric', month: 'short' })} – {formatKolkataDate(weekDays[6], { day: 'numeric', month: 'short', year: 'numeric' })}
                           </span>
                         </div>
@@ -1058,7 +1075,7 @@ export function StaffAppointmentsPage() {
           )}
 
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 rounded-xl bg-teal-50 border border-teal-100">
-            <span className="text-xs font-semibold text-[#0F292B]">Target Date:</span>
+            <span className="text-xs font-semibold text-on-surface">Target Date:</span>
             <input
               type="date"
               min={todayKolkata}
@@ -1067,12 +1084,12 @@ export function StaffAppointmentsPage() {
                 setRescheduleDate(e.target.value);
                 setRescheduleSlot(null);
               }}
-              className="text-xs font-bold text-[#0F292B] bg-white border border-teal-200 rounded-lg px-3 py-1.5 focus:outline-none"
+              className="text-xs font-bold text-on-surface bg-white border border-teal-200 rounded-lg px-3 py-1.5 focus:outline-none"
             />
           </div>
 
           <div>
-            <span className="text-xs font-bold text-[#0F292B] mb-2 block">
+            <span className="text-xs font-bold text-on-surface mb-2 block">
               Available Consultation Slots:
             </span>
             {isRescheduleSlotsLoading ? (
@@ -1082,7 +1099,7 @@ export function StaffAppointmentsPage() {
                 ))}
               </div>
             ) : !rescheduleSlotsData?.slots || rescheduleSlotsData.slots.length === 0 ? (
-              <p className="text-xs text-[#4A6062] py-4 text-center italic bg-slate-50 rounded-xl">
+              <p className="text-xs text-on-surface-variant py-4 text-center italic bg-slate-50 rounded-xl">
                 No slots available on this date. Please pick another date.
               </p>
             ) : (
@@ -1096,8 +1113,8 @@ export function StaffAppointmentsPage() {
                       onClick={() => setRescheduleSlot(slot)}
                       className={`py-1.5 px-2 text-xs font-mono font-semibold rounded-lg border transition-all cursor-pointer ${
                         isSelected
-                          ? 'bg-[#0D3B3E] text-white border-[#0D3B3E] shadow-xs'
-                          : 'bg-white text-[#0F292B] border-slate-200 hover:border-[#3FA396] hover:bg-teal-50/40'
+                          ? 'bg-primary text-white border-primary shadow-xs'
+                          : 'bg-white text-on-surface border-slate-200 hover:border-secondary hover:bg-teal-50/40'
                       }`}
                     >
                       {slot.time}
@@ -1146,7 +1163,9 @@ export function StaffAppointmentsPage() {
         >
           <div className="py-2 flex justify-center">
             {(() => {
-              const docObj = typeof selectedPassAppointment.doctorId === 'object' ? (selectedPassAppointment.doctorId as any) : null;
+              const docObj = typeof selectedPassAppointment.doctorId === 'object'
+                ? (selectedPassAppointment.doctorId as { name?: string; specialty?: string; clinicRoom?: string })
+                : null;
               const docName = selectedPassAppointment.doctor?.name || docObj?.name || '—';
               const docSpecialty = selectedPassAppointment.doctor?.specialty || docObj?.specialty || 'General OPD';
               const docRoom = selectedPassAppointment.doctor?.clinicRoom || docObj?.clinicRoom || 'Room 101';
@@ -1159,7 +1178,7 @@ export function StaffAppointmentsPage() {
                   specialty={docSpecialty}
                   clinicRoom={docRoom}
                   dateTime={formatKolkataDate(selectedPassAppointment.start)}
-                  status={selectedPassAppointment.status}
+                  status={formatAppointmentStatus(selectedPassAppointment.status)}
                 />
               );
             })()}

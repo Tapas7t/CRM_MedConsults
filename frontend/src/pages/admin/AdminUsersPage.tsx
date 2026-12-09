@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, getApiError } from '../../lib/api';
 import { useDocumentMeta } from '../../lib/seo';
@@ -6,6 +6,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { formatKolkataDate } from '../../lib/date';
 import { formatRole, formatUserStatus, USER_ROLE_LABELS, USER_STATUS_LABELS } from '../../lib/labels';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { FilterBar } from '../../components/ui/FilterBar';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -218,9 +219,12 @@ export function AdminUsersPage() {
   const [accessChange, setAccessChange] = useState<{ user: AdminUserItem; action: 'block' | 'unblock' } | null>(null);
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
 
-  useEffect(() => {
+  const filterKey = `${role}|${status}|${debouncedSearch}`;
+  const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
+  if (filterKey !== prevFilterKey) {
+    setPrevFilterKey(filterKey);
     setPage(1);
-  }, [role, status, debouncedSearch]);
+  }
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['admin-users', role, status, debouncedSearch, page],
@@ -293,32 +297,34 @@ export function AdminUsersPage() {
         }
       />
 
-      <Card padding="md" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <Input
-          type="search"
-          placeholder="Search name, email or phone..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          leftIcon={<Icon name="search" size="sm" />}
-          aria-label="Search users"
-        />
-        <Select value={role} onChange={(e) => setRole(e.target.value)} aria-label="Filter by role">
-          <option value="">All roles</option>
-          {Object.keys(USER_ROLE_LABELS).map((r) => (
-            <option key={r} value={r}>
-              {formatRole(r)}
-            </option>
-          ))}
-        </Select>
-        <Select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status">
-          <option value="">All statuses</option>
-          {Object.keys(USER_STATUS_LABELS).map((s) => (
-            <option key={s} value={s}>
-              {formatUserStatus(s)}
-            </option>
-          ))}
-        </Select>
-      </Card>
+      <FilterBar>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full">
+          <Input
+            type="search"
+            placeholder="Search name, email or phone..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            leftIcon={<Icon name="search" size="sm" />}
+            aria-label="Search users"
+          />
+          <Select value={role} onChange={(e) => setRole(e.target.value)} aria-label="Filter by role">
+            <option value="">All roles</option>
+            {Object.keys(USER_ROLE_LABELS).map((r) => (
+              <option key={r} value={r}>
+                {formatRole(r)}
+              </option>
+            ))}
+          </Select>
+          <Select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status">
+            <option value="">All statuses</option>
+            {Object.keys(USER_STATUS_LABELS).map((s) => (
+              <option key={s} value={s}>
+                {formatUserStatus(s)}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </FilterBar>
 
       {isLoading ? (
         <Card padding="md" className="flex flex-col gap-3" data-testid="users-skeleton">

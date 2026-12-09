@@ -61,8 +61,9 @@ export function DoctorAvailabilityPage() {
   const { data: doctorProfile, isLoading } = useQuery({
     queryKey: ['doctor-me'],
     queryFn: async () => {
-      const res = await api.get<ApiSuccessResponse<any>>('/doctors/me');
-      return (res.data.data?.doctor || res.data.data) as DoctorProfile;
+      const res = await api.get<ApiSuccessResponse<DoctorProfile | { doctor: DoctorProfile }>>('/doctors/me');
+      const payload = res.data.data;
+      return 'doctor' in payload ? payload.doctor : payload;
     },
   });
 
@@ -93,11 +94,11 @@ export function DoctorAvailabilityPage() {
   const [previewDate, setPreviewDate] = useState(tomorrowKolkata);
 
   // Initialize from fetched profile
-  useEffect(() => {
-    if (!doctorProfile) return;
-
+  const [prevDoctorProfile, setPrevDoctorProfile] = useState<typeof doctorProfile>(undefined);
+  if (doctorProfile && doctorProfile !== prevDoctorProfile) {
+    setPrevDoctorProfile(doctorProfile);
     if (doctorProfile.slotMinutes) {
-      setSlotMinutes(doctorProfile.slotMinutes as any);
+      setSlotMinutes(doctorProfile.slotMinutes as 10 | 15 | 20 | 30);
     }
 
     const availMap = new Map<number, TimeSession[]>();
@@ -136,7 +137,7 @@ export function DoctorAvailabilityPage() {
     }
 
     setIsDirty(false);
-  }, [doctorProfile]);
+  }
 
   // Unsaved changes protection
   useEffect(() => {
@@ -309,7 +310,7 @@ export function DoctorAvailabilityPage() {
       queryClient.invalidateQueries({ queryKey: ['doctor-me'] });
       queryClient.invalidateQueries({ queryKey: ['doctor-calendar-appointments'] });
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setApiError(apiErr.message);
       showToastError('Save failed', apiErr.message);
@@ -417,10 +418,10 @@ export function DoctorAvailabilityPage() {
       {/* 1. Slot Length Configuration */}
       <Card className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-sm font-bold font-headline text-[#0F292B] uppercase tracking-wider">
+          <h2 className="text-sm font-bold font-headline text-on-surface uppercase tracking-wider">
             Consultation Slot Length
           </h2>
-          <p className="text-xs text-[#4A6062] mt-0.5">
+          <p className="text-xs text-on-surface-variant mt-0.5">
             Default duration reserved per patient appointment for timetable calculation.
           </p>
         </div>
@@ -434,12 +435,12 @@ export function DoctorAvailabilityPage() {
               aria-checked={slotMinutes === dur}
               onClick={() => {
                 setIsDirty(true);
-                setSlotMinutes(dur as any);
+                setSlotMinutes(dur as 10 | 15 | 20 | 30);
               }}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                 slotMinutes === dur
-                  ? 'bg-[#0D3B3E] text-white border-[#0D3B3E] shadow-sm'
-                  : 'bg-white text-[#4A6062] border-teal-200/60 hover:bg-teal-50'
+                  ? 'bg-primary text-white border-primary shadow-sm'
+                  : 'bg-white text-on-surface-variant border-teal-200/60 hover:bg-teal-50'
               }`}
             >
               {dur} min
@@ -451,10 +452,10 @@ export function DoctorAvailabilityPage() {
       {/* 2. Weekly Schedule Editor */}
       <Card className="p-6 flex flex-col gap-6">
         <div>
-          <h2 className="text-base font-bold font-headline text-[#0F292B]">
+          <h2 className="text-base font-bold font-headline text-on-surface">
             Weekly Consultation Sessions
           </h2>
-          <p className="text-xs text-[#4A6062] mt-0.5">
+          <p className="text-xs text-on-surface-variant mt-0.5">
             Configure consultation intervals for each day of the week. Times are in 24h format (Asia/Kolkata).
           </p>
         </div>
@@ -485,11 +486,11 @@ export function DoctorAvailabilityPage() {
                       id={`day-toggle-${d.dayOfWeek}`}
                       checked={d.enabled}
                       onChange={() => handleToggleDay(d.dayOfWeek)}
-                      className="w-4 h-4 text-[#3FA396] rounded border-teal-300 focus:ring-teal-400 cursor-pointer"
+                      className="w-4 h-4 text-secondary rounded border-teal-300 focus:ring-teal-400 cursor-pointer"
                     />
                     <label
                       htmlFor={`day-toggle-${d.dayOfWeek}`}
-                      className="font-bold text-sm text-[#0F292B] cursor-pointer"
+                      className="font-bold text-sm text-on-surface cursor-pointer"
                     >
                       {d.name}
                     </label>
@@ -497,7 +498,7 @@ export function DoctorAvailabilityPage() {
                       className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
                         d.enabled
                           ? 'bg-teal-100 text-teal-800'
-                          : 'bg-slate-200 text-[#4A6062]'
+                          : 'bg-slate-200 text-on-surface-variant'
                       }`}
                     >
                       {d.enabled ? 'Available' : 'Unavailable'}
@@ -517,7 +518,7 @@ export function DoctorAvailabilityPage() {
                             )
                           );
                         }}
-                        className="text-xs text-teal-700 hover:text-[#0D3B3E]"
+                        className="text-xs text-teal-700 hover:text-primary"
                       >
                         <Icon name="content_copy" size="xs" />
                         <span>Copy to days</span>
@@ -544,7 +545,7 @@ export function DoctorAvailabilityPage() {
                         key={idx}
                         className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs"
                       >
-                        <span className="text-[#4A6062] font-medium w-16">
+                        <span className="text-on-surface-variant font-medium w-16">
                           Session {idx + 1}:
                         </span>
                         <div className="flex items-center gap-2">
@@ -557,7 +558,7 @@ export function DoctorAvailabilityPage() {
                             className="px-2.5 py-1.5 rounded-lg border border-teal-200/80 bg-white font-mono text-xs focus:ring-2 focus:ring-teal-400 outline-none"
                             aria-label={`${d.name} Session ${idx + 1} Start`}
                           />
-                          <span className="text-[#4A6062]">to</span>
+                          <span className="text-on-surface-variant">to</span>
                           <input
                             type="time"
                             value={sess.end}
@@ -573,7 +574,7 @@ export function DoctorAvailabilityPage() {
                           <button
                             type="button"
                             onClick={() => handleRemoveSession(d.dayOfWeek, idx)}
-                            className="p-1 text-[#4A6062] hover:text-rose-700 rounded-md transition-colors"
+                            className="p-1 text-on-surface-variant hover:text-rose-700 rounded-md transition-colors"
                             aria-label={`Remove session ${idx + 1}`}
                           >
                             <Icon name="delete" size="sm" />
@@ -600,10 +601,10 @@ export function DoctorAvailabilityPage() {
       <Card className="p-6 flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-base font-bold font-headline text-[#0F292B]">
+            <h2 className="text-base font-bold font-headline text-on-surface">
               Blocked Dates & Planned Leave
             </h2>
-            <p className="text-xs text-[#4A6062] mt-0.5">
+            <p className="text-xs text-on-surface-variant mt-0.5">
               Dates when consultations are suspended for conferences, vacations, or clinic maintenance.
             </p>
           </div>
@@ -619,7 +620,7 @@ export function DoctorAvailabilityPage() {
         </div>
 
         {blockedDates.length === 0 ? (
-          <p className="text-xs text-[#4A6062] py-4 text-center italic">
+          <p className="text-xs text-on-surface-variant py-4 text-center italic">
             No planned leave dates scheduled.
           </p>
         ) : (
@@ -630,17 +631,17 @@ export function DoctorAvailabilityPage() {
                 className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2"
               >
                 <div className="flex flex-col min-w-0">
-                  <span className="font-bold text-xs text-[#0F292B]">
+                  <span className="font-bold text-xs text-on-surface">
                     {formatKolkataDate(new Date(`${b.date}T12:00:00+05:30`))}
                   </span>
-                  <span className="text-[11px] text-[#4A6062] truncate">
+                  <span className="text-[11px] text-on-surface-variant truncate">
                     {b.reason || 'Doctor Leave'}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setBlockedToDelete(b)}
-                  className="p-1.5 text-[#4A6062] hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors"
+                  className="p-1.5 text-on-surface-variant hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors"
                   aria-label={`Remove leave on ${b.date}`}
                 >
                   <Icon name="delete" size="sm" />
@@ -655,16 +656,16 @@ export function DoctorAvailabilityPage() {
       <Card className="p-6 flex flex-col gap-4 bg-teal-50/20 border-teal-200/60">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-bold font-headline text-[#0F292B] uppercase tracking-wider">
+            <h2 className="text-sm font-bold font-headline text-on-surface uppercase tracking-wider">
               Slot Generation Preview
             </h2>
-            <p className="text-xs text-[#4A6062] mt-0.5">
+            <p className="text-xs text-on-surface-variant mt-0.5">
               Verify bookable slots generated by your active session rules.
             </p>
           </div>
 
           <div className="flex items-center gap-2">
-            <label htmlFor="preview-date" className="text-xs font-semibold text-[#4A6062]">
+            <label htmlFor="preview-date" className="text-xs font-semibold text-on-surface-variant">
               Preview Date:
             </label>
             <input
@@ -684,11 +685,11 @@ export function DoctorAvailabilityPage() {
               This date is marked as planned leave. Zero slots will be open for patient booking.
             </div>
           ) : previewSlots.isOffDuty ? (
-            <div className="p-4 rounded-xl bg-slate-100 border border-slate-200 text-xs text-[#4A6062] text-center font-medium">
+            <div className="p-4 rounded-xl bg-slate-100 border border-slate-200 text-xs text-on-surface-variant text-center font-medium">
               Day marked as off-duty in your weekly timetable. No slots generated.
             </div>
           ) : previewSlots.slots.length === 0 ? (
-            <div className="p-4 rounded-xl bg-slate-100 border border-slate-200 text-xs text-[#4A6062] text-center">
+            <div className="p-4 rounded-xl bg-slate-100 border border-slate-200 text-xs text-on-surface-variant text-center">
               No slots available based on current session configurations.
             </div>
           ) : (
@@ -700,7 +701,7 @@ export function DoctorAvailabilityPage() {
                 {previewSlots.slots.map((s, idx) => (
                   <span
                     key={idx}
-                    className="px-2.5 py-1 rounded-lg bg-white border border-teal-200 text-[#0D3B3E] font-mono text-xs shadow-xs"
+                    className="px-2.5 py-1 rounded-lg bg-white border border-teal-200 text-primary font-mono text-xs shadow-xs"
                   >
                     {s.time}
                   </span>
@@ -748,7 +749,7 @@ export function DoctorAvailabilityPage() {
                 className={`p-3 rounded-xl border text-left flex items-center justify-between text-xs font-medium cursor-pointer transition-colors ${
                   isSelected
                     ? 'bg-teal-50 border-teal-300 text-teal-900 font-bold'
-                    : 'bg-white border-slate-200 text-[#4A6062] hover:bg-slate-50'
+                    : 'bg-white border-slate-200 text-on-surface-variant hover:bg-slate-50'
                 }`}
               >
                 <span>{m.name}</span>
@@ -787,7 +788,7 @@ export function DoctorAvailabilityPage() {
       >
         <div className="flex flex-col gap-4 py-2">
           <div>
-            <label className="text-xs font-bold text-[#0F292B] block mb-1">
+            <label className="text-xs font-bold text-on-surface block mb-1">
               Select Date *
             </label>
             <input
@@ -799,7 +800,7 @@ export function DoctorAvailabilityPage() {
             />
           </div>
           <div>
-            <label className="text-xs font-bold text-[#0F292B] block mb-1">
+            <label className="text-xs font-bold text-on-surface block mb-1">
               Reason (Optional)
             </label>
             <Input

@@ -34,7 +34,7 @@ export function ForgotPasswordPage() {
       await api.post('/auth/forgot-password', { email: data.email });
       // Always show generic success to prevent account enumeration
       setSubmitted(true);
-    } catch (err: any) {
+    } catch (err: unknown) {
       const apiErr = getApiError(err);
       if (apiErr.code === 'RATE_LIMIT_EXCEEDED') {
         setGeneralError('Too many password reset requests. Please wait a moment before trying again.');

@@ -36,14 +36,13 @@ export function QueuePass({
     QRCode.toString(appointmentCode, {
       type: 'svg',
       margin: 1,
-      color: {
-        dark: '#0D3B3E',
-        light: '#00000000',
-      },
     })
       .then((svg) => {
         if (isMounted) {
-          setQrSvg(svg);
+          const themedSvg = svg
+            .replace(/fill="#[0-9a-fA-F]+"/g, 'fill="none"')
+            .replace(/stroke="#[0-9a-fA-F]+"/g, 'stroke="currentColor"');
+          setQrSvg(themedSvg);
         }
       })
       .catch(() => {
@@ -62,7 +61,7 @@ export function QueuePass({
     return (
       <article
         aria-label={`Digital Queue Pass for Token ${token}`}
-        className={`relative z-10 p-2.5 rounded-xl bg-white/95 backdrop-blur-md border border-teal-100/90 shadow-lg shadow-teal-900/10 flex flex-col gap-1.5 text-[#0F292B] select-none ${className}`}
+        className={`relative z-10 p-2.5 rounded-xl bg-white/95 backdrop-blur-md border border-teal-100/90 shadow-lg shadow-teal-900/10 flex flex-col gap-1.5 text-on-surface select-none ${className}`}
       >
         {/* Top Header Row: Sample pass label */}
         <div className="flex items-center justify-between gap-1 pb-1 border-b border-teal-100/60">
@@ -81,10 +80,10 @@ export function QueuePass({
         {/* Main Content: Token & Wait on Left, QR & Code on Right */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex flex-col justify-center">
-            <div className="font-headline text-xl font-extrabold text-[#0D3B3E] tracking-tight leading-tight">
+            <div className="font-headline text-xl font-extrabold text-primary tracking-tight leading-tight">
               Token #{formattedToken}
             </div>
-            <div className="text-xs font-bold text-[#3FA396] mt-0.5 leading-none">
+            <div className="text-xs font-bold text-secondary mt-0.5 leading-none">
               {estimatedWait.includes('wait') ? estimatedWait : `${estimatedWait} wait`}
             </div>
           </div>
@@ -107,7 +106,7 @@ export function QueuePass({
             )}
             <span
               data-testid="appointment-code-text"
-              className="font-mono text-xs font-bold text-[#0F292B] tracking-wider leading-none mt-0.5"
+              className="font-mono text-xs font-bold text-on-surface tracking-wider leading-none mt-0.5"
             >
               {appointmentCode}
             </span>
@@ -120,19 +119,19 @@ export function QueuePass({
   return (
     <article
       aria-label={`Digital Queue Pass for Token ${token}`}
-      className={`relative z-10 p-5 sm:p-6 rounded-2xl bg-white/95 backdrop-blur-md border border-teal-100/80 shadow-xl shadow-teal-900/10 flex flex-col gap-3.5 text-[#0F292B] ${className}`}
+      className={`relative z-10 p-5 sm:p-6 rounded-2xl bg-white/95 backdrop-blur-md border border-teal-100/80 shadow-xl shadow-teal-900/10 flex flex-col gap-3.5 text-on-surface ${className}`}
     >
       {/* Top Header Row */}
       <div className="flex items-center justify-between pb-3 border-b border-teal-100/70">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-[#0D3B3E] text-white flex items-center justify-center font-bold text-xs shadow-xs">
+          <div className="w-8 h-8 rounded-lg bg-primary text-white flex items-center justify-center font-bold text-xs shadow-xs">
             MC
           </div>
           <div>
-            <h4 className="text-xs font-bold text-[#0F292B] leading-tight">
+            <h4 className="text-xs font-bold text-on-surface leading-tight">
               Digital OPD Queue Pass
             </h4>
-            <p className="text-[10px] text-[#4A6062]">Bandra West Clinic Desk</p>
+            <p className="text-[10px] text-on-surface-variant">Bandra West Clinic Desk</p>
           </div>
         </div>
 
@@ -155,18 +154,18 @@ export function QueuePass({
       {/* Middle: Token & Wait Time */}
       <div className="flex items-baseline justify-between py-1">
         <div>
-          <span className="text-[10px] uppercase font-bold text-[#4A6062] tracking-wider">
+          <span className="text-[10px] uppercase font-bold text-on-surface-variant tracking-wider">
             Assigned Token
           </span>
-          <div className="font-headline text-3xl sm:text-4xl font-extrabold text-[#0D3B3E] tracking-tight">
+          <div className="font-headline text-3xl sm:text-4xl font-extrabold text-primary tracking-tight">
             Token #{formattedToken}
           </div>
         </div>
         <div className="text-right">
-          <span className="text-[10px] uppercase font-bold text-[#4A6062] tracking-wider">
+          <span className="text-[10px] uppercase font-bold text-on-surface-variant tracking-wider">
             Est. Wait Time
           </span>
-          <div className="font-headline text-lg sm:text-xl font-bold text-[#3FA396]">
+          <div className="font-headline text-lg sm:text-xl font-bold text-secondary">
             {estimatedWait}
           </div>
         </div>
@@ -175,12 +174,12 @@ export function QueuePass({
       {/* Doctor & Room Info */}
       <div className="p-3 rounded-xl bg-teal-50/50 border border-teal-100/70 flex flex-col gap-1">
         <div className="flex items-center justify-between text-xs">
-          <span className="font-bold text-[#0F292B]">{doctorName}</span>
-          <span className="text-[#3FA396] text-[11px] font-semibold bg-white px-2 py-0.5 rounded-md border border-teal-100">
+          <span className="font-bold text-on-surface">{doctorName}</span>
+          <span className="text-secondary text-[11px] font-semibold bg-white px-2 py-0.5 rounded-md border border-teal-100">
             {clinicRoom}
           </span>
         </div>
-        <div className="flex items-center justify-between text-[11px] text-[#4A6062]">
+        <div className="flex items-center justify-between text-[11px] text-on-surface-variant">
           <span>{specialty} • In-Clinic Consultation</span>
           {dateTime && <span>{dateTime}</span>}
         </div>
@@ -208,16 +207,16 @@ export function QueuePass({
           <div className="flex flex-col">
             <span
               data-testid="appointment-code-text"
-              className="font-mono text-xs font-bold text-[#0F292B] tracking-wider"
+              className="font-mono text-xs font-bold text-on-surface tracking-wider"
             >
               {appointmentCode}
             </span>
-            <span className="text-[10px] text-[#4A6062]">Scan at reception desk</span>
+            <span className="text-[10px] text-on-surface-variant">Scan at reception desk</span>
           </div>
         </div>
 
         {showPayAtClinicBadge && (
-          <span className="px-2.5 py-1 rounded-full bg-teal-100/70 border border-teal-200/60 text-[10px] font-bold text-[#0D3B3E]">
+          <span className="px-2.5 py-1 rounded-full bg-teal-100/70 border border-teal-200/60 text-[10px] font-bold text-primary">
             Pay at clinic
           </span>
         )}

@@ -9,7 +9,7 @@ vi.mock('../../../lib/api', () => ({
   api: {
     post: vi.fn(),
   },
-  getApiError: (err: any) => err,
+  getApiError: (err: unknown) => err,
 }));
 
 describe('JoinAsDoctorPage', () => {
@@ -62,7 +62,7 @@ describe('JoinAsDoctorPage', () => {
         success: true,
         data: { message: 'Doctor created in pending state' },
       },
-    } as any);
+    } as never);
 
     render(
       <MemoryRouter>

@@ -27,7 +27,7 @@ export function ParallaxScene({ heroRef, className = '' }: ParallaxSceneProps) {
       {/* Soft Ambient Mint Radial Aura Behind Visual (Positioned high behind heads/shoulders so nothing bleeds green below) */}
       <div
         aria-hidden="true"
-        className="absolute top-2 left-1/2 -translate-x-1/2 w-[85%] h-[65%] bg-gradient-to-b from-[#D5F3EC]/55 via-[#E6F8F3]/30 to-transparent rounded-full blur-[80px] pointer-events-none -z-10 will-change-transform"
+        className="absolute top-2 left-1/2 -translate-x-1/2 w-[85%] h-[65%] bg-gradient-to-b from-secondary-container/55 via-surface-container/30 to-transparent rounded-full blur-[80px] pointer-events-none -z-10 will-change-transform"
         style={{
           transform: glowTransform,
         }}
@@ -36,7 +36,7 @@ export function ParallaxScene({ heroRef, className = '' }: ParallaxSceneProps) {
       {/* Green Glass Bubble 1: Upper Right (Frosted mint glass sphere with specular highlight) */}
       <div
         aria-hidden="true"
-        className="absolute top-2 right-4 sm:right-10 w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-white/80 via-[#D5F3EC]/40 to-[#3FA396]/25 backdrop-blur-md border border-white/90 shadow-[0_10px_35px_rgba(63,163,150,0.22)] flex items-center justify-center z-20 pointer-events-none will-change-transform"
+        className="absolute top-2 right-4 sm:right-10 w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-white/80 via-secondary-container/40 to-secondary/25 backdrop-blur-md border border-white/90 shadow-[0_10px_35px_rgba(63,163,150,0.22)] flex items-center justify-center z-20 pointer-events-none will-change-transform"
         style={{
           transform: bubble1Transform,
           transformStyle: 'preserve-3d',
@@ -49,7 +49,7 @@ export function ParallaxScene({ heroRef, className = '' }: ParallaxSceneProps) {
       {/* Green Glass Bubble 2: Mid-Left (Floating beside scrub doctor's arm) */}
       <div
         aria-hidden="true"
-        className="absolute top-1/2 -left-3 sm:-left-6 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-tr from-[#3FA396]/20 via-[#D5F3EC]/50 to-white/75 backdrop-blur-md border border-teal-200/70 shadow-[0_8px_25px_rgba(13,59,62,0.14)] flex items-center justify-center z-20 pointer-events-none will-change-transform"
+        className="absolute top-1/2 -left-3 sm:-left-6 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-tr from-secondary/20 via-secondary-container/50 to-white/75 backdrop-blur-md border border-teal-200/70 shadow-[0_8px_25px_rgba(13,59,62,0.14)] flex items-center justify-center z-20 pointer-events-none will-change-transform"
         style={{
           transform: bubble2Transform,
           transformStyle: 'preserve-3d',

@@ -72,12 +72,12 @@ export function Drawer({
         <div className="flex items-center justify-between p-6 pb-4 border-b border-slate-100 shrink-0">
           <div className="flex flex-col min-w-0 pr-4">
             {title && (
-              <h2 className="text-lg font-bold text-[#0F292B] tracking-tight font-headline truncate">
+              <h2 className="text-lg font-bold text-on-surface tracking-tight font-headline truncate">
                 {title}
               </h2>
             )}
             {description && (
-              <p className="text-xs text-[#4A6062] mt-0.5 truncate">{description}</p>
+              <p className="text-xs text-on-surface-variant mt-0.5 truncate">{description}</p>
             )}
           </div>
           <Button
@@ -85,20 +85,20 @@ export function Drawer({
             size="sm"
             onClick={onClose}
             aria-label="Close drawer"
-            className="!p-1.5 rounded-full text-[#4A6062] hover:text-[#0F292B] shrink-0"
+            className="!p-1.5 rounded-full text-on-surface-variant hover:text-on-surface shrink-0"
           >
             <Icon name="close" size="lg" />
           </Button>
         </div>
 
         {/* Body */}
-        <div className="flex-1 p-6 overflow-y-auto text-[#0F292B] space-y-4">
+        <div className="flex-1 p-6 overflow-y-auto text-on-surface space-y-4">
           {children}
         </div>
 
         {/* Footer */}
         {footer && (
-          <div className="p-4 border-t border-slate-100 bg-[#F4FBF9] flex items-center justify-end gap-3 shrink-0">
+          <div className="p-4 border-t border-slate-100 bg-surface-container-low flex items-center justify-end gap-3 shrink-0">
             {footer}
           </div>
         )}

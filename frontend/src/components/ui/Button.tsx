@@ -36,13 +36,13 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     const variantStyles = {
       primary:
-        'bg-[#0D3B3E] hover:bg-[#08292B] text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] focus-visible:ring-[#3FA396]',
+        'bg-primary hover:bg-on-surface text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] focus-visible:ring-secondary',
       secondary:
-        'bg-white text-[#0F292B] border border-slate-200 hover:border-[#3FA396] hover:bg-teal-50/50 shadow-xs active:translate-y-0 active:scale-[0.99] focus-visible:ring-[#3FA396]',
+        'bg-white text-on-surface border border-slate-200 hover:border-secondary hover:bg-teal-50/50 shadow-xs active:translate-y-0 active:scale-[0.99] focus-visible:ring-secondary',
       outline:
-        'border border-slate-200 bg-white text-[#0F292B] hover:bg-teal-50/70 hover:border-[#3FA396] active:bg-teal-100/60 focus-visible:ring-[#3FA396]',
+        'border border-slate-200 bg-white text-on-surface hover:bg-teal-50/70 hover:border-secondary active:bg-teal-100/60 focus-visible:ring-secondary',
       ghost:
-        'text-[#0F292B] hover:bg-teal-50/80 active:bg-teal-100/80 focus-visible:ring-[#3FA396]',
+        'text-on-surface hover:bg-teal-50/80 active:bg-teal-100/80 focus-visible:ring-secondary',
       danger:
         'bg-error text-on-error hover:bg-error/90 active:scale-[0.99] shadow-sm focus-visible:ring-error',
     }[variant];

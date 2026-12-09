@@ -129,13 +129,13 @@ export function NotificationBell({
   const renderDropdownContent = () => (
     <>
       {/* Header */}
-      <div className="px-4 py-3 border-b border-teal-100 flex items-center justify-between bg-[#F4FBF9]">
+      <div className="px-4 py-3 border-b border-teal-100 flex items-center justify-between bg-surface-container-low">
         <div className="flex items-center gap-2">
-          <span className="font-headline text-sm font-bold text-[#0F292B]">
+          <span className="font-headline text-sm font-bold text-on-surface">
             Notifications
           </span>
           {unreadCount > 0 && (
-            <span className="px-2 py-0.5 rounded-full bg-teal-100 text-[#0D3B3E] text-xs font-bold">
+            <span className="px-2 py-0.5 rounded-full bg-teal-100 text-primary text-xs font-bold">
               {unreadCount} new
             </span>
           )}
@@ -145,7 +145,7 @@ export function NotificationBell({
             type="button"
             onClick={() => markAllReadMutation.mutate()}
             disabled={markAllReadMutation.isPending}
-            className="text-xs font-semibold text-[#3FA396] hover:text-[#0D3B3E] transition-colors disabled:opacity-50 cursor-pointer"
+            className="text-xs font-semibold text-secondary hover:text-primary transition-colors disabled:opacity-50 cursor-pointer"
           >
             Mark all as read
           </button>
@@ -155,18 +155,18 @@ export function NotificationBell({
       {/* Notifications List */}
       <div className="max-h-80 overflow-y-auto divide-y divide-teal-50">
         {isLoading ? (
-          <div className="p-6 text-center text-xs text-[#4A6062] flex flex-col items-center gap-2">
-            <span className="material-symbols-outlined text-2xl text-[#3FA396] animate-spin">
+          <div className="p-6 text-center text-xs text-on-surface-variant flex flex-col items-center gap-2">
+            <span className="material-symbols-outlined text-2xl text-secondary animate-spin">
               progress_activity
             </span>
             <span>Loading notifications...</span>
           </div>
         ) : notifications.length === 0 ? (
-          <div className="p-8 text-center flex flex-col items-center gap-2 text-[#4A6062]">
-            <div className="w-10 h-10 rounded-full bg-teal-50 flex items-center justify-center text-[#3FA396]">
+          <div className="p-8 text-center flex flex-col items-center gap-2 text-on-surface-variant">
+            <div className="w-10 h-10 rounded-full bg-teal-50 flex items-center justify-center text-secondary">
               <span className="material-symbols-outlined text-xl">notifications_off</span>
             </div>
-            <span className="text-xs font-semibold text-[#0F292B]">No notifications yet</span>
+            <span className="text-xs font-semibold text-on-surface">No notifications yet</span>
             <span className="text-[11px]">You are all caught up on clinic updates.</span>
           </div>
         ) : (
@@ -179,19 +179,19 @@ export function NotificationBell({
             >
               <div
                 className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${
-                  !item.read ? 'bg-[#3FA396]' : 'bg-transparent'
+                  !item.read ? 'bg-secondary' : 'bg-transparent'
                 }`}
               />
               <div className="flex-1 min-w-0">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-xs font-bold text-[#0F292B] truncate">
+                  <span className="text-xs font-bold text-on-surface truncate">
                     {item.title}
                   </span>
-                  <span className="text-[10px] text-[#4A6062] shrink-0">
+                  <span className="text-[10px] text-on-surface-variant shrink-0">
                     {getRelativeTime(item.createdAt)}
                   </span>
                 </div>
-                <p className="text-xs text-[#4A6062] mt-0.5 line-clamp-2 leading-relaxed">
+                <p className="text-xs text-on-surface-variant mt-0.5 line-clamp-2 leading-relaxed">
                   {item.message}
                 </p>
                 <div className="flex items-center gap-3 mt-1.5">
@@ -203,7 +203,7 @@ export function NotificationBell({
                         setIsOpen(false);
                         onItemClick?.();
                       }}
-                      className="text-[11px] font-bold text-[#3FA396] hover:underline flex items-center gap-0.5"
+                      className="text-[11px] font-bold text-secondary hover:underline flex items-center gap-0.5"
                     >
                       <span>View details</span>
                       <span className="material-symbols-outlined text-[12px]">arrow_forward</span>
@@ -213,7 +213,7 @@ export function NotificationBell({
                     <button
                       type="button"
                       onClick={() => markReadMutation.mutate(item._id)}
-                      className="text-[11px] text-[#4A6062] hover:text-[#0F292B] cursor-pointer"
+                      className="text-[11px] text-on-surface-variant hover:text-on-surface cursor-pointer"
                     >
                       Mark as read
                     </button>
@@ -226,14 +226,14 @@ export function NotificationBell({
       </div>
 
       {/* Footer */}
-      <div className="p-2.5 border-t border-teal-100 bg-[#F4FBF9] text-center">
+      <div className="p-2.5 border-t border-teal-100 bg-surface-container-low text-center">
         <Link
           to="/notifications"
           onClick={() => {
             setIsOpen(false);
             onItemClick?.();
           }}
-          className="text-xs font-bold text-[#3FA396] hover:text-[#0D3B3E] transition-colors"
+          className="text-xs font-bold text-secondary hover:text-primary transition-colors"
         >
           View all notifications
         </Link>
@@ -252,7 +252,7 @@ export function NotificationBell({
           aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
           aria-expanded={isOpen}
           aria-haspopup="true"
-          className="relative p-2 rounded-xl text-[#0F292B] hover:text-[#0D3B3E] hover:bg-teal-50 transition-colors focus:outline-none focus:ring-2 focus:ring-[#3FA396]"
+          className="relative p-2 rounded-xl text-on-surface hover:text-primary hover:bg-teal-50 transition-colors focus:outline-none focus:ring-2 focus:ring-secondary"
         >
           <span className="material-symbols-outlined text-[22px]">notifications</span>
           {unreadCount > 0 && (
@@ -290,20 +290,20 @@ export function NotificationBell({
         title={collapsed ? `Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}` : undefined}
         className={`w-full flex items-center ${
           collapsed ? 'justify-center p-2.5' : 'gap-3 px-3.5 py-2'
-        } rounded-xl font-medium text-sm transition-all outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396] focus-visible:ring-offset-1 focus-visible:ring-offset-[#E6F7F2] relative cursor-pointer ${
+        } rounded-xl font-medium text-sm transition-all outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-1 focus-visible:ring-offset-surface-container relative cursor-pointer ${
           isActive
-            ? 'bg-white/90 text-[#0D3B3E] font-semibold border border-teal-200/70 shadow-sm'
-            : 'text-[#0F292B] hover:text-[#0D3B3E] hover:bg-teal-100/40'
+            ? 'bg-white/90 text-primary font-semibold border border-teal-200/70 shadow-sm'
+            : 'text-on-surface hover:text-primary hover:bg-teal-100/40'
         }`}
       >
         {isActive && (
           <span
-            className="absolute left-0 top-2 bottom-2 w-1 bg-[#3FA396] rounded-r-full"
+            className="absolute left-0 top-2 bottom-2 w-1 bg-secondary rounded-r-full"
             aria-hidden="true"
           />
         )}
         <div className="relative flex items-center justify-center shrink-0">
-          <span className="material-symbols-outlined text-[16px] text-[#3FA396]" aria-hidden="true">notifications</span>
+          <span className="material-symbols-outlined text-[16px] text-secondary" aria-hidden="true">notifications</span>
           {collapsed && unreadCount > 0 && (
             <span
               data-testid="notifications-unread-badge"

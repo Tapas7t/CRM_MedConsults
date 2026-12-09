@@ -131,9 +131,11 @@ export function DoctorDecisionModal({
 }) {
   const [reason, setReason] = useState('');
 
-  useEffect(() => {
+  const [prevDecision, setPrevDecision] = useState(decision);
+  if (decision !== prevDecision) {
+    setPrevDecision(decision);
     setReason('');
-  }, [decision]);
+  }
 
   if (!decision) return null;
   const copy = DECISION_COPY[decision.action];

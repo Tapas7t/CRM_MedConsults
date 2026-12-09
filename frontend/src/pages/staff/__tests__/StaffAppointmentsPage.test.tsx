@@ -21,10 +21,13 @@ vi.mock('../../../lib/api', () => ({
     patch: vi.fn(),
     delete: vi.fn(),
   },
-  getApiError: vi.fn((err: any) => ({
-    code: err?.response?.data?.error?.code || 'ERROR',
-    message: err?.response?.data?.error?.message || err?.message || 'Error occurred',
-  })),
+  getApiError: vi.fn((err: unknown) => {
+    const e = err as { response?: { data?: { error?: { code?: string; message?: string } } }; message?: string };
+    return {
+      code: e?.response?.data?.error?.code || 'ERROR',
+      message: e?.response?.data?.error?.message || e?.message || 'Error occurred',
+    };
+  }),
 }));
 
 describe('StaffAppointmentsPage - Day & Week Views, Real Names, and Skeletons', () => {
@@ -116,7 +119,7 @@ describe('StaffAppointmentsPage - Day & Week Views, Real Names, and Skeletons', 
 
     vi.mocked(api.get).mockImplementation(async (url: string) => {
       if (url === '/doctors') {
-        return { data: { success: true, data: { doctors: [mockDoctor] } } } as any;
+        return { data: { success: true, data: { doctors: [mockDoctor] } } } as never;
       }
       if (url === '/appointments') {
         return {
@@ -127,9 +130,9 @@ describe('StaffAppointmentsPage - Day & Week Views, Real Names, and Skeletons', 
               pagination: { total: 1, totalPages: 1 },
             },
           },
-        } as any;
+        } as never;
       }
-      return { data: { success: true, data: {} } } as any;
+      return { data: { success: true, data: {} } } as never;
     });
   });
 
@@ -208,16 +211,16 @@ describe('StaffAppointmentsPage - Day & Week Views, Real Names, and Skeletons', 
 
   it('4. Truly missing names fallback to dash "—" and never the words "Patient" or "Doctor"', async () => {
     vi.mocked(api.get).mockImplementation(async (url: string) => {
-      if (url === '/doctors') return { data: { success: true, data: { doctors: [] } } } as any;
+      if (url === '/doctors') return { data: { success: true, data: { doctors: [] } } } as never;
       if (url === '/appointments') {
         return {
           data: {
             success: true,
             data: { appointments: [mockAptMissingNames], pagination: { total: 1, totalPages: 1 } },
           },
-        } as any;
+        } as never;
       }
-      return { data: { success: true, data: {} } } as any;
+      return { data: { success: true, data: {} } } as never;
     });
 
     renderComponent();
@@ -235,25 +238,25 @@ describe('StaffAppointmentsPage - Day & Week Views, Real Names, and Skeletons', 
   });
 
   it('5. Segmented control switches to Tomorrow view and updates URL state', async () => {
-    vi.mocked(api.get).mockImplementation(async (url: string, config?: any) => {
-      if (url === '/doctors') return { data: { success: true, data: { doctors: [mockDoctor] } } } as any;
+    vi.mocked(api.get).mockImplementation(async (url: string, config?: { params?: unknown }) => {
+      if (url === '/doctors') return { data: { success: true, data: { doctors: [mockDoctor] } } } as never;
       if (url === '/appointments') {
-        if (config?.params?.date === tomorrowKolkata) {
+        if ((config?.params as { date?: string } | undefined)?.date === tomorrowKolkata) {
           return {
             data: {
               success: true,
               data: { appointments: [mockAptTomorrow], pagination: { total: 1, totalPages: 1 } },
             },
-          } as any;
+          } as never;
         }
         return {
           data: {
             success: true,
             data: { appointments: [mockAptToday], pagination: { total: 1, totalPages: 1 } },
           },
-        } as any;
+        } as never;
       }
-      return { data: { success: true, data: {} } } as any;
+      return { data: { success: true, data: {} } } as never;
     });
 
     renderComponent();
@@ -290,10 +293,10 @@ describe('StaffAppointmentsPage - Day & Week Views, Real Names, and Skeletons', 
       doctorId: 'doc-1',
     };
 
-    vi.mocked(api.get).mockImplementation(async (url: string, config?: any) => {
-      if (url === '/doctors') return { data: { success: true, data: { doctors: [mockDoctor] } } } as any;
+    vi.mocked(api.get).mockImplementation(async (url: string, config?: { params?: unknown }) => {
+      if (url === '/doctors') return { data: { success: true, data: { doctors: [mockDoctor] } } } as never;
       if (url === '/appointments') {
-        if (config?.params?.from) {
+        if ((config?.params as { from?: string } | undefined)?.from) {
           return {
             data: {
               success: true,
@@ -302,16 +305,16 @@ describe('StaffAppointmentsPage - Day & Week Views, Real Names, and Skeletons', 
                 pagination: { total: 2, totalPages: 1 },
               },
             },
-          } as any;
+          } as never;
         }
         return {
           data: {
             success: true,
             data: { appointments: [mockAptToday], pagination: { total: 1, totalPages: 1 } },
           },
-        } as any;
+        } as never;
       }
-      return { data: { success: true, data: {} } } as any;
+      return { data: { success: true, data: {} } } as never;
     });
 
     renderComponent();
@@ -335,13 +338,13 @@ describe('StaffAppointmentsPage - Day & Week Views, Real Names, and Skeletons', 
 
   it('7. Displays view-specific empty state messages when results are empty', async () => {
     vi.mocked(api.get).mockImplementation(async (url: string) => {
-      if (url === '/doctors') return { data: { success: true, data: { doctors: [] } } } as any;
+      if (url === '/doctors') return { data: { success: true, data: { doctors: [] } } } as never;
       if (url === '/appointments') {
         return {
           data: { success: true, data: { appointments: [], pagination: { total: 0, totalPages: 1 } } },
-        } as any;
+        } as never;
       }
-      return { data: { success: true, data: {} } } as any;
+      return { data: { success: true, data: {} } } as never;
     });
 
     // Initial render: today empty message

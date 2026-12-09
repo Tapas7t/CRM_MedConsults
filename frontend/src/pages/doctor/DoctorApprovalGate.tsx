@@ -45,7 +45,7 @@ export function DoctorApprovalGate({ status, children }: DoctorApprovalGateProps
 
         <div className="flex flex-col items-center gap-2">
           <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-bold font-headline text-[#0F292B] tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-bold font-headline text-on-surface tracking-tight">
               {isPending ? 'Account Pending Approval' : 'Account Access Restricted'}
             </h1>
             <StatusChip
@@ -54,7 +54,7 @@ export function DoctorApprovalGate({ status, children }: DoctorApprovalGateProps
             />
           </div>
 
-          <p className="text-sm text-[#4A6062] leading-relaxed max-w-md">
+          <p className="text-sm text-on-surface-variant leading-relaxed max-w-md">
             {isPending
               ? 'Your clinician registration is under review by clinic administration. You will be able to access consultation queues, calendar schedules, and patient records once approved.'
               : 'Your clinician account has been suspended by clinic administration. Access to clinical queues and patient records is currently restricted. Please contact clinic reception or administration.'}
@@ -71,7 +71,7 @@ export function DoctorApprovalGate({ status, children }: DoctorApprovalGateProps
           <Button
             variant="ghost"
             onClick={handleSignOut}
-            className="w-full sm:w-auto text-[#4A6062] hover:text-[#0F292B]"
+            className="w-full sm:w-auto text-on-surface-variant hover:text-on-surface"
           >
             <Icon name="logout" size="sm" />
             <span>Sign out</span>

@@ -53,8 +53,9 @@ export function DoctorOverviewPage() {
   const { data: doctorProfile, isLoading: isDoctorLoading } = useQuery({
     queryKey: ['doctor-me'],
     queryFn: async () => {
-      const res = await api.get<ApiSuccessResponse<any>>('/doctors/me');
-      return (res.data.data?.doctor || res.data.data) as DoctorProfile;
+      const res = await api.get<ApiSuccessResponse<DoctorProfile | { doctor: DoctorProfile }>>('/doctors/me');
+      const payload = res.data.data;
+      return 'doctor' in payload ? payload.doctor : payload;
     },
   });
 
@@ -104,7 +105,7 @@ export function DoctorOverviewPage() {
       queryClient.invalidateQueries({ queryKey: ['doctor-me'] });
       queryClient.invalidateQueries({ queryKey: ['queue-today'] });
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setActionError(apiErr.message);
     },
@@ -121,7 +122,7 @@ export function DoctorOverviewPage() {
       queryClient.invalidateQueries({ queryKey: ['queue-today'] });
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setActionError(apiErr.message);
     },
@@ -138,7 +139,7 @@ export function DoctorOverviewPage() {
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
       queryClient.invalidateQueries({ queryKey: ['doctor-my-summary'] });
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setActionError(apiErr.message);
     },
@@ -156,19 +157,20 @@ export function DoctorOverviewPage() {
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
       queryClient.invalidateQueries({ queryKey: ['doctor-my-summary'] });
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setActionError(apiErr.message);
     },
   });
 
   // 6. Fetch Doctor Summary statistics
+  const [mountTimeMs] = useState(() => Date.now());
   const summaryDates = useMemo(() => {
     const days = parseInt(statsRange, 10);
-    const to = new Date().toISOString();
-    const from = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+    const to = new Date(mountTimeMs).toISOString();
+    const from = new Date(mountTimeMs - days * 24 * 60 * 60 * 1000).toISOString();
     return { from, to };
-  }, [statsRange]);
+  }, [statsRange, mountTimeMs]);
 
   const { data: mySummary, isLoading: isSummaryLoading } = useQuery({
     queryKey: ['doctor-my-summary', statsRange],
@@ -243,7 +245,7 @@ export function DoctorOverviewPage() {
               className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-secondary ${
                 doctorProfile?.isOnline
                   ? 'bg-emerald-50 text-emerald-800 border-emerald-300 shadow-xs hover:bg-emerald-100'
-                  : 'bg-white text-[#4A6062] border-slate-200 shadow-xs hover:bg-slate-50'
+                  : 'bg-white text-on-surface-variant border-slate-200 shadow-xs hover:bg-slate-50'
               }`}
             >
               <span
@@ -310,14 +312,14 @@ export function DoctorOverviewPage() {
       <section aria-label="OPD Consultation Queue" className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-bold font-headline text-[#0F292B] tracking-tight">
+            <h2 className="text-lg font-bold font-headline text-on-surface tracking-tight">
               OPD Consultation Queue
             </h2>
-            <p className="text-xs text-[#4A6062] mt-0.5">
+            <p className="text-xs text-on-surface-variant mt-0.5">
               Sequentially managed token admissions for today's clinical timetable.
             </p>
           </div>
-          <div className="flex items-center gap-2 text-xs text-[#4A6062]">
+          <div className="flex items-center gap-2 text-xs text-on-surface-variant">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
             <span>Auto-updating</span>
           </div>
@@ -333,7 +335,7 @@ export function DoctorOverviewPage() {
           <Card className="p-6 text-center text-rose-700 bg-rose-50 border border-rose-200">
             <p className="text-sm font-semibold">Failed to load consultation queue.</p>
             <p className="text-xs text-rose-600 mt-1">
-              {(queueFetchError as any)?.message || 'Please check your connection and retry.'}
+              {(queueFetchError instanceof Error ? queueFetchError.message : null) || 'Please check your connection and retry.'}
             </p>
             <Button
               variant="outline"
@@ -359,7 +361,7 @@ export function DoctorOverviewPage() {
                 className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-teal-500/10 via-white to-teal-50 border-2 border-teal-500/30 shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
               >
                 <div className="flex items-center gap-4 min-w-0">
-                  <div className="w-14 h-14 rounded-2xl bg-[#0D3B3E] text-white flex flex-col items-center justify-center shrink-0 shadow-sm">
+                  <div className="w-14 h-14 rounded-2xl bg-primary text-white flex flex-col items-center justify-center shrink-0 shadow-sm">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-teal-200">
                       TOKEN
                     </span>
@@ -374,10 +376,10 @@ export function DoctorOverviewPage() {
                       </span>
                       <StatusChip label="In Consultation" variant="success" pulse />
                     </div>
-                    <h3 className="text-lg font-bold font-headline text-[#0F292B] truncate mt-0.5">
+                    <h3 className="text-lg font-bold font-headline text-on-surface truncate mt-0.5">
                       {getPatientName(inConsultationItem)}
                     </h3>
-                    <p className="text-xs text-[#4A6062] truncate mt-0.5">
+                    <p className="text-xs text-on-surface-variant truncate mt-0.5">
                       {inConsultationItem.reason || 'General specialist consultation'} • Started at{' '}
                       {formatKolkataTime(inConsultationItem.start)}
                     </p>
@@ -400,7 +402,7 @@ export function DoctorOverviewPage() {
             ) : (
               <div
                 data-testid="now-serving-empty"
-                className="p-4 rounded-2xl bg-teal-50/40 border border-teal-100 flex items-center justify-between text-xs text-[#4A6062]"
+                className="p-4 rounded-2xl bg-teal-50/40 border border-teal-100 flex items-center justify-between text-xs text-on-surface-variant"
               >
                 <div className="flex items-center gap-2.5">
                   <span className="w-2 h-2 rounded-full bg-slate-300" aria-hidden="true" />
@@ -418,7 +420,7 @@ export function DoctorOverviewPage() {
             <Card className="p-5 sm:p-6 flex flex-col gap-4">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-bold font-headline text-[#0F292B] uppercase tracking-wider">
+                  <h3 className="text-sm font-bold font-headline text-on-surface uppercase tracking-wider">
                     Waiting in Clinic
                   </h3>
                   <span className="px-2 py-0.5 rounded-full text-xs font-bold font-mono bg-teal-100 text-teal-800">
@@ -426,14 +428,14 @@ export function DoctorOverviewPage() {
                   </span>
                 </div>
                 {hasActiveConsultation && waitingItems.length > 0 && (
-                  <span className="text-[11px] text-[#4A6062] italic hidden sm:inline">
+                  <span className="text-[11px] text-on-surface-variant italic hidden sm:inline">
                     Complete current consultation before calling the next patient.
                   </span>
                 )}
               </div>
 
               {waitingItems.length === 0 ? (
-                <p className="text-xs text-[#4A6062] py-4 text-center italic">
+                <p className="text-xs text-on-surface-variant py-4 text-center italic">
                   No checked-in patients currently in the waiting lounge.
                 </p>
               ) : (
@@ -445,7 +447,7 @@ export function DoctorOverviewPage() {
                       <div
                         key={apt._id}
                         data-testid={`queue-waiting-${apt.tokenNumber}`}
-                        className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-3.5 rounded-2xl bg-[#F6FCFA] border border-teal-100/70 hover:border-teal-200 transition-colors gap-3"
+                        className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-3.5 rounded-2xl bg-surface-container-low border border-teal-100/70 hover:border-teal-200 transition-colors gap-3"
                       >
                         <div className="flex items-center gap-3.5 min-w-0">
                           <div className="w-10 h-10 rounded-xl bg-teal-100/80 text-teal-900 flex items-center justify-center font-mono font-bold text-sm shrink-0">
@@ -453,7 +455,7 @@ export function DoctorOverviewPage() {
                           </div>
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className="text-sm font-bold text-[#0F292B] truncate">
+                              <span className="text-sm font-bold text-on-surface truncate">
                                 {getPatientName(apt)}
                               </span>
                               <StatusChip
@@ -461,7 +463,7 @@ export function DoctorOverviewPage() {
                                 variant={getAppointmentStatusVariant(apt.status)}
                               />
                             </div>
-                            <p className="text-xs text-[#4A6062] truncate mt-0.5">
+                            <p className="text-xs text-on-surface-variant truncate mt-0.5">
                               {apt.reason || 'Specialist consultation'} • Scheduled:{' '}
                               {formatKolkataTime(apt.start)} • Approx wait:{' '}
                               <span className="font-semibold text-teal-700">
@@ -499,7 +501,7 @@ export function DoctorOverviewPage() {
                             }
                             onClick={() => setConfirmNoShowApt(apt)}
                             data-testid={`no-show-btn-${apt.tokenNumber}`}
-                            className="text-[#4A6062] hover:text-rose-700 text-xs"
+                            className="text-on-surface-variant hover:text-rose-700 text-xs"
                           >
                             <span>Mark no-show</span>
                           </Button>
@@ -516,14 +518,14 @@ export function DoctorOverviewPage() {
               <Card className="p-5 sm:p-6 flex flex-col gap-4 bg-slate-50/50 border border-slate-200/70">
                 <div className="flex items-center justify-between border-b border-slate-200 pb-3">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-bold font-headline text-[#4A6062] uppercase tracking-wider">
+                    <h3 className="text-sm font-bold font-headline text-on-surface-variant uppercase tracking-wider">
                       Booked (Not Arrived Yet)
                     </h3>
                     <span className="px-2 py-0.5 rounded-full text-xs font-bold font-mono bg-slate-200 text-slate-700">
                       {notArrivedItems.length}
                     </span>
                   </div>
-                  <span className="text-[11px] text-[#4A6062]">
+                  <span className="text-[11px] text-on-surface-variant">
                     Awaiting front-desk check-in upon arrival.
                   </span>
                 </div>
@@ -539,12 +541,12 @@ export function DoctorOverviewPage() {
                         className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 rounded-xl bg-white/70 border border-slate-200/60 opacity-80 gap-3"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-8 h-8 rounded-lg bg-slate-100 text-[#4A6062] flex items-center justify-center font-mono font-semibold text-xs shrink-0">
+                          <div className="w-8 h-8 rounded-lg bg-slate-100 text-on-surface-variant flex items-center justify-center font-mono font-semibold text-xs shrink-0">
                             #{apt.tokenNumber}
                           </div>
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className="text-xs font-bold text-[#0F292B] truncate">
+                              <span className="text-xs font-bold text-on-surface truncate">
                                 {getPatientName(apt)}
                               </span>
                               <StatusChip
@@ -552,7 +554,7 @@ export function DoctorOverviewPage() {
                                 variant={getAppointmentStatusVariant(apt.status)}
                               />
                             </div>
-                            <p className="text-[11px] text-[#4A6062] truncate mt-0.5">
+                            <p className="text-[11px] text-on-surface-variant truncate mt-0.5">
                               {apt.reason || 'Specialist appointment'} • Slot:{' '}
                               {formatKolkataTime(apt.start)}
                             </p>
@@ -570,7 +572,7 @@ export function DoctorOverviewPage() {
                                 : 'No-show can only be marked after the scheduled slot start time.'
                             }
                             onClick={() => setConfirmNoShowApt(apt)}
-                            className="text-[#4A6062] hover:text-rose-700 text-xs"
+                            className="text-on-surface-variant hover:text-rose-700 text-xs"
                           >
                             <span>Mark no-show</span>
                           </Button>
@@ -587,7 +589,7 @@ export function DoctorOverviewPage() {
               {finishedItems.length > 0 && (
                 <Card className="p-5 flex flex-col gap-3">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                    <h3 className="text-xs font-bold font-headline text-[#0F292B] uppercase tracking-wider">
+                    <h3 className="text-xs font-bold font-headline text-on-surface uppercase tracking-wider">
                       Finished Today ({finishedItems.length})
                     </h3>
                   </div>
@@ -601,7 +603,7 @@ export function DoctorOverviewPage() {
                           <span className="font-mono font-bold text-teal-800">
                             #{apt.tokenNumber}
                           </span>
-                          <span className="text-[#0F292B] truncate font-medium">
+                          <span className="text-on-surface truncate font-medium">
                             {getPatientName(apt)}
                           </span>
                         </div>
@@ -619,7 +621,7 @@ export function DoctorOverviewPage() {
                     variant="outline"
                     size="sm"
                     onClick={() => setShowCancelled((prev) => !prev)}
-                    className="self-start text-xs text-[#4A6062]"
+                    className="self-start text-xs text-on-surface-variant"
                   >
                     <Icon name={showCancelled ? 'expand_less' : 'expand_more'} size="sm" />
                     <span>
@@ -637,10 +639,10 @@ export function DoctorOverviewPage() {
                             className="flex items-center justify-between p-2 rounded-xl bg-white border border-slate-200"
                           >
                             <div className="flex items-center gap-2 truncate">
-                              <span className="font-mono font-semibold text-[#4A6062]">
+                              <span className="font-mono font-semibold text-on-surface-variant">
                                 #{apt.tokenNumber}
                               </span>
-                              <span className="text-[#0F292B] truncate font-medium">
+                              <span className="text-on-surface truncate font-medium">
                                 {getPatientName(apt)}
                               </span>
                             </div>
@@ -664,10 +666,10 @@ export function DoctorOverviewPage() {
       <section aria-label="My Performance Statistics" className="flex flex-col gap-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold font-headline text-[#0F292B] tracking-tight">
+            <h2 className="text-lg font-bold font-headline text-on-surface tracking-tight">
               My Statistics
             </h2>
-            <p className="text-xs text-[#4A6062] mt-0.5">
+            <p className="text-xs text-on-surface-variant mt-0.5">
               Consultation volume, turnaround duration, and patient attendance rates.
             </p>
           </div>
@@ -680,39 +682,39 @@ export function DoctorOverviewPage() {
               { id: '90', label: '90 Days' },
             ]}
             activeTab={statsRange}
-            onChange={(id) => setStatsRange(id as any)}
+            onChange={(id) => setStatsRange(id as '7' | '30' | '90')}
           />
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <Card className="p-4 flex flex-col gap-1">
-            <span className="text-xs text-[#4A6062] font-medium">Consultations</span>
+            <span className="text-xs text-on-surface-variant font-medium">Consultations</span>
             {isSummaryLoading ? (
               <Skeleton className="h-7 w-16" />
             ) : (
-              <span className="text-xl font-bold font-mono text-[#0F292B]">
+              <span className="text-xl font-bold font-mono text-on-surface">
                 {mySummary?.completed ?? 0}
               </span>
             )}
-            <span className="text-[10px] text-[#4A6062]">
+            <span className="text-[10px] text-on-surface-variant">
               of {mySummary?.totalAppointments ?? 0} booked
             </span>
           </Card>
 
           <Card className="p-4 flex flex-col gap-1">
-            <span className="text-xs text-[#4A6062] font-medium">Avg Duration</span>
+            <span className="text-xs text-on-surface-variant font-medium">Avg Duration</span>
             {isSummaryLoading ? (
               <Skeleton className="h-7 w-16" />
             ) : (
-              <span className="text-xl font-bold font-mono text-[#0D3B3E]">
+              <span className="text-xl font-bold font-mono text-primary">
                 {mySummary?.avgConsultationMinutes ?? 15} min
               </span>
             )}
-            <span className="text-[10px] text-[#4A6062]">per patient consultation</span>
+            <span className="text-[10px] text-on-surface-variant">per patient consultation</span>
           </Card>
 
           <Card className="p-4 flex flex-col gap-1">
-            <span className="text-xs text-[#4A6062] font-medium">Completion Rate</span>
+            <span className="text-xs text-on-surface-variant font-medium">Completion Rate</span>
             {isSummaryLoading ? (
               <Skeleton className="h-7 w-16" />
             ) : (
@@ -722,11 +724,11 @@ export function DoctorOverviewPage() {
                   : '100%'}
               </span>
             )}
-            <span className="text-[10px] text-[#4A6062]">completed vs scheduled</span>
+            <span className="text-[10px] text-on-surface-variant">completed vs scheduled</span>
           </Card>
 
           <Card className="p-4 flex flex-col gap-1">
-            <span className="text-xs text-[#4A6062] font-medium">No-Show Rate</span>
+            <span className="text-xs text-on-surface-variant font-medium">No-Show Rate</span>
             {isSummaryLoading ? (
               <Skeleton className="h-7 w-16" />
             ) : (
@@ -734,7 +736,7 @@ export function DoctorOverviewPage() {
                 {mySummary?.noShowRate ?? 0}%
               </span>
             )}
-            <span className="text-[10px] text-[#4A6062]">missed consultation slots</span>
+            <span className="text-[10px] text-on-surface-variant">missed consultation slots</span>
           </Card>
         </div>
       </section>

@@ -24,26 +24,26 @@ export function TermsPage() {
           </p>
         </div>
 
-        <div className="prose text-xs sm:text-sm text-[#4A6062] leading-relaxed flex flex-col gap-4 border-t border-teal-100/80 pt-6">
+        <div className="prose text-xs sm:text-sm text-on-surface-variant leading-relaxed flex flex-col gap-4 border-t border-teal-100/80 pt-6">
           <p>
             Welcome to MedConsults. By accessing or interacting with this demonstration platform, you acknowledge that it is a software engineering portfolio application designed to exhibit clinic CRM, OPD queue management, and role-based access control architecture.
           </p>
 
-          <h2 className="font-headline text-base font-bold text-[#0F292B]">
+          <h2 className="font-headline text-base font-bold text-on-surface">
             1. Nature of the Service
           </h2>
           <p>
             MedConsults represents a single in-clinic facility in Bandra West, Mumbai. All appointments, queue passes, doctor listings, and medical records are fictional demonstration entries. The platform does not facilitate tele-consultations or emergency care.
           </p>
 
-          <h2 className="font-headline text-base font-bold text-[#0F292B]">
+          <h2 className="font-headline text-base font-bold text-on-surface">
             2. In-Clinic Settlement
           </h2>
           <p>
             In accordance with the product specifications, appointment reservations incur ₹0 advance booking fees. All consultation payments are settled directly in-person at the clinic reception desk upon arrival.
           </p>
 
-          <h2 className="font-headline text-base font-bold text-[#0F292B]">
+          <h2 className="font-headline text-base font-bold text-on-surface">
             3. No Real Medical Advice
           </h2>
           <p>

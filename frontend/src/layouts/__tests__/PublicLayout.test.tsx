@@ -30,10 +30,10 @@ describe('PublicLayout Header & Navigation', () => {
       },
       isLoading: false,
       isError: false,
-    } as any);
+    } as never);
   });
 
-  const renderLayout = (authValue: any) => {
+  const renderLayout = (authValue: ReturnType<typeof AuthContextModule.useAuth>) => {
     vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue(authValue);
 
     return render(
@@ -54,6 +54,7 @@ describe('PublicLayout Header & Navigation', () => {
   it('renders signed-out header with brand, navigation links, and action buttons', () => {
     renderLayout({
       user: null,
+      doctorProfile: null,
       isAuthenticated: false,
       isLoading: false,
       login: vi.fn(),
@@ -94,7 +95,10 @@ describe('PublicLayout Header & Navigation', () => {
         role: 'patient',
         emailVerified: true,
         status: 'active',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
       },
+      doctorProfile: null,
       isAuthenticated: true,
       isLoading: false,
       login: vi.fn(),
@@ -138,10 +142,11 @@ describe('PublicLayout Header & Navigation', () => {
       },
       isLoading: false,
       isError: false,
-    } as any);
+    } as never);
 
     renderLayout({
       user: null,
+      doctorProfile: null,
       isAuthenticated: false,
       isLoading: false,
       login: vi.fn(),

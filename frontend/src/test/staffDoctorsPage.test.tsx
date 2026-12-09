@@ -55,7 +55,7 @@ vi.mock('../lib/api', () => ({
       },
     }),
   },
-  getApiError: (err: any) => err?.message || 'Error',
+  getApiError: (err: unknown) => (err as { message?: string })?.message || 'Error',
 }));
 
 describe('StaffDoctorsPage Component', () => {

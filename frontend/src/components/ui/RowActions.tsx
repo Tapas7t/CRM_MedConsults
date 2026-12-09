@@ -88,7 +88,7 @@ export function RowActions({
             aria-haspopup="menu"
             aria-label={moreAriaLabel}
             title={moreAriaLabel}
-            className="p-1.5 rounded-lg text-[#4A6062] hover:text-[#0D3B3E] hover:bg-teal-50 border border-transparent hover:border-teal-100 transition-colors cursor-pointer flex items-center justify-center focus-visible:ring-2 focus-visible:ring-secondary outline-none"
+            className="p-1.5 rounded-lg text-on-surface-variant hover:text-primary hover:bg-teal-50 border border-transparent hover:border-teal-100 transition-colors cursor-pointer flex items-center justify-center focus-visible:ring-2 focus-visible:ring-secondary outline-none"
           >
             <Icon name="more_vert" size="sm" />
           </button>
@@ -112,14 +112,14 @@ export function RowActions({
                   className={`w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-teal-50/60 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                     action.destructive
                       ? 'text-red-600 hover:text-red-700 hover:bg-red-50/50'
-                      : 'text-[#0F292B]'
+                      : 'text-on-surface'
                   }`}
                 >
                   {action.icon && (
                     <Icon
                       name={action.icon}
                       size="xs"
-                      className={action.destructive ? 'text-red-500' : 'text-[#3FA396]'}
+                      className={action.destructive ? 'text-red-500' : 'text-secondary'}
                     />
                   )}
                   <span>{action.label}</span>

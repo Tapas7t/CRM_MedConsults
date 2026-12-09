@@ -24,7 +24,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
             className="peer sr-only"
             {...props}
           />
-          <div className="w-5 h-5 rounded-md border border-slate-300 bg-white peer-checked:bg-[#0D3B3E] peer-checked:border-[#0D3B3E] transition-all flex items-center justify-center peer-focus-visible:ring-2 peer-focus-visible:ring-[#3FA396]/40 peer-disabled:opacity-50 peer-disabled:cursor-not-allowed">
+          <div className="w-5 h-5 rounded-md border border-slate-300 bg-white peer-checked:bg-primary peer-checked:border-primary transition-all flex items-center justify-center peer-focus-visible:ring-2 peer-focus-visible:ring-secondary/40 peer-disabled:opacity-50 peer-disabled:cursor-not-allowed">
             <span className="material-symbols-outlined text-white text-[16px] opacity-0 peer-checked:opacity-100 font-bold transition-opacity">
               check
             </span>
@@ -35,13 +35,13 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
             {label && (
               <label
                 htmlFor={checkboxId}
-                className="font-medium text-[#0F292B] cursor-pointer"
+                className="font-medium text-on-surface cursor-pointer"
               >
                 {label}
               </label>
             )}
             {description && (
-              <p className="text-xs text-[#4A6062] mt-0.5">{description}</p>
+              <p className="text-xs text-on-surface-variant mt-0.5">{description}</p>
             )}
             {error && <span className="text-xs text-error mt-1">{error}</span>}
           </div>

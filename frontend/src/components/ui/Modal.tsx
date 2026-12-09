@@ -67,12 +67,12 @@ export function Modal({
         <div className="flex items-center justify-between p-6 pb-4 border-b border-slate-100">
           <div className="flex flex-col">
             {title && (
-              <h2 className="text-xl font-bold text-[#0F292B] tracking-tight font-headline">
+              <h2 className="text-xl font-bold text-on-surface tracking-tight font-headline">
                 {title}
               </h2>
             )}
             {description && (
-              <p className="text-sm text-[#4A6062] mt-0.5">{description}</p>
+              <p className="text-sm text-on-surface-variant mt-0.5">{description}</p>
             )}
           </div>
           <Button
@@ -80,18 +80,18 @@ export function Modal({
             size="sm"
             onClick={onClose}
             aria-label="Close dialog"
-            className="!p-1.5 rounded-full text-[#4A6062] hover:text-[#0F292B]"
+            className="!p-1.5 rounded-full text-on-surface-variant hover:text-on-surface"
           >
             <span className="material-symbols-outlined text-[20px]">close</span>
           </Button>
         </div>
 
         {/* Body */}
-        <div className="p-6 overflow-y-auto text-[#0F292B]">{children}</div>
+        <div className="p-6 overflow-y-auto text-on-surface">{children}</div>
 
         {/* Footer */}
         {footer && (
-          <div className="p-6 pt-4 border-t border-slate-100 bg-[#F4FBF9] flex items-center justify-end gap-3">
+          <div className="p-6 pt-4 border-t border-slate-100 bg-surface-container-low flex items-center justify-end gap-3">
             {footer}
           </div>
         )}

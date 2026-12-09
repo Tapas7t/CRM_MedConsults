@@ -56,15 +56,15 @@ export function BookingConfirmedPage() {
   // Friendly 404 if appointment does not exist or caller is unauthorized
   if (isError) {
     return (
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center text-[#0F292B]">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center text-on-surface">
         <Card variant="elevated" padding="lg" className="flex flex-col items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-teal-50 text-[#3FA396] flex items-center justify-center">
+          <div className="w-14 h-14 rounded-2xl bg-teal-50 text-secondary flex items-center justify-center">
             <span className="material-symbols-outlined text-3xl">confirmation_number</span>
           </div>
-          <h1 className="font-headline text-2xl sm:text-3xl font-bold text-[#0F292B]">
+          <h1 className="font-headline text-2xl sm:text-3xl font-bold text-on-surface">
             Appointment Not Found
           </h1>
-          <p className="text-xs sm:text-sm text-[#4A6062] max-w-md leading-relaxed">
+          <p className="text-xs sm:text-sm text-on-surface-variant max-w-md leading-relaxed">
             The consultation record could not be retrieved, or you do not have permission to access this digital OPD pass.
           </p>
           <Link to="/patient/appointments" className="mt-2">
@@ -122,7 +122,7 @@ export function BookingConfirmedPage() {
   };
 
   return (
-    <div className="w-full bg-[#F4FBF9] min-h-[calc(100vh-80px)] py-8 sm:py-12 text-[#0F292B]">
+    <div className="w-full bg-surface-container-low min-h-[calc(100vh-80px)] py-8 sm:py-12 text-on-surface">
       {/* Print Stylesheet strictly scoping printed view to the QueuePass card */}
       <style>{`
         @media print {
@@ -152,10 +152,10 @@ export function BookingConfirmedPage() {
           <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shadow-xs">
             <span className="material-symbols-outlined text-3xl">check_circle</span>
           </div>
-          <h1 className="font-headline text-2xl sm:text-3xl font-bold text-[#0F292B] tracking-tight">
+          <h1 className="font-headline text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
             Consultation Confirmed
           </h1>
-          <p className="text-xs sm:text-sm text-[#4A6062] max-w-md">
+          <p className="text-xs sm:text-sm text-on-surface-variant max-w-md">
             Your appointment has been locked with {doctor.name.startsWith('Dr.') ? doctor.name : `Dr. ${doctor.name}`}. A confirmation email was sent to your registered address.
           </p>
         </div>
@@ -176,12 +176,12 @@ export function BookingConfirmedPage() {
             className="shadow-md border-teal-200/80"
           />
 
-          <div className="p-4 rounded-2xl bg-white border border-teal-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#4A6062]">
+          <div className="p-4 rounded-2xl bg-white border border-teal-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-on-surface-variant">
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-base text-[#3FA396]">info</span>
+              <span className="material-symbols-outlined text-base text-secondary">info</span>
               <span>Estimated wait is shown on the day</span>
             </div>
-            <span className="font-bold text-[#0D3B3E] bg-teal-50 px-2.5 py-1 rounded-lg">
+            <span className="font-bold text-primary bg-teal-50 px-2.5 py-1 rounded-lg">
               Fee: ₹{(appointment.fee ?? 0).toLocaleString('en-IN')} (Pay at reception)
             </span>
           </div>
@@ -203,7 +203,7 @@ export function BookingConfirmedPage() {
           <div className="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0">
             <Link
               to="/patient/appointments"
-              className="text-xs font-bold text-[#3FA396] hover:text-[#0D3B3E] transition-colors"
+              className="text-xs font-bold text-secondary hover:text-primary transition-colors"
             >
               View my appointments
             </Link>
@@ -248,14 +248,14 @@ export function BookingConfirmedPage() {
           </div>
         }
       >
-        <div className="flex flex-col gap-3 text-xs text-[#0F292B]">
+        <div className="flex flex-col gap-3 text-xs text-on-surface">
           <p>
             Are you sure you want to cancel this appointment for{' '}
-            <strong className="text-[#0D3B3E]">{dateTimeFormatted}</strong>? Your sequential token #{appointment.tokenNumber} will be released.
+            <strong className="text-primary">{dateTimeFormatted}</strong>? Your sequential token #{appointment.tokenNumber} will be released.
           </p>
 
           <div className="flex flex-col gap-1 mt-1">
-            <label htmlFor="cancel-reason" className="font-bold text-[#4A6062]">
+            <label htmlFor="cancel-reason" className="font-bold text-on-surface-variant">
               Reason for cancellation (optional)
             </label>
             <textarea
@@ -265,7 +265,7 @@ export function BookingConfirmedPage() {
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
               placeholder="e.g. Schedule change, resolved symptom..."
-              className="w-full p-2.5 rounded-xl border border-teal-200/80 bg-[#F4FBF9] text-xs focus:ring-2 focus:ring-[#3FA396] outline-none"
+              className="w-full p-2.5 rounded-xl border border-teal-200/80 bg-surface-container-low text-xs focus:ring-2 focus:ring-secondary outline-none"
             />
           </div>
 

@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api, getApiError } from '../../lib/api';
 import { useDocumentMeta } from '../../lib/seo';
@@ -7,7 +6,7 @@ import { getKolkataOffsetDateString, getRelativeTime, getTodayKolkataString } fr
 import { formatAppointmentStatus } from '../../lib/labels';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { StatCard } from '../../components/ui/StatCard';
-import { Card } from '../../components/ui/Card';
+import { SectionCard } from '../../components/ui/SectionCard';
 import { Button } from '../../components/ui/Button';
 import { Avatar } from '../../components/ui/Avatar';
 import { Skeleton } from '../../components/ui/Skeleton';
@@ -15,7 +14,6 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { StatusChip, getAppointmentStatusVariant } from '../../components/ui/StatusChip';
 import { PresenceDot, isPresenceOnline } from '../../components/ui/PresenceDot';
-import { Icon } from '../../components/ui/Icon';
 import { fetchPendingDoctors } from './AdminApprovalsPage';
 import {
   ADMIN_PENDING_DOCTORS_KEY,
@@ -37,34 +35,6 @@ const STATUS_ORDER = ['booked', 'checked_in', 'in_consultation', 'completed', 'c
 async function fetchTotal(path: string): Promise<number> {
   const res = await api.get<ApiSuccessResponse<{ pagination?: PaginationMeta }>>(path);
   return res.data.data.pagination?.total ?? res.data.pagination?.total ?? 0;
-}
-
-function SectionCard({
-  title,
-  action,
-  children,
-}: {
-  title: string;
-  action?: { label: string; to: string };
-  children: ReactNode;
-}) {
-  return (
-    <Card padding="md" className="flex flex-col gap-4 min-w-0">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-headline font-bold text-base text-on-surface">{title}</h2>
-        {action && (
-          <Link
-            to={action.to}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-secondary hover:text-primary rounded-md outline-none focus-visible:ring-2 focus-visible:ring-secondary"
-          >
-            {action.label}
-            <Icon name="arrow_forward" size="xs" />
-          </Link>
-        )}
-      </div>
-      {children}
-    </Card>
-  );
 }
 
 function ListSkeleton({ rows = 4 }: { rows?: number }) {

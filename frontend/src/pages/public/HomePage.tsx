@@ -36,8 +36,8 @@ function WavyConnector({ id, isVisible, delay }: WavyConnectorProps) {
       <svg viewBox="0 0 40 24" fill="none" className="w-10 h-6 overflow-visible">
         <defs>
           <linearGradient id={id} x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#3FA396" />
-            <stop offset="100%" stopColor="#0D3B3E" />
+            <stop offset="0%" stopColor="var(--color-secondary)" />
+            <stop offset="100%" stopColor="var(--color-primary)" />
           </linearGradient>
         </defs>
         <path
@@ -165,12 +165,13 @@ export function HomePage() {
 
   const heroSectionRef = useRef<HTMLElement>(null);
   const stepSectionRef = useRef<HTMLElement>(null);
-  const [isStepAnimated, setIsStepAnimated] = useState(false);
+  const [isStepAnimated, setIsStepAnimated] = useState(
+    () => ENABLE_STEP_ANIMATION && (typeof window === 'undefined' || !('IntersectionObserver' in window))
+  );
 
   useEffect(() => {
     if (!ENABLE_STEP_ANIMATION) return;
     if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
-      setIsStepAnimated(true);
       return;
     }
 
@@ -215,22 +216,22 @@ export function HomePage() {
       <section
         ref={heroSectionRef}
         aria-labelledby="hero-heading"
-        className="relative bg-gradient-to-b from-white via-[#F8FCFB] to-[#F1F9F6] text-[#0F292B] overflow-hidden pt-10 sm:pt-12 lg:pt-14 pb-14 sm:pb-16 lg:pb-20"
+        className="relative bg-gradient-to-b from-white via-surface-container-low to-surface-dim text-on-surface overflow-hidden pt-10 sm:pt-12 lg:pt-14 pb-14 sm:pb-16 lg:pb-20"
       >
         {/* Soft Organic Mint-Teal Diffused Aura */}
         <div
           aria-hidden="true"
-          className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-gradient-to-br from-[#D5F3EC]/50 to-[#B5EAE0]/30 blur-[100px] pointer-events-none"
+          className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-gradient-to-br from-secondary-container/50 to-inverse-primary/30 blur-[100px] pointer-events-none"
         />
         <div
           aria-hidden="true"
-          className="absolute -top-10 -right-20 w-[650px] h-[650px] rounded-full bg-gradient-to-bl from-[#D5F3EC]/60 via-[#E6F8F3]/30 to-transparent blur-[140px] pointer-events-none"
+          className="absolute -top-10 -right-20 w-[650px] h-[650px] rounded-full bg-gradient-to-bl from-secondary-container/60 via-surface-container/30 to-transparent blur-[140px] pointer-events-none"
         />
 
         {/* Soft bottom edge transition into trust strip */}
         <div
           aria-hidden="true"
-          className="absolute bottom-0 left-0 right-0 h-12 bg-gradient-to-t from-[#F4FBF9] to-transparent pointer-events-none z-10"
+          className="absolute bottom-0 left-0 right-0 h-12 bg-gradient-to-t from-surface-container-low to-transparent pointer-events-none z-10"
         />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
@@ -240,7 +241,7 @@ export function HomePage() {
               {/* Eyebrow Pill */}
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-teal-50 border border-teal-200/80 text-teal-900 w-fit shadow-xs">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping motion-reduce:animate-none" />
-                <span className="font-headline text-xs font-bold uppercase tracking-wider text-[#0D3B3E]">
+                <span className="font-headline text-xs font-bold uppercase tracking-wider text-primary">
                   YOUR HEALTH, OUR PRIORITY
                 </span>
               </div>
@@ -248,17 +249,17 @@ export function HomePage() {
               {/* Headline */}
               <h1
                 id="hero-heading"
-                className="font-display text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-[#0F292B] leading-[1.12]"
+                className="font-display text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-on-surface leading-[1.12]"
               >
                 Healthcare, made simpler.
                 <br />
-                <span className="italic text-[#3FA396]">
+                <span className="italic text-secondary">
                   Care that connects.
                 </span>
               </h1>
 
               {/* Supporting Sentence */}
-              <p className="text-base sm:text-lg text-[#4A6062] max-w-xl leading-relaxed">
+              <p className="text-base sm:text-lg text-on-surface-variant max-w-xl leading-relaxed">
                 Discover trusted doctors, book appointments, and experience a more connected approach to in-clinic healthcare.
               </p>
 
@@ -268,15 +269,15 @@ export function HomePage() {
                 className="p-2.5 sm:p-3 rounded-2xl bg-white shadow-lg shadow-teal-900/5 border border-teal-100 flex flex-col sm:flex-row items-stretch gap-2.5"
               >
                 {/* Specialty Select */}
-                <div className="flex-1 flex items-center gap-2.5 px-3.5 py-2.5 bg-teal-50/40 rounded-xl border border-teal-100/80 focus-within:border-[#3FA396] focus-within:ring-2 focus-within:ring-[#3FA396]/20 transition-all">
-                  <span className="material-symbols-outlined text-[#3FA396] text-xl">
+                <div className="flex-1 flex items-center gap-2.5 px-3.5 py-2.5 bg-teal-50/40 rounded-xl border border-teal-100/80 focus-within:border-secondary focus-within:ring-2 focus-within:ring-secondary/20 transition-all">
+                  <span className="material-symbols-outlined text-secondary text-xl">
                     stethoscope
                   </span>
                   <select
                     value={searchSpecialty}
                     onChange={(e) => setSearchSpecialty(e.target.value)}
                     aria-label="Select medical specialty"
-                    className="w-full bg-transparent text-[#0F292B] text-xs sm:text-sm font-medium focus:outline-none cursor-pointer [&>option]:bg-white [&>option]:text-[#0F292B]"
+                    className="w-full bg-transparent text-on-surface text-xs sm:text-sm font-medium focus:outline-none cursor-pointer [&>option]:bg-white [&>option]:text-on-surface"
                   >
                     <option value="">All Specialties</option>
                     {SPECIALTIES.map((spec) => (
@@ -288,8 +289,8 @@ export function HomePage() {
                 </div>
 
                 {/* Doctor Name Search */}
-                <div className="flex-1 flex items-center gap-2.5 px-3.5 py-2.5 bg-teal-50/40 rounded-xl border border-teal-100/80 focus-within:border-[#3FA396] focus-within:ring-2 focus-within:ring-[#3FA396]/20 transition-all">
-                  <span className="material-symbols-outlined text-[#3FA396] text-xl">
+                <div className="flex-1 flex items-center gap-2.5 px-3.5 py-2.5 bg-teal-50/40 rounded-xl border border-teal-100/80 focus-within:border-secondary focus-within:ring-2 focus-within:ring-secondary/20 transition-all">
+                  <span className="material-symbols-outlined text-secondary text-xl">
                     search
                   </span>
                   <input
@@ -298,7 +299,7 @@ export function HomePage() {
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Doctor name or condition"
                     aria-label="Search doctor name or condition"
-                    className="w-full bg-transparent text-[#0F292B] placeholder:text-[#4A6062]/60 text-xs sm:text-sm focus:outline-none"
+                    className="w-full bg-transparent text-on-surface placeholder:text-on-surface-variant/60 text-xs sm:text-sm focus:outline-none"
                   />
                 </div>
 
@@ -306,7 +307,7 @@ export function HomePage() {
                   type="submit"
                   variant="primary"
                   size="md"
-                  className="rounded-full bg-[#0D3B3E] hover:bg-[#08282A] text-white px-6 py-2.5 shadow-sm hover:shadow-md font-bold shrink-0 whitespace-nowrap"
+                  className="rounded-full bg-primary hover:bg-primary text-white px-6 py-2.5 shadow-sm hover:shadow-md font-bold shrink-0 whitespace-nowrap"
                 >
                   Find Doctors
                 </Button>
@@ -335,11 +336,11 @@ export function HomePage() {
       {/* 2. Four-Point Trust Strip */}
       <section
         aria-labelledby="trust-strip-heading"
-        className="py-10 sm:py-14 bg-[#F4FBF9] border-b border-teal-100/60"
+        className="py-10 sm:py-14 bg-surface-container-low border-b border-teal-100/60"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Soft Frosted Mint-Sage Enclave Container Box */}
-          <div className="rounded-[28px] sm:rounded-[36px] bg-gradient-to-b from-[#E6F4F1] to-[#DCF0EC] border border-teal-200/80 shadow-lg shadow-teal-900/5 p-6 sm:p-8 lg:p-10 relative overflow-hidden">
+          <div className="rounded-[28px] sm:rounded-[36px] bg-gradient-to-b from-surface-container to-surface-container-high border border-teal-200/80 shadow-lg shadow-teal-900/5 p-6 sm:p-8 lg:p-10 relative overflow-hidden">
             {/* Subtle Ambient Glow */}
             <div
               aria-hidden="true"
@@ -354,11 +355,11 @@ export function HomePage() {
             <div className="mb-6 sm:mb-8 text-center max-w-2xl mx-auto relative z-10">
               <h2
                 id="trust-strip-heading"
-                className="font-display text-2xl sm:text-3xl lg:text-4xl font-semibold text-[#0D3B3E] tracking-tight"
+                className="font-display text-2xl sm:text-3xl lg:text-4xl font-semibold text-primary tracking-tight"
               >
                 Why Choose Us?
               </h2>
-              <p className="mt-1.5 text-xs sm:text-sm text-[#4A6062] leading-relaxed">
+              <p className="mt-1.5 text-xs sm:text-sm text-on-surface-variant leading-relaxed">
                 Transparent doctor consultations, confirmed token reservations, and digital queue passes without hidden fees.
               </p>
             </div>
@@ -366,7 +367,7 @@ export function HomePage() {
             {/* 4 Cards Grid inside the Box */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 relative z-10">
               {/* 1. Pay at the clinic */}
-              <div className="rounded-2xl bg-white border border-teal-100 shadow-xs hover:shadow-md hover:border-[#3FA396]/60 transition-all duration-300 overflow-hidden flex flex-col group hover:-translate-y-1 outline-none focus:outline-none select-none [tap-highlight-color:transparent]">
+              <div className="rounded-2xl bg-white border border-teal-100 shadow-xs hover:shadow-md hover:border-secondary/60 transition-all duration-300 overflow-hidden flex flex-col group hover:-translate-y-1 outline-none focus:outline-none select-none [tap-highlight-color:transparent]">
                 <div className="relative w-full aspect-[16/9] overflow-hidden bg-teal-50">
                   <img
                     src="/trust/pay-at-clinic.jpg"
@@ -378,27 +379,27 @@ export function HomePage() {
                     className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 block select-none"
                   />
                   {/* Category Chip */}
-                  <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-white/90 backdrop-blur-md border border-teal-200/60 text-[9px] font-mono tracking-wider text-[#0D3B3E] font-bold uppercase shadow-2xs">
+                  <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-white/90 backdrop-blur-md border border-teal-200/60 text-[9px] font-mono tracking-wider text-primary font-bold uppercase shadow-2xs">
                     Zero Advance
                   </div>
                 </div>
                 <div className="p-4 sm:p-4.5 flex flex-col justify-between flex-1">
                   <div>
-                    <span className="font-display text-2xl font-light text-[#3FA396] block mb-0.5">
+                    <span className="font-display text-2xl font-light text-secondary block mb-0.5">
                       01
                     </span>
-                    <h3 className="font-display text-base font-semibold text-[#0F292B] tracking-tight group-hover:text-[#3FA396] transition-colors">
+                    <h3 className="font-display text-base font-semibold text-on-surface tracking-tight group-hover:text-secondary transition-colors">
                       Pay At The Clinic
                     </h3>
                   </div>
-                  <p className="text-xs text-[#4A6062] leading-relaxed mt-1">
+                  <p className="text-xs text-on-surface-variant leading-relaxed mt-1">
                     Direct doctor standard pricing. Zero booking fees and no advance payment barriers. Settle directly at reception.
                   </p>
                 </div>
               </div>
 
               {/* 2. Slot locking */}
-              <div className="rounded-2xl bg-white border border-teal-100 shadow-xs hover:shadow-md hover:border-[#3FA396]/60 transition-all duration-300 overflow-hidden flex flex-col group hover:-translate-y-1 outline-none focus:outline-none select-none [tap-highlight-color:transparent]">
+              <div className="rounded-2xl bg-white border border-teal-100 shadow-xs hover:shadow-md hover:border-secondary/60 transition-all duration-300 overflow-hidden flex flex-col group hover:-translate-y-1 outline-none focus:outline-none select-none [tap-highlight-color:transparent]">
                 <div className="relative w-full aspect-[16/9] overflow-hidden bg-teal-50">
                   <img
                     src="/trust/slot-locking.jpg"
@@ -410,27 +411,27 @@ export function HomePage() {
                     className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 block select-none"
                   />
                   {/* Category Chip */}
-                  <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-white/90 backdrop-blur-md border border-teal-200/60 text-[9px] font-mono tracking-wider text-[#0D3B3E] font-bold uppercase shadow-2xs">
+                  <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-white/90 backdrop-blur-md border border-teal-200/60 text-[9px] font-mono tracking-wider text-primary font-bold uppercase shadow-2xs">
                     Guaranteed Slot
                   </div>
                 </div>
                 <div className="p-4 sm:p-4.5 flex flex-col justify-between flex-1">
                   <div>
-                    <span className="font-display text-2xl font-light text-[#3FA396] block mb-0.5">
+                    <span className="font-display text-2xl font-light text-secondary block mb-0.5">
                       02
                     </span>
-                    <h3 className="font-display text-base font-semibold text-[#0F292B] tracking-tight group-hover:text-[#3FA396] transition-colors">
+                    <h3 className="font-display text-base font-semibold text-on-surface tracking-tight group-hover:text-secondary transition-colors">
                       Slot Locking
                     </h3>
                   </div>
-                  <p className="text-xs text-[#4A6062] leading-relaxed mt-1">
+                  <p className="text-xs text-on-surface-variant leading-relaxed mt-1">
                     Instant confirmed token reservation. No prepayment required so nobody double-books your preferred time.
                   </p>
                 </div>
               </div>
 
               {/* 3. Digital OPD queue pass */}
-              <div className="rounded-2xl bg-white border border-teal-100 shadow-xs hover:shadow-md hover:border-[#3FA396]/60 transition-all duration-300 overflow-hidden flex flex-col group hover:-translate-y-1 outline-none focus:outline-none select-none [tap-highlight-color:transparent]">
+              <div className="rounded-2xl bg-white border border-teal-100 shadow-xs hover:shadow-md hover:border-secondary/60 transition-all duration-300 overflow-hidden flex flex-col group hover:-translate-y-1 outline-none focus:outline-none select-none [tap-highlight-color:transparent]">
                 <div className="relative w-full aspect-[16/9] overflow-hidden bg-teal-50">
                   <img
                     src="/trust/queue-pass.jpg"
@@ -442,27 +443,27 @@ export function HomePage() {
                     className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 block select-none"
                   />
                   {/* Category Chip */}
-                  <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-white/90 backdrop-blur-md border border-teal-200/60 text-[9px] font-mono tracking-wider text-[#0D3B3E] font-bold uppercase shadow-2xs">
+                  <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-white/90 backdrop-blur-md border border-teal-200/60 text-[9px] font-mono tracking-wider text-primary font-bold uppercase shadow-2xs">
                     Live Token
                   </div>
                 </div>
                 <div className="p-4 sm:p-4.5 flex flex-col justify-between flex-1">
                   <div>
-                    <span className="font-display text-2xl font-light text-[#3FA396] block mb-0.5">
+                    <span className="font-display text-2xl font-light text-secondary block mb-0.5">
                       03
                     </span>
-                    <h3 className="font-display text-base font-semibold text-[#0F292B] tracking-tight group-hover:text-[#3FA396] transition-colors">
+                    <h3 className="font-display text-base font-semibold text-on-surface tracking-tight group-hover:text-secondary transition-colors">
                       Digital OPD Queue Pass
                     </h3>
                   </div>
-                  <p className="text-xs text-[#4A6062] leading-relaxed mt-1">
+                  <p className="text-xs text-on-surface-variant leading-relaxed mt-1">
                     Receive a sequential daily token with estimated wait times directly on your mobile device.
                   </p>
                 </div>
               </div>
 
               {/* 4. In-clinic care only */}
-              <div className="rounded-2xl bg-white border border-teal-100 shadow-xs hover:shadow-md hover:border-[#3FA396]/60 transition-all duration-300 overflow-hidden flex flex-col group hover:-translate-y-1 outline-none focus:outline-none select-none [tap-highlight-color:transparent]">
+              <div className="rounded-2xl bg-white border border-teal-100 shadow-xs hover:shadow-md hover:border-secondary/60 transition-all duration-300 overflow-hidden flex flex-col group hover:-translate-y-1 outline-none focus:outline-none select-none [tap-highlight-color:transparent]">
                 <div className="relative w-full aspect-[16/9] overflow-hidden bg-teal-50">
                   <img
                     src="/trust/in-clinic-care.jpg"
@@ -474,20 +475,20 @@ export function HomePage() {
                     className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 block select-none"
                   />
                   {/* Category Chip */}
-                  <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-white/90 backdrop-blur-md border border-teal-200/60 text-[9px] font-mono tracking-wider text-[#0D3B3E] font-bold uppercase shadow-2xs">
+                  <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-white/90 backdrop-blur-md border border-teal-200/60 text-[9px] font-mono tracking-wider text-primary font-bold uppercase shadow-2xs">
                     In-Person
                   </div>
                 </div>
                 <div className="p-4 sm:p-4.5 flex flex-col justify-between flex-1">
                   <div>
-                    <span className="font-display text-2xl font-light text-[#3FA396] block mb-0.5">
+                    <span className="font-display text-2xl font-light text-secondary block mb-0.5">
                       04
                     </span>
-                    <h3 className="font-display text-base font-semibold text-[#0F292B] tracking-tight group-hover:text-[#3FA396] transition-colors">
+                    <h3 className="font-display text-base font-semibold text-on-surface tracking-tight group-hover:text-secondary transition-colors">
                       In-Clinic Care Only
                     </h3>
                   </div>
-                  <p className="text-xs text-[#4A6062] leading-relaxed mt-1">
+                  <p className="text-xs text-on-surface-variant leading-relaxed mt-1">
                     Dedicated in-person physical clinical examinations, vital health checks, and direct doctor continuity.
                   </p>
                 </div>
@@ -506,24 +507,24 @@ export function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-teal-50 border border-teal-200/60 text-[#0D3B3E] text-xs font-bold uppercase tracking-wider mb-2">
-                <span className="material-symbols-outlined text-sm text-[#3FA396]">hub</span>
+              <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-teal-50 border border-teal-200/60 text-primary text-xs font-bold uppercase tracking-wider mb-2">
+                <span className="material-symbols-outlined text-sm text-secondary">hub</span>
                 <span>Bandra West Clinic</span>
               </div>
               <h2
                 id="available-doctors-heading"
-                className="font-display text-3xl sm:text-4xl font-semibold text-[#0F292B] tracking-tight"
+                className="font-display text-3xl sm:text-4xl font-semibold text-on-surface tracking-tight"
               >
                 Doctors available this week
               </h2>
-              <p className="text-xs sm:text-sm text-[#4A6062] mt-1">
+              <p className="text-xs sm:text-sm text-on-surface-variant mt-1">
                 Approved clinicians offering in-clinic consultation slots this week.
               </p>
             </div>
 
             <Link
               to="/doctors"
-              className="inline-flex items-center gap-1 text-xs font-bold text-[#3FA396] hover:text-[#0D3B3E] transition-colors"
+              className="inline-flex items-center gap-1 text-xs font-bold text-secondary hover:text-primary transition-colors"
             >
               <span>View all doctors</span>
               <span className="material-symbols-outlined text-base">arrow_forward</span>
@@ -556,10 +557,10 @@ export function HomePage() {
           {isDoctorsError && (
             <div className="p-8 rounded-2xl bg-error-container/20 border border-error/30 text-center flex flex-col items-center gap-3 max-w-lg mx-auto">
               <span className="material-symbols-outlined text-3xl text-error">error</span>
-              <h3 className="font-headline text-base font-bold text-[#0F292B]">
+              <h3 className="font-headline text-base font-bold text-on-surface">
                 Unable to load doctors
               </h3>
-              <p className="text-xs text-[#4A6062]">
+              <p className="text-xs text-on-surface-variant">
                 Could not retrieve available doctors at this time.
               </p>
               <Button
@@ -603,7 +604,7 @@ export function HomePage() {
                   key={doc._id}
                   variant="default"
                   padding="md"
-                  className="flex flex-col justify-between hover:-translate-y-1 hover:border-[#3FA396]/50 transition-all"
+                  className="flex flex-col justify-between hover:-translate-y-1 hover:border-secondary/50 transition-all"
                 >
                   <div className="flex flex-col gap-3">
                     {/* Header: Avatar, Name & Online Badge */}
@@ -611,10 +612,10 @@ export function HomePage() {
                       <div className="flex items-center gap-3 min-w-0">
                         <Avatar name={doc.name} size="md" />
                         <div className="flex flex-col min-w-0">
-                          <h3 className="font-headline text-sm font-bold text-[#0F292B] truncate">
+                          <h3 className="font-headline text-sm font-bold text-on-surface truncate">
                             {doc.name}
                           </h3>
-                          <span className="text-xs font-semibold text-[#3FA396] truncate">
+                          <span className="text-xs font-semibold text-secondary truncate">
                             {doc.specialty}
                           </span>
                         </div>
@@ -632,15 +633,15 @@ export function HomePage() {
                     </div>
 
                     {/* Metadata & Room */}
-                    <div className="text-xs text-[#4A6062] flex flex-col gap-1 pt-1">
+                    <div className="text-xs text-on-surface-variant flex flex-col gap-1 pt-1">
                       <div className="flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-[15px] text-[#3FA396]">
+                        <span className="material-symbols-outlined text-[15px] text-secondary">
                           work_history
                         </span>
                         <span>{doc.experienceYears} years experience</span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-[15px] text-[#3FA396]">
+                        <span className="material-symbols-outlined text-[15px] text-secondary">
                           meeting_room
                         </span>
                         <span>{doc.clinicRoom || 'Room 101'}</span>
@@ -651,10 +652,10 @@ export function HomePage() {
                   {/* Pricing & Action */}
                   <div className="mt-4 pt-3 border-t border-teal-100/70 flex flex-col gap-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] text-[#4A6062] font-medium">
+                      <span className="text-[11px] text-on-surface-variant font-medium">
                         Consultation Fee
                       </span>
-                      <span className="font-headline text-sm font-bold text-[#0D3B3E]">
+                      <span className="font-headline text-sm font-bold text-primary">
                         {formatRupees(doc.consultationFee)}
                       </span>
                     </div>
@@ -663,7 +664,7 @@ export function HomePage() {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="w-full rounded-full border-teal-200 text-[#0D3B3E] hover:bg-teal-50 font-semibold"
+                        className="w-full rounded-full border-teal-200 text-primary hover:bg-teal-50 font-semibold"
                       >
                         View profile
                       </Button>
@@ -680,20 +681,20 @@ export function HomePage() {
       <section
         id="specialties"
         aria-labelledby="specialties-heading"
-        className="py-16 bg-[#F4FBF9] border-y border-teal-100/60"
+        className="py-16 bg-surface-container-low border-y border-teal-100/60"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-12">
-            <span className="font-headline text-xs font-bold text-[#3FA396] uppercase tracking-widest">
+            <span className="font-headline text-xs font-bold text-secondary uppercase tracking-widest">
               Clinical Disciplines
             </span>
             <h2
               id="specialties-heading"
-              className="font-display text-3xl sm:text-4xl font-semibold text-[#0F292B] tracking-tight mt-1.5"
+              className="font-display text-3xl sm:text-4xl font-semibold text-on-surface tracking-tight mt-1.5"
             >
               Explore by Specialty
             </h2>
-            <p className="text-xs sm:text-sm text-[#4A6062] mt-2">
+            <p className="text-xs sm:text-sm text-on-surface-variant mt-2">
               Book dedicated physical consultations across core specialist clinics in Bandra West.
             </p>
           </div>
@@ -703,7 +704,7 @@ export function HomePage() {
               <Link
                 key={spec.name}
                 to={`/doctors?specialty=${encodeURIComponent(spec.name)}`}
-                className="rounded-2xl bg-white border border-teal-100/80 hover:border-[#3FA396] hover:shadow-md hover:-translate-y-0.5 transition-all group overflow-hidden flex flex-col text-left"
+                className="rounded-2xl bg-white border border-teal-100/80 hover:border-secondary hover:shadow-md hover:-translate-y-0.5 transition-all group overflow-hidden flex flex-col text-left"
               >
                 {/* Photo Top */}
                 <div className="h-40 w-full overflow-hidden bg-teal-50/60 relative">
@@ -729,10 +730,10 @@ export function HomePage() {
                 {/* Text Bottom */}
                 <div className="p-4 sm:p-5 flex flex-col gap-1.5 flex-1 justify-between">
                   <div>
-                    <h3 className="font-headline text-sm sm:text-base font-bold text-[#0F292B] group-hover:text-[#3FA396] transition-colors">
+                    <h3 className="font-headline text-sm sm:text-base font-bold text-on-surface group-hover:text-secondary transition-colors">
                       {spec.name}
                     </h3>
-                    <p className="text-xs text-[#4A6062] leading-relaxed mt-1">
+                    <p className="text-xs text-on-surface-variant leading-relaxed mt-1">
                       {spec.description}
                     </p>
                   </div>
@@ -752,16 +753,16 @@ export function HomePage() {
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-14">
-            <span className="font-headline text-xs font-bold text-[#3FA396] uppercase tracking-widest">
+            <span className="font-headline text-xs font-bold text-secondary uppercase tracking-widest">
               Frictionless Process
             </span>
             <h2
               id="how-it-works-heading"
-              className="font-display text-3xl sm:text-4xl font-semibold text-[#0F292B] tracking-tight mt-1.5"
+              className="font-display text-3xl sm:text-4xl font-semibold text-on-surface tracking-tight mt-1.5"
             >
               How MedConsults Works
             </h2>
-            <p className="text-xs sm:text-sm text-[#4A6062] mt-2">
+            <p className="text-xs sm:text-sm text-on-surface-variant mt-2">
               From choosing your specialist to consulting in person in four transparent steps.
             </p>
           </div>
@@ -771,13 +772,13 @@ export function HomePage() {
               {/* Step 1 */}
               <div
                 style={getStepCardStyle(0.0)}
-                className="w-full lg:flex-1 p-6 rounded-2xl bg-[#F8FCFB] border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs min-h-[220px]"
+                className="w-full lg:flex-1 p-6 rounded-2xl bg-surface-container-low border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs min-h-[220px]"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
+                  <span className="font-headline text-2xl font-extrabold text-primary bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
                     01
                   </span>
-                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-[#E6F6F3] shrink-0">
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-surface-container shrink-0">
                     <img
                       src="/steps/step-doctor.jpg"
                       alt="Choose a doctor"
@@ -789,10 +790,10 @@ export function HomePage() {
                     />
                   </div>
                 </div>
-                <h3 className="font-headline text-base font-bold text-[#0F292B]">
+                <h3 className="font-headline text-base font-bold text-on-surface">
                   Choose a doctor
                 </h3>
-                <p className="text-xs text-[#4A6062] leading-relaxed">
+                <p className="text-xs text-on-surface-variant leading-relaxed">
                   Browse our approved specialists by medical discipline or doctor name.
                 </p>
               </div>
@@ -803,13 +804,13 @@ export function HomePage() {
               {/* Step 2 */}
               <div
                 style={getStepCardStyle(1.0)}
-                className="w-full lg:flex-1 p-6 rounded-2xl bg-[#F8FCFB] border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs min-h-[220px]"
+                className="w-full lg:flex-1 p-6 rounded-2xl bg-surface-container-low border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs min-h-[220px]"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
+                  <span className="font-headline text-2xl font-extrabold text-primary bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
                     02
                   </span>
-                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-[#E6F6F3] shrink-0">
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-surface-container shrink-0">
                     <img
                       src="/steps/step-slot.jpg"
                       alt="Pick a slot"
@@ -821,10 +822,10 @@ export function HomePage() {
                     />
                   </div>
                 </div>
-                <h3 className="font-headline text-base font-bold text-[#0F292B]">
+                <h3 className="font-headline text-base font-bold text-on-surface">
                   Pick a slot
                 </h3>
-                <p className="text-xs text-[#4A6062] leading-relaxed">
+                <p className="text-xs text-on-surface-variant leading-relaxed">
                   Select a confirmed in-clinic consultation slot that suits your schedule.
                 </p>
               </div>
@@ -835,13 +836,13 @@ export function HomePage() {
               {/* Step 3 */}
               <div
                 style={getStepCardStyle(2.0)}
-                className="w-full lg:flex-1 p-6 rounded-2xl bg-[#F8FCFB] border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs min-h-[220px]"
+                className="w-full lg:flex-1 p-6 rounded-2xl bg-surface-container-low border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs min-h-[220px]"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
+                  <span className="font-headline text-2xl font-extrabold text-primary bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
                     03
                   </span>
-                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-[#E6F6F3] shrink-0">
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-surface-container shrink-0">
                     <img
                       src="/steps/step-queue.jpg"
                       alt="Get your queue pass"
@@ -853,10 +854,10 @@ export function HomePage() {
                     />
                   </div>
                 </div>
-                <h3 className="font-headline text-base font-bold text-[#0F292B]">
+                <h3 className="font-headline text-base font-bold text-on-surface">
                   Get your queue pass
                 </h3>
-                <p className="text-xs text-[#4A6062] leading-relaxed">
+                <p className="text-xs text-on-surface-variant leading-relaxed">
                   Receive an instant digital OPD token with estimated wait times on your device.
                 </p>
               </div>
@@ -867,13 +868,13 @@ export function HomePage() {
               {/* Step 4 */}
               <div
                 style={getStepCardStyle(3.0)}
-                className="w-full lg:flex-1 p-6 rounded-2xl bg-[#F8FCFB] border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs min-h-[220px]"
+                className="w-full lg:flex-1 p-6 rounded-2xl bg-surface-container-low border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs min-h-[220px]"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
+                  <span className="font-headline text-2xl font-extrabold text-primary bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
                     04
                   </span>
-                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-[#E6F6F3] shrink-0">
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-surface-container shrink-0">
                     <img
                       src="/steps/step-pay.jpg"
                       alt="Visit and pay at clinic"
@@ -885,10 +886,10 @@ export function HomePage() {
                     />
                   </div>
                 </div>
-                <h3 className="font-headline text-base font-bold text-[#0F292B]">
+                <h3 className="font-headline text-base font-bold text-on-surface">
                   Visit and pay at clinic
                 </h3>
-                <p className="text-xs text-[#4A6062] leading-relaxed">
+                <p className="text-xs text-on-surface-variant leading-relaxed">
                   Walk into our Bandra West clinic, complete your consultation, and settle fees at reception.
                 </p>
               </div>
@@ -896,12 +897,12 @@ export function HomePage() {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {/* Step 1 */}
-              <div className="p-6 rounded-2xl bg-[#F8FCFB] border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs">
+              <div className="p-6 rounded-2xl bg-surface-container-low border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs">
                 <div className="flex items-center justify-between">
-                  <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
+                  <span className="font-headline text-2xl font-extrabold text-primary bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
                     01
                   </span>
-                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-[#E6F6F3] shrink-0">
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-surface-container shrink-0">
                     <img
                       src="/steps/step-doctor.jpg"
                       alt="Choose a doctor"
@@ -913,21 +914,21 @@ export function HomePage() {
                     />
                   </div>
                 </div>
-                <h3 className="font-headline text-base font-bold text-[#0F292B]">
+                <h3 className="font-headline text-base font-bold text-on-surface">
                   Choose a doctor
                 </h3>
-                <p className="text-xs text-[#4A6062] leading-relaxed">
+                <p className="text-xs text-on-surface-variant leading-relaxed">
                   Browse our approved specialists by medical discipline or doctor name.
                 </p>
               </div>
 
               {/* Step 2 */}
-              <div className="p-6 rounded-2xl bg-[#F8FCFB] border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs">
+              <div className="p-6 rounded-2xl bg-surface-container-low border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs">
                 <div className="flex items-center justify-between">
-                  <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
+                  <span className="font-headline text-2xl font-extrabold text-primary bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
                     02
                   </span>
-                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-[#E6F6F3] shrink-0">
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-surface-container shrink-0">
                     <img
                       src="/steps/step-slot.jpg"
                       alt="Pick a slot"
@@ -939,21 +940,21 @@ export function HomePage() {
                     />
                   </div>
                 </div>
-                <h3 className="font-headline text-base font-bold text-[#0F292B]">
+                <h3 className="font-headline text-base font-bold text-on-surface">
                   Pick a slot
                 </h3>
-                <p className="text-xs text-[#4A6062] leading-relaxed">
+                <p className="text-xs text-on-surface-variant leading-relaxed">
                   Select a confirmed in-clinic consultation slot that suits your schedule.
                 </p>
               </div>
 
               {/* Step 3 */}
-              <div className="p-6 rounded-2xl bg-[#F8FCFB] border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs">
+              <div className="p-6 rounded-2xl bg-surface-container-low border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs">
                 <div className="flex items-center justify-between">
-                  <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
+                  <span className="font-headline text-2xl font-extrabold text-primary bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
                     03
                   </span>
-                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-[#E6F6F3] shrink-0">
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-surface-container shrink-0">
                     <img
                       src="/steps/step-queue.jpg"
                       alt="Get your queue pass"
@@ -965,21 +966,21 @@ export function HomePage() {
                     />
                   </div>
                 </div>
-                <h3 className="font-headline text-base font-bold text-[#0F292B]">
+                <h3 className="font-headline text-base font-bold text-on-surface">
                   Get your queue pass
                 </h3>
-                <p className="text-xs text-[#4A6062] leading-relaxed">
+                <p className="text-xs text-on-surface-variant leading-relaxed">
                   Receive an instant digital OPD token with estimated wait times on your device.
                 </p>
               </div>
 
               {/* Step 4 */}
-              <div className="p-6 rounded-2xl bg-[#F8FCFB] border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs">
+              <div className="p-6 rounded-2xl bg-surface-container-low border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs">
                 <div className="flex items-center justify-between">
-                  <span className="font-headline text-2xl font-extrabold text-[#0D3B3E] bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
+                  <span className="font-headline text-2xl font-extrabold text-primary bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
                     04
                   </span>
-                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-[#E6F6F3] shrink-0">
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-surface-container shrink-0">
                     <img
                       src="/steps/step-pay.jpg"
                       alt="Visit and pay at clinic"
@@ -991,10 +992,10 @@ export function HomePage() {
                     />
                   </div>
                 </div>
-                <h3 className="font-headline text-base font-bold text-[#0F292B]">
+                <h3 className="font-headline text-base font-bold text-on-surface">
                   Visit and pay at clinic
                 </h3>
-                <p className="text-xs text-[#4A6062] leading-relaxed">
+                <p className="text-xs text-on-surface-variant leading-relaxed">
                   Walk into our Bandra West clinic, complete your consultation, and settle fees at reception.
                 </p>
               </div>
@@ -1007,33 +1008,33 @@ export function HomePage() {
       <section
         id="clinic-info"
         aria-labelledby="clinic-info-heading"
-        className="py-14 bg-[#F4FBF9] border-t border-teal-100/60"
+        className="py-14 bg-surface-container-low border-t border-teal-100/60"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="p-8 sm:p-10 rounded-3xl bg-white border border-teal-100/80 shadow-md flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
             <div className="flex flex-col gap-3 max-w-xl">
-              <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#3FA396]">
+              <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-secondary">
                 <span className="material-symbols-outlined text-base">location_city</span>
                 <span>Bandra West Facility</span>
               </div>
               <h2
                 id="clinic-info-heading"
-                className="font-display text-3xl sm:text-4xl font-semibold text-[#0F292B] tracking-tight"
+                className="font-display text-3xl sm:text-4xl font-semibold text-on-surface tracking-tight"
               >
                 {clinicName}
               </h2>
-              <p className="text-xs sm:text-sm text-[#4A6062] leading-relaxed">
+              <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
                 Our central facility houses modern consultation suites, in-house ECG and basic diagnostic panels, and a dedicated reception team managing digital and walk-in OPD queues.
               </p>
-              <div className="flex flex-col sm:flex-row gap-4 pt-2 text-xs text-[#0F292B] font-medium">
+              <div className="flex flex-col sm:flex-row gap-4 pt-2 text-xs text-on-surface font-medium">
                 <div className="flex items-start gap-2">
-                  <span className="material-symbols-outlined text-[#3FA396] text-base shrink-0 mt-0.5">
+                  <span className="material-symbols-outlined text-secondary text-base shrink-0 mt-0.5">
                     location_on
                   </span>
                   <span>{clinicAddress}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[#3FA396] text-base shrink-0">
+                  <span className="material-symbols-outlined text-secondary text-base shrink-0">
                     call
                   </span>
                   <span>{clinicPhone}</span>
@@ -1042,13 +1043,13 @@ export function HomePage() {
             </div>
 
             <div className="p-5 rounded-2xl bg-teal-50/50 border border-teal-100 flex flex-col gap-2 shrink-0 w-full lg:w-72 shadow-xs">
-              <span className="font-headline text-xs font-bold text-[#0F292B] uppercase tracking-wider">
+              <span className="font-headline text-xs font-bold text-on-surface uppercase tracking-wider">
                 Operating Schedule
               </span>
-              <p className="text-xs text-[#4A6062] leading-relaxed">{clinicHours}</p>
+              <p className="text-xs text-on-surface-variant leading-relaxed">{clinicHours}</p>
               <div className="mt-2 pt-2 border-t border-teal-100 flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-                <span className="text-[11px] font-semibold text-[#0D3B3E]">
+                <span className="text-[11px] font-semibold text-primary">
                   OPD Desk Open for Walk-Ins
                 </span>
               </div>
@@ -1061,20 +1062,20 @@ export function HomePage() {
       <section
         id="medical-integrity"
         aria-labelledby="integrity-heading"
-        className="py-16 bg-[#F4FBF9] text-[#0F292B] border-t border-teal-100/60"
+        className="py-16 bg-surface-container-low text-on-surface border-t border-teal-100/60"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-12">
-            <span className="font-headline text-xs font-bold uppercase tracking-widest text-[#3FA396]">
+            <span className="font-headline text-xs font-bold uppercase tracking-widest text-secondary">
               Built For Integrity
             </span>
             <h2
               id="integrity-heading"
-              className="font-headline text-2xl sm:text-4xl font-bold text-[#0F292B] tracking-tight mt-2"
+              className="font-headline text-2xl sm:text-4xl font-bold text-on-surface tracking-tight mt-2"
             >
               Engineered for medical integrity and clinic efficiency
             </h2>
-            <p className="text-sm sm:text-base text-[#4A6062] mt-2 leading-relaxed">
+            <p className="text-sm sm:text-base text-on-surface-variant mt-2 leading-relaxed">
               Clinical authority meets modern operational systems designed to respect both doctor time and patient well-being.
             </p>
           </div>
@@ -1082,39 +1083,39 @@ export function HomePage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Feature 1 */}
             <div className="p-7 rounded-2xl bg-white border border-teal-100/90 shadow-sm hover:shadow-md transition-shadow flex flex-col gap-4">
-              <div className="w-12 h-12 rounded-xl bg-teal-50 border border-teal-200/80 flex items-center justify-center text-[#3FA396] shadow-xs">
+              <div className="w-12 h-12 rounded-xl bg-teal-50 border border-teal-200/80 flex items-center justify-center text-secondary shadow-xs">
                 <span className="material-symbols-outlined text-2xl">verified_user</span>
               </div>
-              <h3 className="font-headline text-lg font-bold text-[#0F292B]">
+              <h3 className="font-headline text-lg font-bold text-on-surface">
                 Rigorous Clinical Verification
               </h3>
-              <p className="text-xs sm:text-sm text-[#4A6062] leading-relaxed">
+              <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
                 Every doctor's clinical qualifications and professional credentials are independently audited before listing. We eliminate unqualified practice claims.
               </p>
             </div>
 
             {/* Feature 2 */}
             <div className="p-7 rounded-2xl bg-white border border-teal-100/90 shadow-sm hover:shadow-md transition-shadow flex flex-col gap-4">
-              <div className="w-12 h-12 rounded-xl bg-teal-50 border border-teal-200/80 flex items-center justify-center text-[#3FA396] shadow-xs">
+              <div className="w-12 h-12 rounded-xl bg-teal-50 border border-teal-200/80 flex items-center justify-center text-secondary shadow-xs">
                 <span className="material-symbols-outlined text-2xl">radar</span>
               </div>
-              <h3 className="font-headline text-lg font-bold text-[#0F292B]">
+              <h3 className="font-headline text-lg font-bold text-on-surface">
                 OPD Wait Time Guidance
               </h3>
-              <p className="text-xs sm:text-sm text-[#4A6062] leading-relaxed">
+              <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
                 Eliminates overcrowded, stressful waiting rooms with calibrated patient arrival windows that intelligently adapt as consultations progress through the day.
               </p>
             </div>
 
             {/* Feature 3 */}
             <div className="p-7 rounded-2xl bg-white border border-teal-100/90 shadow-sm hover:shadow-md transition-shadow flex flex-col gap-4">
-              <div className="w-12 h-12 rounded-xl bg-teal-50 border border-teal-200/80 flex items-center justify-center text-[#3FA396] shadow-xs">
+              <div className="w-12 h-12 rounded-xl bg-teal-50 border border-teal-200/80 flex items-center justify-center text-secondary shadow-xs">
                 <span className="material-symbols-outlined text-2xl">currency_rupee</span>
               </div>
-              <h3 className="font-headline text-lg font-bold text-[#0F292B]">
+              <h3 className="font-headline text-lg font-bold text-on-surface">
                 Transparent Fee Architecture
               </h3>
-              <p className="text-xs sm:text-sm text-[#4A6062] leading-relaxed">
+              <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
                 Exact consultation charges are shown upfront with absolute zero markup. What the doctor charges at their clinic desk is precisely what you pay in person.
               </p>
             </div>
@@ -1123,14 +1124,14 @@ export function HomePage() {
           {/* Pay at Clinic Guarantee Trust Bar */}
           <div className="mt-8 p-6 rounded-2xl bg-white border border-teal-100/90 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-full bg-teal-50 border border-teal-200/80 flex items-center justify-center text-[#3FA396] shrink-0">
+              <div className="w-10 h-10 rounded-full bg-teal-50 border border-teal-200/80 flex items-center justify-center text-secondary shrink-0">
                 <span className="material-symbols-outlined text-xl">shield</span>
               </div>
               <div>
-                <h4 className="font-headline text-sm font-bold text-[#0F292B]">
+                <h4 className="font-headline text-sm font-bold text-on-surface">
                   Pay at Clinic Guarantee
                 </h4>
-                <p className="text-xs text-[#4A6062]">
+                <p className="text-xs text-on-surface-variant">
                   Zero prepayments. Zero cancellation penalties. Cancel or reschedule freely.
                 </p>
               </div>
@@ -1138,7 +1139,7 @@ export function HomePage() {
             <Link to="/doctors">
               <button
                 type="button"
-                className="px-5 py-2.5 rounded-full bg-[#0D3B3E] hover:bg-[#08282A] text-white text-xs font-bold transition-all shadow-xs hover:shadow-md shrink-0 cursor-pointer"
+                className="px-5 py-2.5 rounded-full bg-primary hover:bg-primary text-white text-xs font-bold transition-all shadow-xs hover:shadow-md shrink-0 cursor-pointer"
               >
                 Learn More About Verification
               </button>
@@ -1154,19 +1155,19 @@ export function HomePage() {
         className="py-8 bg-white border-t border-teal-100/60"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="p-6 sm:p-8 rounded-2xl bg-[#F4FBF9] border border-teal-100/90 shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+          <div className="p-6 sm:p-8 rounded-2xl bg-surface-container-low border border-teal-100/90 shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
             <div className="flex flex-col gap-1.5">
-              <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#3FA396]">
+              <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-secondary">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
                 <span>Interactive Experience</span>
               </div>
               <h3
                 id="interactive-heading"
-                className="font-headline text-lg sm:text-xl font-bold text-[#0F292B]"
+                className="font-headline text-lg sm:text-xl font-bold text-on-surface"
               >
                 Experience the verified healthcare ecosystem
               </h3>
-              <p className="text-xs sm:text-sm text-[#4A6062]">
+              <p className="text-xs sm:text-sm text-on-surface-variant">
                 Instantly toggle between patient scheduling, clinician suite, and operations control.
               </p>
             </div>
@@ -1175,19 +1176,19 @@ export function HomePage() {
             <div className="flex items-center gap-1.5 bg-white p-1.5 rounded-full border border-teal-100 shadow-xs shrink-0">
               <Link
                 to="/doctors"
-                className="px-4 py-2 rounded-full text-xs font-bold bg-[#0D3B3E] text-white shadow-xs transition-all"
+                className="px-4 py-2 rounded-full text-xs font-bold bg-primary text-white shadow-xs transition-all"
               >
                 Patient View
               </Link>
               <Link
                 to="/team/sign-in"
-                className="px-4 py-2 rounded-full text-xs font-semibold text-[#4A6062] hover:text-[#0D3B3E] hover:bg-teal-50 transition-all"
+                className="px-4 py-2 rounded-full text-xs font-semibold text-on-surface-variant hover:text-primary hover:bg-teal-50 transition-all"
               >
                 Doctor Suite
               </Link>
               <Link
                 to="/team/sign-in"
-                className="px-4 py-2 rounded-full text-xs font-semibold text-[#4A6062] hover:text-[#0D3B3E] hover:bg-teal-50 transition-all"
+                className="px-4 py-2 rounded-full text-xs font-semibold text-on-surface-variant hover:text-primary hover:bg-teal-50 transition-all"
               >
                 Admin Console
               </Link>

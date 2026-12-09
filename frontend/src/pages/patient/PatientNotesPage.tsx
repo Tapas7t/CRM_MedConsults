@@ -34,10 +34,10 @@ export function PatientNotesPage() {
     <div className="flex flex-col gap-6 max-w-4xl mx-auto w-full">
       {/* Header */}
       <div>
-        <h1 className="font-headline text-2xl sm:text-3xl font-bold text-[#0F292B] tracking-tight">
+        <h1 className="font-headline text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
           Consultation Notes
         </h1>
-        <p className="text-xs sm:text-sm text-[#4A6062] mt-1">
+        <p className="text-xs sm:text-sm text-on-surface-variant mt-1">
           Read-only record of medical notes and care advice shared directly by your treating doctor.
         </p>
       </div>
@@ -64,7 +64,7 @@ export function PatientNotesPage() {
       ) : isError ? (
         <div className="p-12 text-center flex flex-col items-center gap-3 bg-white rounded-2xl border border-teal-100">
           <span className="material-symbols-outlined text-3xl text-error">error</span>
-          <span className="font-bold text-[#0F292B]">Unable to load consultation notes</span>
+          <span className="font-bold text-on-surface">Unable to load consultation notes</span>
           <Button variant="secondary" size="sm" onClick={() => refetch()}>
             Retry
           </Button>
@@ -98,10 +98,10 @@ export function PatientNotesPage() {
                   <div className="flex items-center gap-3">
                     <Avatar name={authorName} size="md" />
                     <div className="flex flex-col">
-                      <span className="font-headline font-bold text-sm text-[#0F292B]">
+                      <span className="font-headline font-bold text-sm text-on-surface">
                         {authorName}
                       </span>
-                      <span className="text-[11px] text-[#4A6062]">
+                      <span className="text-[11px] text-on-surface-variant">
                         Consultation record •{' '}
                         {formatKolkataDate(noteDate, {
                           weekday: 'short',
@@ -121,11 +121,11 @@ export function PatientNotesPage() {
                 </div>
 
                 {/* Note Content */}
-                <div className="p-4 rounded-xl bg-[#F4FBF9] border border-teal-100/70 text-xs sm:text-sm text-[#0F292B] whitespace-pre-wrap leading-relaxed font-sans">
+                <div className="p-4 rounded-xl bg-surface-container-low border border-teal-100/70 text-xs sm:text-sm text-on-surface whitespace-pre-wrap leading-relaxed font-sans">
                   {note.body}
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] text-[#4A6062] pt-1">
+                <div className="flex items-center justify-between text-[11px] text-on-surface-variant pt-1">
                   <span>Confidential medical summary</span>
                   <span>Patient personal copy</span>
                 </div>

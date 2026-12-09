@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Card } from './Card';
+import { Icon } from './Icon';
 
 export interface StatCardProps {
   title: string;
@@ -35,7 +36,7 @@ export function StatCard({
       padding="md"
       className={`flex flex-col gap-2 transition-all duration-200 ${
         isActive
-          ? 'border-[#3FA396] ring-2 ring-[#3FA396]/25 bg-teal-50/40 shadow-xs'
+          ? 'border-secondary ring-2 ring-secondary/25 bg-teal-50/40 shadow-xs'
           : isInteractive
           ? 'cursor-pointer hover:border-teal-300 hover:shadow-md hover:-translate-y-0.5 group'
           : ''
@@ -45,10 +46,10 @@ export function StatCard({
         <span
           className={`text-xs font-semibold uppercase tracking-wider transition-colors ${
             isActive
-              ? 'text-[#0D3B3E] font-bold'
+              ? 'text-primary font-bold'
               : isInteractive
-              ? 'text-[#4A6062] group-hover:text-[#0D3B3E]'
-              : 'text-[#4A6062]'
+              ? 'text-on-surface-variant group-hover:text-primary'
+              : 'text-on-surface-variant'
           }`}
         >
           {title}
@@ -57,13 +58,13 @@ export function StatCard({
           <div
             className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-colors ${
               isActive
-                ? 'bg-[#0D3B3E] text-white border-[#0D3B3E]'
+                ? 'bg-primary text-white border-primary'
                 : isInteractive
-                ? 'bg-teal-50 border border-teal-100 text-[#3FA396] group-hover:bg-[#0D3B3E] group-hover:text-white group-hover:border-[#0D3B3E]'
-                : 'bg-teal-50 border border-teal-100 text-[#3FA396]'
+                ? 'bg-teal-50 border border-teal-100 text-secondary group-hover:bg-primary group-hover:text-white group-hover:border-primary'
+                : 'bg-teal-50 border border-teal-100 text-secondary'
             }`}
           >
-            <span className="material-symbols-outlined text-[18px]">{icon}</span>
+            <Icon name={icon} size="md" />
           </div>
         )}
       </div>
@@ -72,10 +73,10 @@ export function StatCard({
         <span
           className={`text-2xl font-bold font-headline transition-colors ${
             isActive
-              ? 'text-[#0D3B3E]'
+              ? 'text-primary'
               : isInteractive
-              ? 'text-[#0F292B] group-hover:text-[#0D3B3E]'
-              : 'text-[#0F292B]'
+              ? 'text-on-surface group-hover:text-primary'
+              : 'text-on-surface'
           }`}
         >
           {value}
@@ -93,13 +94,16 @@ export function StatCard({
                 : 'text-on-surface-variant'
             }`}
           >
-            <span className="material-symbols-outlined text-[14px]">
-              {change.trend === 'up'
-                ? 'arrow_upward'
-                : change.trend === 'down'
-                ? 'arrow_downward'
-                : 'remove'}
-            </span>
+            <Icon
+              name={
+                change.trend === 'up'
+                  ? 'arrow_upward'
+                  : change.trend === 'down'
+                  ? 'arrow_downward'
+                  : 'remove'
+              }
+              size="xs"
+            />
             {Math.abs(change.value)}{change.isPercentage !== false ? '%' : ''}
           </span>
           <span className="text-on-surface-variant">{change.label || 'vs last period'}</span>
@@ -112,7 +116,7 @@ export function StatCard({
     return (
       <Link
         to={to}
-        className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396] rounded-2xl"
+        className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary rounded-2xl"
       >
         {cardContent}
       </Link>
@@ -125,7 +129,7 @@ export function StatCard({
         type="button"
         onClick={onClick}
         aria-pressed={isActive}
-        className="block w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3FA396] rounded-2xl select-none"
+        className="block w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary rounded-2xl select-none"
       >
         {cardContent}
       </button>

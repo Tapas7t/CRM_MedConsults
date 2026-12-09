@@ -36,7 +36,7 @@ describe('useParallaxHero Hook', () => {
       removeEventListener: vi.fn(),
       dispatchEvent: vi.fn(),
     }));
-    window.matchMedia = matchMediaMock as any;
+    window.matchMedia = matchMediaMock as unknown as typeof window.matchMedia;
 
     // Mock IntersectionObserver
     class MockIntersectionObserver {
@@ -48,7 +48,7 @@ describe('useParallaxHero Hook', () => {
       unobserve = vi.fn();
       disconnect = vi.fn();
     }
-    window.IntersectionObserver = MockIntersectionObserver as any;
+    window.IntersectionObserver = MockIntersectionObserver as unknown as typeof IntersectionObserver;
   });
 
   afterEach(() => {

@@ -209,10 +209,10 @@ export function DoctorPatientDetailPage() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <h1 className="text-xl font-bold font-headline text-[#0F292B]">
+            <h1 className="text-xl font-bold font-headline text-on-surface">
               Patient Record Not Found
             </h1>
-            <p className="text-xs sm:text-sm text-[#4A6062] leading-relaxed">
+            <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
               This patient is not assigned to your consultation care or does not exist in the clinic registry. Under medical privacy rules, clinicians may only access records for patients under their direct treatment.
             </p>
           </div>
@@ -302,15 +302,15 @@ export function DoctorPatientDetailPage() {
           <Avatar name={patient.name} size="xl" />
           <div className="flex flex-col gap-1 min-w-0">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h2 className="text-xl font-bold font-headline text-[#0F292B] truncate">{patient.name}</h2>
-              <span className="px-2.5 py-0.5 rounded-md bg-teal-50 border border-teal-200 text-xs font-mono font-bold text-[#0D3B3E]">
+              <h2 className="text-xl font-bold font-headline text-on-surface truncate">{patient.name}</h2>
+              <span className="px-2.5 py-0.5 rounded-md bg-teal-50 border border-teal-200 text-xs font-mono font-bold text-primary">
                 {patient.patientCode}
               </span>
             </div>
-            <div className="flex items-center gap-3 text-xs text-[#4A6062] flex-wrap">
-              <span className="font-semibold text-[#0F292B]">{formatGender(patient.gender)}</span>
+            <div className="flex items-center gap-3 text-xs text-on-surface-variant flex-wrap">
+              <span className="font-semibold text-on-surface">{formatGender(patient.gender)}</span>
               {ageStr && <span>• {ageStr}</span>}
-              <span>• Phone: <strong className="text-[#0F292B]">{patient.phone}</strong></span>
+              <span>• Phone: <strong className="text-on-surface">{patient.phone}</strong></span>
               {patient.email && <span>• {patient.email}</span>}
             </div>
           </div>
@@ -319,12 +319,12 @@ export function DoctorPatientDetailPage() {
         {/* Quick Highlights */}
         <div className="flex items-center gap-4 self-stretch md:self-auto justify-between md:justify-end border-t md:border-t-0 pt-3 md:pt-0 border-slate-100 text-xs">
           <div className="flex flex-col items-start md:items-end">
-            <span className="text-[#4A6062] text-[11px]">Total Consultations</span>
-            <span className="font-bold text-[#0F292B] text-base font-mono">{appointments.length}</span>
+            <span className="text-on-surface-variant text-[11px]">Total Consultations</span>
+            <span className="font-bold text-on-surface text-base font-mono">{appointments.length}</span>
           </div>
           <div className="flex flex-col items-start md:items-end">
-            <span className="text-[#4A6062] text-[11px]">Recorded Notes</span>
-            <span className="font-bold text-[#0D3B3E] text-base font-mono">{notes.length}</span>
+            <span className="text-on-surface-variant text-[11px]">Recorded Notes</span>
+            <span className="font-bold text-primary text-base font-mono">{notes.length}</span>
           </div>
         </div>
       </Card>
@@ -332,7 +332,7 @@ export function DoctorPatientDetailPage() {
       {/* Navigation Tabs */}
       <Tabs
         activeTab={activeTab}
-        onChange={(tab) => setActiveTab(tab as any)}
+        onChange={(tab) => setActiveTab(tab as 'overview' | 'notes' | 'tasks')}
         tabs={[
           { id: 'overview', label: 'Overview', icon: 'space_dashboard' },
           { id: 'notes', label: `Consultation Notes (${notes.length})`, icon: 'description' },
@@ -359,11 +359,11 @@ export function DoctorPatientDetailPage() {
                       #{String(nextAppointment.tokenNumber).padStart(2, '0')}
                     </span>
                   </div>
-                  <p className="text-sm font-bold text-[#0F292B]">
+                  <p className="text-sm font-bold text-on-surface">
                     {formatKolkataDate(nextAppointment.start)}
                   </p>
                   {nextAppointment.reason && (
-                    <p className="text-xs text-[#4A6062] mt-0.5">Reason: {nextAppointment.reason}</p>
+                    <p className="text-xs text-on-surface-variant mt-0.5">Reason: {nextAppointment.reason}</p>
                   )}
                 </div>
               </div>
@@ -377,10 +377,10 @@ export function DoctorPatientDetailPage() {
           {/* Consultation History with this Doctor */}
           <Card className="p-6 flex flex-col gap-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold font-headline uppercase tracking-wider text-[#0D3B3E]">
+              <h3 className="text-sm font-bold font-headline uppercase tracking-wider text-primary">
                 Consultation History
               </h3>
-              <span className="text-xs text-[#4A6062]">
+              <span className="text-xs text-on-surface-variant">
                 {appointments.length} appointment{appointments.length === 1 ? '' : 's'} with you
               </span>
             </div>
@@ -391,11 +391,11 @@ export function DoctorPatientDetailPage() {
                 <Skeleton className="h-12 w-full rounded-xl" />
               </div>
             ) : appointments.length === 0 ? (
-              <p className="text-xs text-[#4A6062] py-4 text-center">No consultation appointments recorded yet.</p>
+              <p className="text-xs text-on-surface-variant py-4 text-center">No consultation appointments recorded yet.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-teal-50/50 border-b border-teal-100 text-[#4A6062] uppercase tracking-wider font-semibold">
+                  <thead className="bg-teal-50/50 border-b border-teal-100 text-on-surface-variant uppercase tracking-wider font-semibold">
                     <tr>
                       <th className="py-2.5 px-3">Date &amp; Time</th>
                       <th className="py-2.5 px-3">Token</th>
@@ -407,16 +407,16 @@ export function DoctorPatientDetailPage() {
                   <tbody className="divide-y divide-teal-50">
                     {appointments.map((apt) => (
                       <tr key={apt._id} className="h-12 hover:bg-teal-50/30 transition-colors">
-                        <td className="py-2.5 px-3 font-semibold text-[#0F292B]">
+                        <td className="py-2.5 px-3 font-semibold text-on-surface">
                           {formatKolkataDate(apt.start)}
                         </td>
-                        <td className="py-2.5 px-3 font-mono font-bold text-[#0D3B3E]">
+                        <td className="py-2.5 px-3 font-mono font-bold text-primary">
                           #{String(apt.tokenNumber).padStart(2, '0')}
                         </td>
-                        <td className="py-2.5 px-3 text-[#4A6062]">
+                        <td className="py-2.5 px-3 text-on-surface-variant">
                           {apt.isWalkIn ? 'Walk-in' : 'Online booking'}
                         </td>
-                        <td className="py-2.5 px-3 text-[#0F292B]">
+                        <td className="py-2.5 px-3 text-on-surface">
                           {apt.reason || 'General medical consultation'}
                         </td>
                         <td className="py-2.5 px-3 text-right">
@@ -436,7 +436,7 @@ export function DoctorPatientDetailPage() {
           {/* Active Patient Tasks */}
           <Card className="p-6 flex flex-col gap-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold font-headline uppercase tracking-wider text-[#0D3B3E]">
+              <h3 className="text-sm font-bold font-headline uppercase tracking-wider text-primary">
                 Patient Follow-up Tasks
               </h3>
               <Button
@@ -455,7 +455,7 @@ export function DoctorPatientDetailPage() {
             {tasksLoading ? (
               <Skeleton className="h-14 w-full rounded-xl" />
             ) : tasks.length === 0 ? (
-              <p className="text-xs text-[#4A6062] py-4 text-center">No active follow-up tasks for this patient.</p>
+              <p className="text-xs text-on-surface-variant py-4 text-center">No active follow-up tasks for this patient.</p>
             ) : (
               <div className="flex flex-col gap-2.5">
                 {tasks.map((task) => (
@@ -479,13 +479,13 @@ export function DoctorPatientDetailPage() {
                       <div className="min-w-0">
                         <p
                           className={`font-semibold truncate ${
-                            task.status === 'completed' ? 'line-through text-[#4A6062]' : 'text-[#0F292B]'
+                            task.status === 'completed' ? 'line-through text-on-surface-variant' : 'text-on-surface'
                           }`}
                         >
                           {task.title}
                         </p>
                         {task.description && (
-                          <p className="text-[11px] text-[#4A6062] truncate">{task.description}</p>
+                          <p className="text-[11px] text-on-surface-variant truncate">{task.description}</p>
                         )}
                       </div>
                     </div>
@@ -494,7 +494,7 @@ export function DoctorPatientDetailPage() {
                         label={formatTaskPriority(task.priority)}
                         variant={getTaskPriorityVariant(task.priority)}
                       />
-                      <span className="text-[11px] text-[#4A6062]">
+                      <span className="text-[11px] text-on-surface-variant">
                         Due {formatKolkataDate(task.dueDate)}
                       </span>
                     </div>
@@ -574,7 +574,7 @@ export function DoctorPatientDetailPage() {
                     {/* Note Card Header */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
                       <div className="flex items-center gap-2.5 flex-wrap">
-                        <span className="text-xs font-bold uppercase tracking-wider text-[#0D3B3E]">
+                        <span className="text-xs font-bold uppercase tracking-wider text-primary">
                           {NOTE_VISIBILITY_LABELS[note.visibility] || note.visibility}
                         </span>
                         <StatusChip
@@ -595,13 +595,13 @@ export function DoctorPatientDetailPage() {
                         )}
                       </div>
 
-                      <div className="flex items-center gap-2 text-xs text-[#4A6062]">
+                      <div className="flex items-center gap-2 text-xs text-on-surface-variant">
                         <span>{formatKolkataDate(note.createdAt)}</span>
                       </div>
                     </div>
 
                     {/* Note Body Text (STRICT PLAIN TEXT - NEVER RENDERED AS HTML!) */}
-                    <div className="text-xs sm:text-sm font-sans text-[#0F292B] whitespace-pre-wrap leading-relaxed select-text">
+                    <div className="text-xs sm:text-sm font-sans text-on-surface whitespace-pre-wrap leading-relaxed select-text">
                       {note.body}
                     </div>
 
@@ -639,7 +639,7 @@ export function DoctorPatientDetailPage() {
       {activeTab === 'tasks' && (
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between p-4 rounded-2xl bg-white border border-teal-100/80 shadow-xs">
-            <span className="text-xs font-semibold text-[#4A6062]">
+            <span className="text-xs font-semibold text-on-surface-variant">
               Clinical follow-ups and reminders for {patient.name}
             </span>
             <Button
@@ -685,13 +685,13 @@ export function DoctorPatientDetailPage() {
                     <div className="min-w-0">
                       <p
                         className={`text-xs sm:text-sm font-bold ${
-                          task.status === 'completed' ? 'line-through text-[#4A6062]' : 'text-[#0F292B]'
+                          task.status === 'completed' ? 'line-through text-on-surface-variant' : 'text-on-surface'
                         }`}
                       >
                         {task.title}
                       </p>
                       {task.description && (
-                        <p className="text-xs text-[#4A6062] mt-0.5">{task.description}</p>
+                        <p className="text-xs text-on-surface-variant mt-0.5">{task.description}</p>
                       )}
                     </div>
                   </div>
@@ -701,7 +701,7 @@ export function DoctorPatientDetailPage() {
                       label={formatTaskPriority(task.priority)}
                       variant={getTaskPriorityVariant(task.priority)}
                     />
-                    <span className="text-xs text-[#4A6062]">
+                    <span className="text-xs text-on-surface-variant">
                       Due {formatKolkataDate(task.dueDate)}
                     </span>
                   </div>

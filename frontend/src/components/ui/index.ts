@@ -24,3 +24,5 @@ export * from './RowActions';
 export * from './Drawer';
 export * from './PresenceDot';
 export * from './ErrorState';
+export * from './SectionCard';
+export * from './FilterBar';

@@ -29,7 +29,7 @@ export function ConfirmModal({
 }: ConfirmModalProps) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title} description={description} size="sm">
-      {children && <div className="py-2 text-xs text-[#4A6062]">{children}</div>}
+      {children && <div className="py-2 text-xs text-on-surface-variant">{children}</div>}
 
       <div className="flex items-center justify-end gap-3 pt-4 border-t border-teal-100/60 mt-3">
         <Button type="button" variant="ghost" onClick={onClose} disabled={isLoading}>

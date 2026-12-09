@@ -42,7 +42,7 @@ export function StatusChip({
     warning: 'bg-amber-500',
     error: 'bg-red-500',
     info: 'bg-blue-500',
-    teal: 'bg-[#3FA396]',
+    teal: 'bg-secondary',
     primary: 'bg-teal-200',
     neutral: 'bg-slate-400',
   }[variant];

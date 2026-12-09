@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, getApiError } from '../../lib/api';
@@ -32,19 +32,22 @@ export function DoctorProfilePage() {
 
   // Selected date & slot state
   const todayKolkata = getTodayKolkataString();
-  const [selectedDate, setSelectedDate] = useState<string>(todayKolkata);
-  const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
-  const [reason, setReason] = useState<string>('');
+  const initialNavState = location.state as { date?: string; slot?: Slot; reason?: string } | undefined;
+  const [selectedDate, setSelectedDate] = useState<string>(initialNavState?.date || todayKolkata);
+  const [selectedSlot, setSelectedSlot] = useState<Slot | null>(initialNavState?.slot || null);
+  const [reason, setReason] = useState<string>(initialNavState?.reason || '');
   const [bookingError, setBookingError] = useState<string | null>(null);
   const [resendSuccess, setResendSuccess] = useState(false);
 
   // Restore date/slot if redirected back from login
-  useEffect(() => {
+  const [prevLocState, setPrevLocState] = useState(location.state);
+  if (location.state !== prevLocState) {
+    setPrevLocState(location.state);
     const state = location.state as { date?: string; slot?: Slot; reason?: string } | undefined;
     if (state?.date) setSelectedDate(state.date);
     if (state?.slot) setSelectedSlot(state.slot);
     if (state?.reason) setReason(state.reason);
-  }, [location.state]);
+  }
 
   // Query doctor public details
   const {
@@ -56,7 +59,7 @@ export function DoctorProfilePage() {
     queryFn: async () => {
       const res = await api.get<ApiSuccessResponse<{ doctor: DoctorPublic } | DoctorPublic>>(`/doctors/${id}`);
       const payload = res.data.data;
-      return (payload as any)?.doctor || (payload as DoctorPublic);
+      return 'doctor' in payload ? payload.doctor : payload;
     },
     enabled: Boolean(id),
     retry: 1,
@@ -210,13 +213,13 @@ export function DoctorProfilePage() {
     return (
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center">
         <Card variant="elevated" padding="lg" className="flex flex-col items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-teal-50 text-[#3FA396] flex items-center justify-center">
+          <div className="w-14 h-14 rounded-2xl bg-teal-50 text-secondary flex items-center justify-center">
             <span className="material-symbols-outlined text-3xl">person_off</span>
           </div>
-          <h1 className="font-headline text-2xl sm:text-3xl font-bold text-[#0F292B]">
+          <h1 className="font-headline text-2xl sm:text-3xl font-bold text-on-surface">
             Doctor Not Found
           </h1>
-          <p className="text-xs sm:text-sm text-[#4A6062] max-w-md leading-relaxed">
+          <p className="text-xs sm:text-sm text-on-surface-variant max-w-md leading-relaxed">
             The clinician profile you requested does not exist, is not approved, or is no longer practicing at this facility.
           </p>
           <Link to="/doctors" className="mt-2">
@@ -269,19 +272,19 @@ export function DoctorProfilePage() {
   const slotsErrorObj = slotsQueryError ? getApiError(slotsQueryError) : null;
 
   return (
-    <div className="w-full bg-[#F4FBF9] min-h-[calc(100vh-80px)] py-8 sm:py-12 text-[#0F292B]">
+    <div className="w-full bg-surface-container-low min-h-[calc(100vh-80px)] py-8 sm:py-12 text-on-surface">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-8">
         {/* Breadcrumb Navigation */}
-        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-semibold text-[#4A6062]">
-          <Link to="/" className="hover:text-[#0D3B3E] transition-colors">
+        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-semibold text-on-surface-variant">
+          <Link to="/" className="hover:text-primary transition-colors">
             Home
           </Link>
           <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-          <Link to="/doctors" className="hover:text-[#0D3B3E] transition-colors">
+          <Link to="/doctors" className="hover:text-primary transition-colors">
             Doctors
           </Link>
           <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-          <span className="text-[#0D3B3E]">{doctor.name}</span>
+          <span className="text-primary">{doctor.name}</span>
         </nav>
 
         {/* Main Two-Column Grid */}
@@ -290,7 +293,7 @@ export function DoctorProfilePage() {
           <div className="lg:col-span-7 flex flex-col gap-6">
             {/* Header Hero Card */}
             <Card variant="elevated" padding="lg" className="flex flex-col gap-5 border-teal-100/90 shadow-sm relative overflow-hidden">
-              <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#0D3B3E] via-[#3FA396] to-[#B5EAE0]" />
+              <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary via-secondary to-inverse-primary" />
 
               <div className="flex flex-col sm:flex-row items-start gap-5 pt-1">
                 <div className="relative shrink-0">
@@ -307,7 +310,7 @@ export function DoctorProfilePage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <h1
                       data-testid="doctor-profile-name"
-                      className="font-headline text-2xl sm:text-3xl font-bold text-[#0F292B] tracking-tight"
+                      className="font-headline text-2xl sm:text-3xl font-bold text-on-surface tracking-tight"
                     >
                       {doctor.name}
                     </h1>
@@ -319,11 +322,11 @@ export function DoctorProfilePage() {
                     )}
                   </div>
 
-                  <span className="text-sm font-semibold text-[#3FA396] mt-1">
+                  <span className="text-sm font-semibold text-secondary mt-1">
                     {doctor.specialty}
                   </span>
 
-                  <span className="text-xs text-[#4A6062] mt-1">
+                  <span className="text-xs text-on-surface-variant mt-1">
                     {Array.isArray(doctor.qualifications)
                       ? doctor.qualifications.join(', ')
                       : doctor.qualifications || ''}
@@ -331,22 +334,22 @@ export function DoctorProfilePage() {
 
                   {/* Highlights Strip */}
                   <div className="flex flex-wrap items-center gap-2.5 mt-3 pt-3 border-t border-teal-100/60">
-                    <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-teal-50/60 text-[#0D3B3E] text-xs font-semibold">
-                      <span className="material-symbols-outlined text-[16px] text-[#3FA396]">
+                    <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-teal-50/60 text-primary text-xs font-semibold">
+                      <span className="material-symbols-outlined text-[16px] text-secondary">
                         work_history
                       </span>
-                      <span>{doctor.experienceYears ?? (doctor as any).experience ?? 0}+ Years Clinical Exp.</span>
+                      <span>{doctor.experienceYears ?? (doctor as DoctorPublic & { experience?: number }).experience ?? 0}+ Years Clinical Exp.</span>
                     </div>
 
-                    <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-teal-50/60 text-[#0D3B3E] text-xs font-semibold">
-                      <span className="material-symbols-outlined text-[16px] text-[#3FA396]">
+                    <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-teal-50/60 text-primary text-xs font-semibold">
+                      <span className="material-symbols-outlined text-[16px] text-secondary">
                         meeting_room
                       </span>
                       <span>{doctor.clinicRoom || 'Room 101'}</span>
                     </div>
 
-                    <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-teal-50/60 text-[#0D3B3E] text-xs font-semibold">
-                      <span className="material-symbols-outlined text-[16px] text-[#3FA396]">
+                    <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-teal-50/60 text-primary text-xs font-semibold">
+                      <span className="material-symbols-outlined text-[16px] text-secondary">
                         translate
                       </span>
                       <span>
@@ -362,10 +365,10 @@ export function DoctorProfilePage() {
 
             {/* About / Clinical Biography */}
             <Card variant="default" padding="lg" className="flex flex-col gap-3">
-              <h2 className="font-headline text-lg font-bold text-[#0F292B]">
+              <h2 className="font-headline text-lg font-bold text-on-surface">
                 About &amp; Clinical Background
               </h2>
-              <p className="text-xs sm:text-sm text-[#4A6062] leading-relaxed">
+              <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
                 {doctor.bio ||
                   `${doctor.name} is a senior consultant in ${doctor.specialty} dedicated to comprehensive clinical evaluations and individualized treatment protocols at MedConsults Clinic, Bandra West, Mumbai.`}
               </p>
@@ -374,7 +377,7 @@ export function DoctorProfilePage() {
             {/* In-Clinic Facility Information */}
             <Card variant="default" padding="lg" className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
-                <h2 className="font-headline text-lg font-bold text-[#0F292B]">
+                <h2 className="font-headline text-lg font-bold text-on-surface">
                   Consultation Location &amp; Policy
                 </h2>
                 <Badge variant="teal" size="sm">
@@ -382,23 +385,23 @@ export function DoctorProfilePage() {
                 </Badge>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-1 text-xs text-[#4A6062]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-1 text-xs text-on-surface-variant">
                 <div className="flex items-start gap-2.5 p-3 rounded-xl bg-teal-50/40 border border-teal-100/60">
-                  <span className="material-symbols-outlined text-lg text-[#3FA396] shrink-0 mt-0.5">
+                  <span className="material-symbols-outlined text-lg text-secondary shrink-0 mt-0.5">
                     apartment
                   </span>
                   <div>
-                    <span className="font-bold text-[#0F292B] block">MedConsults Clinic</span>
+                    <span className="font-bold text-on-surface block">MedConsults Clinic</span>
                     <span>14 Turner Road, Bandra West, Mumbai 400050</span>
                   </div>
                 </div>
 
                 <div className="flex items-start gap-2.5 p-3 rounded-xl bg-teal-50/40 border border-teal-100/60">
-                  <span className="material-symbols-outlined text-lg text-[#3FA396] shrink-0 mt-0.5">
+                  <span className="material-symbols-outlined text-lg text-secondary shrink-0 mt-0.5">
                     price_check
                   </span>
                   <div>
-                    <span className="font-bold text-[#0F292B] block">Pay at Clinic</span>
+                    <span className="font-bold text-on-surface block">Pay at Clinic</span>
                     <span>Zero online prepayment. Settle directly at the reception counter.</span>
                   </div>
                 </div>
@@ -412,18 +415,18 @@ export function DoctorProfilePage() {
               {/* Fee Ribbon */}
               <div className="flex items-center justify-between pb-3 border-b border-teal-100">
                 <div>
-                  <h3 className="font-headline text-base font-bold text-[#0F292B]">
+                  <h3 className="font-headline text-base font-bold text-on-surface">
                     Book In-Clinic Slot
                   </h3>
-                  <span className="text-xs text-[#3FA396] font-semibold">
+                  <span className="text-xs text-secondary font-semibold">
                     Sequential OPD Queue Token
                   </span>
                 </div>
                 <div className="text-right">
-                  <span className="font-headline text-2xl font-bold text-[#0D3B3E]">
+                  <span className="font-headline text-2xl font-bold text-primary">
                     ₹{(doctor.consultationFee ?? 0).toLocaleString('en-IN')}
                   </span>
-                  <span className="text-[10px] text-[#4A6062] block">Pay at clinic</span>
+                  <span className="text-[10px] text-on-surface-variant block">Pay at clinic</span>
                 </div>
               </div>
 
@@ -471,11 +474,11 @@ export function DoctorProfilePage() {
               {/* Date Selection Strip */}
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="calendar-date-input" className="text-xs font-bold text-[#0F292B]">
+                  <label htmlFor="calendar-date-input" className="text-xs font-bold text-on-surface">
                     Select Date
                   </label>
                   {/* Native date picker for picking up to 30 days ahead */}
-                  <div className="flex items-center gap-1.5 text-xs text-[#3FA396]">
+                  <div className="flex items-center gap-1.5 text-xs text-secondary">
                     <span className="material-symbols-outlined text-[16px]">calendar_month</span>
                     <input
                       id="calendar-date-input"
@@ -488,7 +491,7 @@ export function DoctorProfilePage() {
                         setSelectedSlot(null);
                         setBookingError(null);
                       }}
-                      className="bg-transparent text-xs font-bold text-[#0D3B3E] cursor-pointer outline-none border-b border-teal-300 pb-0.5"
+                      className="bg-transparent text-xs font-bold text-primary cursor-pointer outline-none border-b border-teal-300 pb-0.5"
                     />
                   </div>
                 </div>
@@ -508,11 +511,11 @@ export function DoctorProfilePage() {
                         }}
                         className={`shrink-0 px-3 py-2 rounded-xl text-center flex flex-col items-center transition-all cursor-pointer ${
                           isSelected
-                            ? 'bg-[#0D3B3E] text-white shadow-sm ring-2 ring-[#0D3B3E] ring-offset-1'
-                            : 'bg-[#F4FBF9] hover:bg-teal-50 border border-teal-200/70 text-[#0F292B]'
+                            ? 'bg-primary text-white shadow-sm ring-2 ring-primary ring-offset-1'
+                            : 'bg-surface-container-low hover:bg-teal-50 border border-teal-200/70 text-on-surface'
                         }`}
                       >
-                        <span className={`text-[10px] font-semibold ${isSelected ? 'text-teal-200' : 'text-[#4A6062]'}`}>
+                        <span className={`text-[10px] font-semibold ${isSelected ? 'text-teal-200' : 'text-on-surface-variant'}`}>
                           {item.label}
                         </span>
                         <span className="text-xs font-bold mt-0.5">{item.subLabel}</span>
@@ -525,10 +528,10 @@ export function DoctorProfilePage() {
               {/* Slot Selector Groups */}
               <div className="flex flex-col gap-3 min-h-[140px]">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#0F292B]">
+                  <span className="text-xs font-bold text-on-surface">
                     Available Consultation Slots
                   </span>
-                  <span className="text-[11px] text-[#4A6062]">
+                  <span className="text-[11px] text-on-surface-variant">
                     {formatKolkataDate(selectedDate, { weekday: 'short', month: 'short', day: 'numeric' })}
                   </span>
                 </div>
@@ -545,9 +548,9 @@ export function DoctorProfilePage() {
                   </div>
                 ) : allSlots.length === 0 ? (
                   <div className="p-6 rounded-xl bg-teal-50/40 border border-teal-100 text-center flex flex-col items-center gap-1.5">
-                    <span className="material-symbols-outlined text-2xl text-[#4A6062]">event_busy</span>
-                    <span className="text-xs font-bold text-[#0F292B]">No slots available for this day</span>
-                    <span className="text-[11px] text-[#4A6062]">
+                    <span className="material-symbols-outlined text-2xl text-on-surface-variant">event_busy</span>
+                    <span className="text-xs font-bold text-on-surface">No slots available for this day</span>
+                    <span className="text-[11px] text-on-surface-variant">
                       Dr. {doctor.name} does not hold OPD sessions on this date or all slots are booked.
                     </span>
                   </div>
@@ -556,7 +559,7 @@ export function DoctorProfilePage() {
                     {/* Morning */}
                     {morningSlots.length > 0 && (
                       <div className="flex flex-col gap-1.5">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#4A6062] flex items-center gap-1">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant flex items-center gap-1">
                           <span className="material-symbols-outlined text-[14px] text-amber-500">wb_sunny</span>
                           Morning Slots
                         </span>
@@ -573,8 +576,8 @@ export function DoctorProfilePage() {
                                 }}
                                 className={`py-2 px-1 rounded-xl text-xs font-bold text-center transition-all cursor-pointer ${
                                   isChosen
-                                    ? 'bg-[#3FA396] text-white shadow-xs'
-                                    : 'bg-[#F4FBF9] hover:bg-teal-50 border border-teal-200/80 text-[#0F292B]'
+                                    ? 'bg-secondary text-white shadow-xs'
+                                    : 'bg-surface-container-low hover:bg-teal-50 border border-teal-200/80 text-on-surface'
                                 }`}
                               >
                                 {formatKolkataTime(slot.start)}
@@ -588,7 +591,7 @@ export function DoctorProfilePage() {
                     {/* Afternoon */}
                     {afternoonSlots.length > 0 && (
                       <div className="flex flex-col gap-1.5">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#4A6062] flex items-center gap-1">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant flex items-center gap-1">
                           <span className="material-symbols-outlined text-[14px] text-orange-400">light_mode</span>
                           Afternoon Slots
                         </span>
@@ -605,8 +608,8 @@ export function DoctorProfilePage() {
                                 }}
                                 className={`py-2 px-1 rounded-xl text-xs font-bold text-center transition-all cursor-pointer ${
                                   isChosen
-                                    ? 'bg-[#3FA396] text-white shadow-xs'
-                                    : 'bg-[#F4FBF9] hover:bg-teal-50 border border-teal-200/80 text-[#0F292B]'
+                                    ? 'bg-secondary text-white shadow-xs'
+                                    : 'bg-surface-container-low hover:bg-teal-50 border border-teal-200/80 text-on-surface'
                                 }`}
                               >
                                 {formatKolkataTime(slot.start)}
@@ -620,7 +623,7 @@ export function DoctorProfilePage() {
                     {/* Evening */}
                     {eveningSlots.length > 0 && (
                       <div className="flex flex-col gap-1.5">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#4A6062] flex items-center gap-1">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant flex items-center gap-1">
                           <span className="material-symbols-outlined text-[14px] text-indigo-400">nights_stay</span>
                           Evening Slots
                         </span>
@@ -637,8 +640,8 @@ export function DoctorProfilePage() {
                                 }}
                                 className={`py-2 px-1 rounded-xl text-xs font-bold text-center transition-all cursor-pointer ${
                                   isChosen
-                                    ? 'bg-[#3FA396] text-white shadow-xs'
-                                    : 'bg-[#F4FBF9] hover:bg-teal-50 border border-teal-200/80 text-[#0F292B]'
+                                    ? 'bg-secondary text-white shadow-xs'
+                                    : 'bg-surface-container-low hover:bg-teal-50 border border-teal-200/80 text-on-surface'
                                 }`}
                               >
                                 {formatKolkataTime(slot.start)}
@@ -666,12 +669,12 @@ export function DoctorProfilePage() {
                   {selectedSlot && (
                     <div className="p-3 rounded-xl bg-teal-50/60 border border-teal-200/70 flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2">
-                        <span className="material-symbols-outlined text-[#3FA396] text-lg">event_available</span>
+                        <span className="material-symbols-outlined text-secondary text-lg">event_available</span>
                         <div>
-                          <span className="font-bold text-[#0D3B3E] block">
+                          <span className="font-bold text-primary block">
                             {formatKolkataDate(selectedSlot.start, { weekday: 'short', month: 'short', day: 'numeric' })}
                           </span>
-                          <span className="text-[#4A6062]">{formatKolkataTime(selectedSlot.start)} Slot</span>
+                          <span className="text-on-surface-variant">{formatKolkataTime(selectedSlot.start)} Slot</span>
                         </div>
                       </div>
                       <Badge variant="teal" size="sm">
@@ -683,10 +686,10 @@ export function DoctorProfilePage() {
                   {/* Reason for visit input (max 120 chars) */}
                   <div className="flex flex-col gap-1">
                     <div className="flex items-center justify-between text-xs">
-                      <label htmlFor="visit-reason" className="font-bold text-[#0F292B]">
+                      <label htmlFor="visit-reason" className="font-bold text-on-surface">
                         Reason for consultation (optional)
                       </label>
-                      <span className="text-[11px] text-[#4A6062]">
+                      <span className="text-[11px] text-on-surface-variant">
                         {reason.length}/120
                       </span>
                     </div>
@@ -697,7 +700,7 @@ export function DoctorProfilePage() {
                       value={reason}
                       onChange={(e) => setReason(e.target.value)}
                       placeholder="e.g. Routine consultation, annual health check..."
-                      className="w-full px-3 py-2 rounded-xl bg-[#F4FBF9] border border-teal-200/80 text-xs text-[#0F292B] placeholder:text-[#4A6062]/50 focus:outline-none focus:ring-2 focus:ring-[#3FA396]"
+                      className="w-full px-3 py-2 rounded-xl bg-surface-container-low border border-teal-200/80 text-xs text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:ring-2 focus:ring-secondary"
                     />
                   </div>
 

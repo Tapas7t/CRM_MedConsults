@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../auth/AuthContext';
 import { api, getApiError } from '../../lib/api';
@@ -44,12 +44,12 @@ export function PatientProfilePage() {
   });
 
   // Keep form state in sync with user
-  useEffect(() => {
-    if (user) {
-      setName(user.name);
-      setPhone(user.phone || '');
-    }
-  }, [user]);
+  const [prevUser, setPrevUser] = useState(user);
+  if (user && user !== prevUser) {
+    setPrevUser(user);
+    setName(user.name);
+    setPhone(user.phone || '');
+  }
 
   // Mutation for updating own name & phone
   const updateProfileMutation = useMutation({
@@ -116,10 +116,10 @@ export function PatientProfilePage() {
     <div className="flex flex-col gap-6 max-w-3xl mx-auto w-full">
       {/* Header */}
       <div>
-        <h1 className="font-headline text-2xl sm:text-3xl font-bold text-[#0F292B] tracking-tight">
+        <h1 className="font-headline text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
           Patient Profile
         </h1>
-        <p className="text-xs sm:text-sm text-[#4A6062] mt-1">
+        <p className="text-xs sm:text-sm text-on-surface-variant mt-1">
           Review your registered contact details and official clinic registration records.
         </p>
       </div>
@@ -132,10 +132,10 @@ export function PatientProfilePage() {
               mark_email_unread
             </span>
             <div className="flex flex-col">
-              <span className="font-bold text-[#0F292B]">
+              <span className="font-bold text-on-surface">
                 Your email address is unverified ({user.email})
               </span>
-              <span className="text-[#4A6062]">
+              <span className="text-on-surface-variant">
                 Please verify your email to unlock all self-service booking capabilities.
               </span>
             </div>
@@ -171,10 +171,10 @@ export function PatientProfilePage() {
       <Card variant="default" padding="lg">
         <form onSubmit={handleSubmit} className="flex flex-col gap-5">
           <div className="border-b border-teal-50 pb-3">
-            <h2 className="font-headline text-lg font-bold text-[#0F292B]">
+            <h2 className="font-headline text-lg font-bold text-on-surface">
               Personal Contact Information
             </h2>
-            <p className="text-xs text-[#4A6062]">
+            <p className="text-xs text-on-surface-variant">
               Update your name and primary phone number used for SMS consultation notifications.
             </p>
           </div>
@@ -195,7 +195,7 @@ export function PatientProfilePage() {
 
           {/* Full Name */}
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="profile-name" className="text-xs font-semibold text-[#0F292B]">
+            <label htmlFor="profile-name" className="text-xs font-semibold text-on-surface">
               Full Name
             </label>
             <Input
@@ -210,7 +210,7 @@ export function PatientProfilePage() {
 
           {/* Primary Phone */}
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="profile-phone" className="text-xs font-semibold text-[#0F292B]">
+            <label htmlFor="profile-phone" className="text-xs font-semibold text-on-surface">
               Primary Phone Number
             </label>
             <Input
@@ -221,14 +221,14 @@ export function PatientProfilePage() {
               onChange={(e) => setPhone(e.target.value)}
               placeholder="e.g. 9820098200"
             />
-            <span className="text-[11px] text-[#4A6062]">
+            <span className="text-[11px] text-on-surface-variant">
               10-digit Indian mobile number for OPD alerts
             </span>
           </div>
 
           {/* Email (Read-Only) */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold text-[#0F292B] flex items-center justify-between">
+            <label className="text-xs font-semibold text-on-surface flex items-center justify-between">
               <span>Email Address</span>
               {user?.emailVerified ? (
                 <Badge variant="success" size="sm" className="gap-1">
@@ -246,9 +246,9 @@ export function PatientProfilePage() {
               type="email"
               disabled
               value={user?.email || ''}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-teal-100 bg-slate-50 text-xs text-[#4A6062] cursor-not-allowed select-none"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-teal-100 bg-slate-50 text-xs text-on-surface-variant cursor-not-allowed select-none"
             />
-            <span className="text-[11px] text-[#4A6062]">
+            <span className="text-[11px] text-on-surface-variant">
               Email address cannot be changed directly. Contact reception staff if your email has changed.
             </span>
           </div>
@@ -270,10 +270,10 @@ export function PatientProfilePage() {
       <Card variant="default" padding="lg" className="flex flex-col gap-4">
         <div className="border-b border-teal-50 pb-3 flex items-center justify-between">
           <div>
-            <h2 className="font-headline text-lg font-bold text-[#0F292B]">
+            <h2 className="font-headline text-lg font-bold text-on-surface">
               Clinic Record Summary
             </h2>
-            <p className="text-xs text-[#4A6062]">
+            <p className="text-xs text-on-surface-variant">
               Permanent clinical identification stored at MedConsults Clinic reception.
             </p>
           </div>
@@ -291,16 +291,16 @@ export function PatientProfilePage() {
           </div>
         ) : patientData ? (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-            <div className="p-3 rounded-xl bg-[#F4FBF9] border border-teal-100/70 flex flex-col gap-1">
-              <span className="text-[11px] text-[#4A6062]">Patient Code</span>
-              <span className="font-bold font-mono text-[#0F292B] text-sm">
+            <div className="p-3 rounded-xl bg-surface-container-low border border-teal-100/70 flex flex-col gap-1">
+              <span className="text-[11px] text-on-surface-variant">Patient Code</span>
+              <span className="font-bold font-mono text-on-surface text-sm">
                 {patientData.patientCode || 'Not Assigned'}
               </span>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#F4FBF9] border border-teal-100/70 flex flex-col gap-1">
-              <span className="text-[11px] text-[#4A6062]">Date of Birth</span>
-              <span className="font-bold text-[#0F292B] text-sm">
+            <div className="p-3 rounded-xl bg-surface-container-low border border-teal-100/70 flex flex-col gap-1">
+              <span className="text-[11px] text-on-surface-variant">Date of Birth</span>
+              <span className="font-bold text-on-surface text-sm">
                 {(patientData.dob || patientData.dateOfBirth)
                   ? formatKolkataDate((patientData.dob || patientData.dateOfBirth) as string, {
                       day: 'numeric',
@@ -311,15 +311,15 @@ export function PatientProfilePage() {
               </span>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#F4FBF9] border border-teal-100/70 flex flex-col gap-1">
-              <span className="text-[11px] text-[#4A6062]">Gender</span>
-              <span className="font-bold text-[#0F292B] text-sm capitalize">
+            <div className="p-3 rounded-xl bg-surface-container-low border border-teal-100/70 flex flex-col gap-1">
+              <span className="text-[11px] text-on-surface-variant">Gender</span>
+              <span className="font-bold text-on-surface text-sm capitalize">
                 {patientData.gender || 'Not Specified'}
               </span>
             </div>
           </div>
         ) : (
-          <div className="p-4 rounded-xl bg-slate-50 text-xs text-[#4A6062] flex items-center justify-between">
+          <div className="p-4 rounded-xl bg-slate-50 text-xs text-on-surface-variant flex items-center justify-between">
             <span>Clinic record will be initialized upon your first check-in at reception.</span>
             <Button variant="ghost" size="sm" onClick={() => refetchPatient()}>
               Check status
@@ -327,7 +327,7 @@ export function PatientProfilePage() {
           </div>
         )}
 
-        <p className="text-[11px] text-[#4A6062] italic mt-1">
+        <p className="text-[11px] text-on-surface-variant italic mt-1">
           To update your registered legal date of birth or gender, please present official identification at the clinic reception.
         </p>
       </Card>

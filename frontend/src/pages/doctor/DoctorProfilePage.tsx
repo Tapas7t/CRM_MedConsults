@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, getApiError } from '../../lib/api';
 import { useDocumentMeta } from '../../lib/seo';
@@ -30,8 +30,9 @@ export function DoctorProfilePage() {
   const { data: doctorProfile, isLoading: isDoctorLoading } = useQuery({
     queryKey: ['doctor-me'],
     queryFn: async () => {
-      const res = await api.get<ApiSuccessResponse<any>>('/doctors/me');
-      return (res.data.data?.doctor || res.data.data) as DoctorProfile;
+      const res = await api.get<ApiSuccessResponse<DoctorProfile | { doctor: DoctorProfile }>>('/doctors/me');
+      const payload = res.data.data;
+      return 'doctor' in payload ? payload.doctor : payload;
     },
   });
 
@@ -56,23 +57,23 @@ export function DoctorProfilePage() {
   const [isDirty, setIsDirty] = useState(false);
 
   // Initialize from fetched records
-  useEffect(() => {
-    if (userProfile) {
-      setName(userProfile.name || '');
-      setPhone(userProfile.phone || '');
-    }
-  }, [userProfile]);
+  const [prevUserProfile, setPrevUserProfile] = useState(userProfile);
+  if (userProfile && userProfile !== prevUserProfile) {
+    setPrevUserProfile(userProfile);
+    setName(userProfile.name || '');
+    setPhone(userProfile.phone || '');
+  }
 
-  useEffect(() => {
-    if (doctorProfile) {
-      setBio(doctorProfile.bio || '');
-      setQualificationsStr((doctorProfile.qualifications || []).join(', '));
-      setLanguagesStr((doctorProfile.languages || []).join(', '));
-      setConsultationFee(doctorProfile.consultationFee ?? 800);
-      setClinicRoom(doctorProfile.clinicRoom || '');
-    }
+  const [prevDoctorProfile, setPrevDoctorProfile] = useState(doctorProfile);
+  if (doctorProfile && doctorProfile !== prevDoctorProfile) {
+    setPrevDoctorProfile(doctorProfile);
+    setBio(doctorProfile.bio || '');
+    setQualificationsStr((doctorProfile.qualifications || []).join(', '));
+    setLanguagesStr((doctorProfile.languages || []).join(', '));
+    setConsultationFee(doctorProfile.consultationFee ?? 800);
+    setClinicRoom(doctorProfile.clinicRoom || '');
     setIsDirty(false);
-  }, [doctorProfile]);
+  }
 
   // Combined Update Mutation
   const updateMutation = useMutation({
@@ -118,7 +119,7 @@ export function DoctorProfilePage() {
       queryClient.invalidateQueries({ queryKey: ['doctor-me'] });
       queryClient.invalidateQueries({ queryKey: ['user-me'] });
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const apiErr = getApiError(err);
       setFormError(apiErr.message);
       showToastError('Update failed', apiErr.message);
@@ -182,7 +183,7 @@ export function DoctorProfilePage() {
           <div className="lg:col-span-1 flex flex-col gap-6">
             <Card className="p-6 flex flex-col gap-5 bg-teal-50/20 border-teal-100">
               <div className="flex items-center justify-between border-b border-teal-100 pb-3">
-                <h2 className="text-sm font-bold font-headline text-[#0F292B] uppercase tracking-wider">
+                <h2 className="text-sm font-bold font-headline text-on-surface uppercase tracking-wider">
                   Registration & Verification
                 </h2>
                 <StatusChip
@@ -203,33 +204,33 @@ export function DoctorProfilePage() {
 
               <div className="flex flex-col gap-4 text-xs">
                 <div>
-                  <span className="text-[#4A6062] font-semibold block mb-1">Medical Specialty</span>
+                  <span className="text-on-surface-variant font-semibold block mb-1">Medical Specialty</span>
                   <div
                     data-testid="doctor-specialty-display"
-                    className="p-2.5 rounded-xl bg-white border border-teal-100 font-bold text-[#0D3B3E] text-sm"
+                    className="p-2.5 rounded-xl bg-white border border-teal-100 font-bold text-primary text-sm"
                   >
                     {doctorProfile?.specialty || 'General Practice'}
                   </div>
                 </div>
 
                 <div>
-                  <span className="text-[#4A6062] font-semibold block mb-1">
+                  <span className="text-on-surface-variant font-semibold block mb-1">
                     State Council Registration No.
                   </span>
                   <div
                     data-testid="doctor-regno-display"
-                    className="p-2.5 rounded-xl bg-white border border-teal-100 font-mono text-xs font-semibold text-[#0F292B]"
+                    className="p-2.5 rounded-xl bg-white border border-teal-100 font-mono text-xs font-semibold text-on-surface"
                   >
                     {doctorProfile?.registrationNo || 'MMC-XXXXX'}
                   </div>
-                  <p className="text-[10px] text-[#4A6062] mt-1">
+                  <p className="text-[10px] text-on-surface-variant mt-1">
                     Verified against medical registry. To amend, contact administration.
                   </p>
                 </div>
 
                 <div>
-                  <span className="text-[#4A6062] font-semibold block mb-1">Account Email</span>
-                  <div className="p-2.5 rounded-xl bg-white border border-teal-100 text-xs font-mono text-[#0F292B]">
+                  <span className="text-on-surface-variant font-semibold block mb-1">Account Email</span>
+                  <div className="p-2.5 rounded-xl bg-white border border-teal-100 text-xs font-mono text-on-surface">
                     {userProfile?.email || authUser?.email}
                   </div>
                 </div>
@@ -241,7 +242,7 @@ export function DoctorProfilePage() {
           <div className="lg:col-span-2 flex flex-col gap-6">
             {/* 1. Clinician Personal Contact Information */}
             <Card className="p-6 flex flex-col gap-4">
-              <h2 className="text-base font-bold font-headline text-[#0F292B]">
+              <h2 className="text-base font-bold font-headline text-on-surface">
                 Personal & Contact Details
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -271,7 +272,7 @@ export function DoctorProfilePage() {
 
             {/* 2. Practice & Consultation Details */}
             <Card className="p-6 flex flex-col gap-4">
-              <h2 className="text-base font-bold font-headline text-[#0F292B]">
+              <h2 className="text-base font-bold font-headline text-on-surface">
                 Practice & Consultation Settings
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
