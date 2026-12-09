@@ -141,6 +141,21 @@ Execute these commands from the project root:
   npm --prefix backend run db:seed:reset -- --confirm
   ```
 
+### Creating an Admin User
+
+Create an initial verified, active admin user using environment variables (`ADMIN_EMAIL` and `ADMIN_PASSWORD`, never hardcoded):
+
+```bash
+npm --prefix backend run create-admin
+```
+
+- The password is validated against the standard authentication password policy.
+- If an admin user already exists, the script refuses to run unless `--force` is passed:
+  ```bash
+  npm --prefix backend run create-admin -- --force
+  ```
+- On success, the script prints only the created admin email.
+
 ## Demo Login Accounts
 
 For local development and testing, fictional accounts on the reserved domain `medconsults.example` are seeded. The password is set via `SEED_DEMO_PASSWORD` in your `backend/.env` file or generated randomly and printed once to the console during seed execution:
@@ -168,6 +183,8 @@ For local development and testing, fictional accounts on the reserved domain `me
 | JWT_REFRESH_EXPIRES_IN | Expiration duration for refresh tokens |
 | CLIENT_URL | URL of the frontend application for redirection |
 | CORS_ORIGINS | Comma-separated list of allowed origins for CORS |
+| ADMIN_EMAIL | Email address for the one-time `create-admin` script |
+| ADMIN_PASSWORD | Password for the one-time `create-admin` script (must meet password rules) |
 
 ### Frontend (frontend/.env)
 
@@ -190,6 +207,7 @@ For local development and testing, fictional accounts on the reserved domain `me
 | db:indexes | tsx scripts/syncIndexes.ts | Synchronizes MongoDB collection schema indexes |
 | db:seed | tsx scripts/seed.ts | Seeds development database with fictional demo accounts |
 | db:seed:reset | tsx scripts/seed.ts --reset | Resets and reseeds development collections (requires --confirm) |
+| create-admin | tsx scripts/createAdmin.ts | Creates a verified, active admin user from ADMIN_EMAIL and ADMIN_PASSWORD |
 
 ### Frontend Scripts
 

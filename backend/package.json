@@ -20,7 +20,8 @@
     "db:seed:reset": "tsx scripts/seed.ts --reset",
     "db:doctor": "tsx scripts/createDoctorAccount.ts",
     "db:rename-tapas": "tsx scripts/updateDrTapas.ts",
-    "db:patient": "tsx scripts/updatePatientPassword.ts"
+    "db:patient": "tsx scripts/updatePatientPassword.ts",
+    "create-admin": "tsx scripts/createAdmin.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
