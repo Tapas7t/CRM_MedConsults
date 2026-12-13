@@ -1,5 +1,6 @@
 import { refreshClient } from './api';
 import { tokenStore } from '../auth/tokenStore';
+import { reconnectSocketWithToken } from './socket';
 
 const SYNC_CHANNEL_NAME = 'medconsults_auth_sync';
 const WEB_LOCK_NAME = 'medconsults_auth_refresh';
@@ -89,6 +90,7 @@ async function doRefreshHttp(retryCount = 0): Promise<string> {
 
     tokenStore.set(token);
     scheduleProactiveRefresh(token);
+    reconnectSocketWithToken(token);
     notifyConnectionStatus(false);
     broadcastAuthSync({ type: 'REFRESH_SUCCESS', accessToken: token });
     return token;

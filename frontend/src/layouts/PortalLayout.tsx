@@ -5,10 +5,12 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../auth/AuthContext';
 import { Avatar } from '../components/ui/Avatar';
 import { Icon } from '../components/ui/Icon';
+import { StatusChip } from '../components/ui/StatusChip';
 import { NotificationBell } from '../components/notifications/NotificationBell';
 import { RouteErrorBoundary } from '../components/RouteErrorBoundary';
 import { DoctorApprovalGate } from '../pages/doctor/DoctorApprovalGate';
 import { api } from '../lib/api';
+import { useRealtime } from '../lib/useRealtime';
 import type {
   UserRole,
   ApiSuccessResponse,
@@ -281,6 +283,7 @@ export function PortalLayout() {
   }
 
   // Live queries for "Clinic now" glass card (staff and admin)
+  const { isConnected: isRealtimeConnected, connectionStatus } = useRealtime();
   const isStaff = user?.role === 'staff';
   const isAdmin = user?.role === 'admin';
   const hasClinicNowData = isStaff || isAdmin;
@@ -377,7 +380,7 @@ export function PortalLayout() {
       const res = await api.get<ApiSuccessResponse<{ doctors: DoctorPublic[] }>>('/doctors');
       return res.data.data.doctors || [];
     },
-    refetchInterval: 4000,
+    refetchInterval: isRealtimeConnected ? false : 4000,
     enabled: hasClinicNowData,
   });
 
@@ -387,7 +390,7 @@ export function PortalLayout() {
       const res = await api.get<ApiSuccessResponse<AppointmentsSummaryData>>('/appointments/summary');
       return res.data.data;
     },
-    refetchInterval: 30000,
+    refetchInterval: isRealtimeConnected ? false : 30000,
     enabled: hasClinicNowData,
   });
 
@@ -411,7 +414,7 @@ export function PortalLayout() {
       );
       return res.data.data;
     },
-    refetchInterval: 30000,
+    refetchInterval: isRealtimeConnected ? false : 30000,
     enabled: isStaff,
   });
 
@@ -632,7 +635,7 @@ export function PortalLayout() {
           ======================================================== */}
       <aside
         data-testid="portal-sidebar"
-        className={`hidden lg:flex flex-col shrink-0 sticky top-0 h-screen select-none z-40 transition-all duration-300 ease-in-out border-r border-white/70 shadow-[4px_0_24px_rgba(13,59,62,0.05)] bg-surface-container/60 backdrop-blur-xl text-on-surface ${
+        className={`hidden lg:flex flex-col shrink-0 sticky top-0 h-screen select-none z-40 transition-all duration-300 ease-in-out border-r border-white/70 shadow-clinical-card bg-surface-container/60 backdrop-blur-xl text-on-surface ${
           isCollapsed ? 'w-[72px]' : 'w-[264px]'
         }`}
       >
@@ -678,7 +681,7 @@ export function PortalLayout() {
         </div>
 
         {/* Scrollable Navigation Area */}
-        <div className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col [scrollbar-width:thin] [scrollbar-color:rgba(63,163,150,0.25)_transparent]">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col [scrollbar-width:thin] [scrollbar-color:var(--color-outline-variant)_transparent]">
           {/* Main Sections */}
           {renderNavSections(isCollapsed)}
 
@@ -929,7 +932,7 @@ export function PortalLayout() {
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span
                           className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                            doc.isOnline ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'bg-slate-300'
+                            doc.isOnline ? 'bg-emerald-500 shadow-clinical-glow' : 'bg-slate-300'
                           }`}
                           title={doc.isOnline ? 'Online' : 'Offline'}
                           aria-label={doc.isOnline ? 'Online' : 'Offline'}
@@ -1069,7 +1072,7 @@ export function PortalLayout() {
             </div>
 
             {/* Scrollable Sections */}
-            <div className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col [scrollbar-width:thin] [scrollbar-color:rgba(63,163,150,0.25)_transparent]">
+            <div className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col [scrollbar-width:thin] [scrollbar-color:var(--color-outline-variant)_transparent]">
               {renderNavSections(false, () => setMobileDrawerOpen(false))}
 
               <div className="flex-1 min-h-4" />
@@ -1291,8 +1294,11 @@ export function PortalLayout() {
             </nav>
           </div>
 
-          {/* Right: Clinic Name with NO "Live" wording */}
-          <div className="flex items-center gap-2">
+          {/* Right: Reconnecting indicator (when socket drops) + Clinic Name */}
+          <div className="flex items-center gap-3">
+            {connectionStatus === 'reconnecting' && (
+              <StatusChip label="Reconnecting" variant="warning" size="sm" pulse />
+            )}
             <span className="text-xs font-semibold text-on-surface-variant tracking-wide">
               Bandra West Clinic
             </span>

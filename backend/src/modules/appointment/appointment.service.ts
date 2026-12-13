@@ -10,6 +10,7 @@ import { doctorService } from '../doctor/doctor.service.js';
 import { settingsService } from '../settings/settings.service.js';
 import { notify } from '../../services/notification.service.js';
 import { emailService } from '../../services/email.service.js';
+import { emitAppointmentChanged, emitQueueChanged } from '../../realtime/socket.js';
 import { generateAppointmentCode } from '../../utils/appointmentCode.js';
 import { generatePatientCode } from '../../utils/patientCode.js';
 import { normalizePhone } from '../../utils/phone.js';
@@ -34,6 +35,82 @@ function serializeAppointment(apt: any, role: string) {
     delete obj.reason;
   }
   return obj;
+}
+
+function formatAppointmentTimeKolkata(date: Date): string {
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  }).format(date);
+}
+
+async function emitAppointmentRealtime(
+  appointment: IAppointmentDocument,
+  knownPatientUserId?: string
+): Promise<void> {
+  let patientUserId = knownPatientUserId;
+  if (patientUserId === undefined) {
+    try {
+      const p = await Patient.findById(appointment.patientId).select('userId');
+      patientUserId = p?.userId?.toString();
+    } catch {
+      // Ignore lookup failure
+    }
+  }
+  const doctorId = appointment.doctorId.toString();
+  emitAppointmentChanged(
+    {
+      appointmentId: appointment._id.toString(),
+      doctorId,
+      status: appointment.status,
+      tokenNumber: appointment.tokenNumber,
+      queueDate: appointment.queueDate,
+    },
+    patientUserId
+  );
+  emitQueueChanged({
+    doctorId,
+    queueDate: appointment.queueDate,
+  });
+}
+
+async function computePatientQueuePosition(
+  appointment: IAppointmentDocument
+): Promise<{ patientsAhead: number; estimatedWaitMinutes: number } | undefined> {
+  const todayKolkata = getKolkataDateString();
+  if (
+    appointment.queueDate !== todayKolkata ||
+    !['booked', 'checked_in', 'in_consultation'].includes(appointment.status)
+  ) {
+    return undefined;
+  }
+  if (appointment.status === 'in_consultation') {
+    return { patientsAhead: 0, estimatedWaitMinutes: 0 };
+  }
+  const [aheadWaiting, inConsultCount, doc] = await Promise.all([
+    Appointment.countDocuments({
+      doctorId: appointment.doctorId,
+      queueDate: todayKolkata,
+      isDeleted: false,
+      status: 'checked_in',
+      tokenNumber: { $lt: appointment.tokenNumber },
+    }),
+    Appointment.countDocuments({
+      doctorId: appointment.doctorId,
+      queueDate: todayKolkata,
+      isDeleted: false,
+      status: 'in_consultation',
+    }),
+    Doctor.findById(appointment.doctorId).select('slotMinutes'),
+  ]);
+  const patientsAhead = aheadWaiting + inConsultCount;
+  const slotMinutes = doc?.slotMinutes || 15;
+  return {
+    patientsAhead,
+    estimatedWaitMinutes: patientsAhead * slotMinutes,
+  };
 }
 
 export class AppointmentService {
@@ -238,6 +315,8 @@ export class AppointmentService {
       at: new Date(),
     });
 
+    await emitAppointmentRealtime(appointment, patientObj.userId?.toString());
+
     return serializeAppointment(appointment, actor.role);
   }
 
@@ -358,6 +437,17 @@ export class AppointmentService {
       return obj;
     });
 
+    if (actor.role === 'patient') {
+      await Promise.all(
+        appointments.map(async (apt, idx) => {
+          const pos = await computePatientQueuePosition(apt);
+          if (pos) {
+            serialized[idx].queuePosition = pos;
+          }
+        })
+      );
+    }
+
     return {
       appointments: serialized,
       pagination: {
@@ -431,6 +521,11 @@ export class AppointmentService {
     obj.doctor = doctorData;
     if (obj.doctorId && typeof obj.doctorId === 'object') {
       obj.doctorId.name = doctorData?.name;
+    }
+
+    const queuePosition = await computePatientQueuePosition(appointment);
+    if (queuePosition) {
+      obj.queuePosition = queuePosition;
     }
 
     return obj;
@@ -532,6 +627,8 @@ export class AppointmentService {
     appointment.queueDate = newQueueDate;
     appointment.tokenNumber = newTokenNumber;
     appointment.status = 'booked';
+    appointment.reminder24SentAt = undefined;
+    appointment.reminder2SentAt = undefined;
     await appointment.save();
 
     await Activity.create({
@@ -549,6 +646,21 @@ export class AppointmentService {
     });
 
     const patientRecord = await Patient.findById(appointment.patientId);
+    const doctorPopulated = await Doctor.findById(doctor._id).populate('userId', 'name');
+    const docUserObj = doctorPopulated?.userId as { name?: string } | undefined;
+    const doctorName = docUserObj?.name || 'Dr. Medical Consultant';
+
+    if (patientRecord?.email) {
+      await emailService.sendRescheduleEmail(patientRecord.email, patientRecord.name, {
+        doctorName,
+        dateStr: newQueueDate,
+        timeStr: formatAppointmentTimeKolkata(newStart),
+        tokenNumber: newTokenNumber,
+        appointmentCode: appointment.appointmentCode,
+        clinicRoom: doctor.clinicRoom || 'Room 101',
+      });
+    }
+
     if (patientRecord?.userId) {
       notify(
         patientRecord.userId,
@@ -568,6 +680,8 @@ export class AppointmentService {
         `/appointments/${appointment._id}`
       );
     }
+
+    await emitAppointmentRealtime(appointment, patientRecord?.userId?.toString());
 
     return serializeAppointment(appointment, actor.role);
   }
@@ -634,7 +748,19 @@ export class AppointmentService {
     }
 
     const patientRecord = await Patient.findById(appointment.patientId);
-    const docRecord = await Doctor.findById(appointment.doctorId);
+    const docRecord = await Doctor.findById(appointment.doctorId).populate('userId', 'name');
+    const docUserObj = docRecord?.userId as { _id?: Types.ObjectId; name?: string } | undefined;
+    const doctorName = docUserObj?.name || 'Dr. Medical Consultant';
+
+    if (patientRecord?.email) {
+      await emailService.sendCancellationEmail(patientRecord.email, patientRecord.name, {
+        doctorName,
+        dateStr: appointment.queueDate,
+        timeStr: formatAppointmentTimeKolkata(new Date(appointment.start)),
+        appointmentCode: appointment.appointmentCode,
+      });
+    }
+
     if (patientRecord?.userId) {
       notify(
         patientRecord.userId,
@@ -646,13 +772,15 @@ export class AppointmentService {
     }
     if (docRecord?.userId) {
       notify(
-        docRecord.userId,
+        docUserObj?._id || docRecord.userId,
         'appointment_cancelled',
         'Appointment Cancelled',
         `Appointment on ${appointment.queueDate} was cancelled.`,
         `/appointments/${appointment._id}`
       );
     }
+
+    await emitAppointmentRealtime(appointment, patientRecord?.userId?.toString());
 
     return {
       message: 'Appointment cancelled successfully.',
@@ -707,6 +835,8 @@ export class AppointmentService {
       meta: { tokenNumber: appointment.tokenNumber },
       at: new Date(),
     });
+
+    await emitAppointmentRealtime(appointment);
 
     return serializeAppointment(appointment, actor.role);
   }
@@ -806,6 +936,8 @@ export class AppointmentService {
       at: new Date(),
     });
 
+    await emitAppointmentRealtime(appointment);
+
     return serializeAppointment(appointment, actor.role);
   }
 
@@ -871,6 +1003,8 @@ export class AppointmentService {
       });
     }
 
+    await emitAppointmentRealtime(appointment);
+
     return serializeAppointment(appointment, actor.role);
   }
 
@@ -907,6 +1041,8 @@ export class AppointmentService {
       actorId: actor._id,
       at: new Date(),
     });
+
+    await emitAppointmentRealtime(appointment);
 
     return serializeAppointment(appointment, actor.role);
   }
@@ -965,6 +1101,8 @@ export class AppointmentService {
         at: new Date(),
       });
     }
+
+    await emitAppointmentRealtime(appointment);
 
     return serializeAppointment(appointment, actor.role);
   }
@@ -1073,6 +1211,8 @@ export class AppointmentService {
       meta: { tokenNumber, appointmentCode },
       at: new Date(),
     });
+
+    await emitAppointmentRealtime(appointment);
 
     return serializeAppointment(appointment, actor.role);
   }

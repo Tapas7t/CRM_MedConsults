@@ -129,7 +129,7 @@ All documents have `createdAt`, `updatedAt`. Primary resources use soft delete (
 | doctors | userId, specialty, qualifications, registrationNo, experienceYears, languages, consultationFee, clinicRoom, bio, approvalStatus, isOnline, lastSeenAt, weeklyAvailability[], blockedDates[], slotMinutes | userId (unique), specialty, approvalStatus |
 | patients | userId (optional), name, phone, email, dob, gender, source, assignedStaffId, status, whatsappOptIn, patientCode | phone, email, patientCode (unique), text index on name |
 | leads | name, phone, email, interest, source (website, phone, walk_in, referral), stage, ownerId, patientId, lostReason | stage, ownerId, createdAt, phone |
-| appointments | appointmentCode, patientId, doctorId, start, end, status, tokenNumber, queueDate, reason, source, isWalkIn, createdBy, fee, paymentStatus (pay_at_clinic, paid, waived) | appointmentCode (unique), unique (doctorId, start) for active and isWalkIn false, (doctorId, queueDate, tokenNumber) unique, patientId, status, isWalkIn |
+| appointments | appointmentCode, patientId, doctorId, start, end, status, tokenNumber, queueDate, reason, source, isWalkIn, createdBy, fee, paymentStatus (pay_at_clinic, paid, waived), reminder24SentAt, reminder2SentAt | appointmentCode (unique), unique (doctorId, start) for active and isWalkIn false, (doctorId, queueDate, tokenNumber) unique, patientId, status, isWalkIn, (status, start, reminder24SentAt), (status, start, reminder2SentAt) |
 | counters | key, value, expiresAt | key (unique), TTL on expiresAt |
 | notes | patientId, appointmentId, authorId, doctorId, body, visibility (internal, shared, clinical), isDraft, amends, finalisedAt | patientId, appointmentId, authorId |
 | tasks | title, description, patientId or leadId, assignedTo, createdBy, dueDate, priority, status, completedAt | assignedTo, dueDate, status |
@@ -261,7 +261,7 @@ Choose one home page variant and one patient dashboard variant before building t
 | 5 | Notes, tasks, activities, notifications, reports, audit | Tests pass; Postman collection runs |
 | 6 | Frontend foundation: design tokens, layouts, auth, routing | Login works for all roles |
 | 7 | Screens per role, wired to the API | Role flows work end to end |
-| 8 | Live OPD queue (Socket.io), reminders (cron) | Queue updates without refresh |
+| 8 | Live OPD queue (Socket.io), reminders (cron) (done) | Queue updates without refresh |
 | 9 | Cleanup pass, accessibility, SEO, privacy and terms pages | Cleanup list cleared |
 | 10 | Deploy and final end-to-end test | Live demo works |
 

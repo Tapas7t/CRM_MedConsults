@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { api } from '../../lib/api';
 import { getRelativeTime } from '../../lib/date';
+import { useRealtime } from '../../lib/useRealtime';
 import type { NotificationItem, ApiSuccessResponse } from '../../types';
 
 export interface NotificationBellProps {
@@ -35,8 +36,9 @@ export function NotificationBell({
   const dropdownRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const queryClient = useQueryClient();
+  const { isConnected: isRealtimeConnected } = useRealtime();
 
-  // Query notifications with 60s polling only while document is visible
+  // Query notifications with 60s polling only while document is visible and socket is disconnected
   const { data, isLoading } = useQuery({
     queryKey: ['notifications', 'bell'],
     queryFn: async () => {
@@ -49,6 +51,9 @@ export function NotificationBell({
       return res.data.data;
     },
     refetchInterval: () => {
+      if (isRealtimeConnected) {
+        return false;
+      }
       if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
         return false;
       }

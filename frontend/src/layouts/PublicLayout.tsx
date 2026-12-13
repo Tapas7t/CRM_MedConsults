@@ -96,7 +96,7 @@ export function PublicLayout() {
           {/* Centre: Main Navigation Links (Desktop Frosted Glass Capsule) */}
           <nav
             aria-label="Main Navigation"
-            className="hidden lg:flex items-center gap-1 bg-white/70 backdrop-blur-xl border border-teal-100/90 shadow-[0_2px_12px_rgba(13,59,62,0.05)] p-1.5 rounded-full"
+            className="hidden lg:flex items-center gap-1 bg-white/70 backdrop-blur-xl border border-teal-100/90 shadow-clinical-card p-1.5 rounded-full"
           >
             <Link
               to="/doctors"

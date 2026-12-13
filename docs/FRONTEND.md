@@ -473,3 +473,13 @@ All role portals (Staff, Doctor, Admin, Patient) inherit a unified UI standard:
   - One primary action rendered as a visible button (e.g. "Check In" or "View").
   - Secondary actions housed cleanly inside an accessible "More" menu (`more_vert`) with keyboard accessibility (Escape listener, click-outside handling).
   - Destructive actions (e.g. Cancel Appointment, Delete Task, Delete Note) always route through `ConfirmModal` with explicit confirmation prompt.
+
+---
+
+## 11. Real-Time Live Queue & Polling Fallback
+
+- **Socket Singleton (`src/lib/socket.ts`)**: Maintains one Socket.io client instance authenticated with the in-memory access token from `tokenStore`. Automatically updates `socket.auth.token` and reconnects after token refreshes (`authRefresh.ts`), and disconnects cleanly on logout (`AuthContext.tsx`).
+- **Query Invalidation (`src/lib/useRealtime.ts`)**: `useRealtime()` maps `appointment.changed`, `queue.changed`, `notification.created`, and `doctor.presence` events to TanStack Query `invalidateQueries` calls. `useRealtimeStatus()` exposes connection state without registering duplicate listeners.
+- **Polling Fallback & Top Bar Indicator (`PortalLayout.tsx`)**: While connected, 15s/30s/60s background polling across `PortalLayout`, `NotificationBell`, `StaffOverviewPage`, `StaffDoctorsPage`, and `DoctorOverviewPage` is disabled. When disconnected/reconnecting, polling automatically resumes and a `"Reconnecting"` `StatusChip` (`variant="warning"`, `pulse`) renders in the portal top bar.
+- **Patient Live Queue Pass (`PatientOpdPassesPage.tsx`)**: Displays live `StatusChip`, patients ahead count, and estimated wait time from `appointment.queuePosition`, refreshed automatically by realtime events.
+

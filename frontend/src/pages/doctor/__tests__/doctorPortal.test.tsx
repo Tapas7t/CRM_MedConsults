@@ -578,6 +578,7 @@ describe('Doctor Portal Unit & Integration Tests', () => {
     expect(collectedFiles.length).toBeGreaterThan(0);
 
     const hexColorRegex = /#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b/g;
+    const rgbHslColorRegex = /(?:rgb|rgba|hsl|hsla)\s*\(/g;
     const fontFamilyRegex = /(?:font-family\s*:|fontFamily\s*:)/g;
     const directIconImportRegex = /from\s+['"](?:lucide-react|react-icons|@tabler|@heroicons|@mui\/icons-material|material-symbols)/g;
 
@@ -597,6 +598,13 @@ describe('Doctor Portal Unit & Integration Tests', () => {
       if (hexMatches.length > 0) {
         throw new Error(
           `Style Lock Violation in ${rel}: hardcoded hex color(s) found: ${hexMatches.join(', ')}`
+        );
+      }
+
+      const rgbHslMatches = content.match(rgbHslColorRegex) || [];
+      if (rgbHslMatches.length > 0) {
+        throw new Error(
+          `Style Lock Violation in ${rel}: hardcoded rgb/hsl color(s) found: ${rgbHslMatches.join(', ')}`
         );
       }
     });

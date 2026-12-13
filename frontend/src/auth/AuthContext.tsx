@@ -8,6 +8,7 @@ import {
   setupAuthVisibilityListeners,
   broadcastAuthSync,
 } from '../lib/authRefresh';
+import { connectSocket, disconnectSocket } from '../lib/socket';
 import type { User, UserRole, DoctorProfile } from '../types';
 
 interface AuthContextType {
@@ -58,6 +59,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const accessToken = await requestTokenRefresh();
         if (accessToken && isMounted) {
           tokenStore.set(accessToken);
+          connectSocket(accessToken);
           await fetchCurrentUser();
         }
       } catch (err: unknown) {
@@ -127,6 +129,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { accessToken, user: loggedInUser, doctorProfile: docProf } = res.data.data;
       tokenStore.set(accessToken);
       scheduleProactiveRefresh(accessToken);
+      connectSocket(accessToken);
       setIsReconnecting(false);
       setUser(loggedInUser);
       if (docProf) {
@@ -152,6 +155,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { accessToken, user: loggedInUser, doctorProfile: docProf } = res.data.data;
       tokenStore.set(accessToken);
       scheduleProactiveRefresh(accessToken);
+      connectSocket(accessToken);
       setIsReconnecting(false);
       setUser(loggedInUser);
       if (docProf) {
@@ -171,6 +175,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } finally {
       broadcastAuthSync({ type: 'AUTH_LOGOUT' });
       clearProactiveRefresh();
+      disconnectSocket();
       tokenStore.clear();
       setUser(null);
       setDoctorProfile(null);

@@ -35,24 +35,23 @@ export const STAGES: Array<{
   isSystem?: boolean;
   _id?: string;
 }> = [
-  { id: 'new', title: 'New', color: 'border-blue-200 bg-blue-50/20 text-blue-900', dotColor: 'rgb(59, 130, 246)', isSystem: true },
+  { id: 'new', title: 'New', color: 'border-blue-200 bg-blue-50/20 text-blue-900', dotColor: 'var(--color-primary)', isSystem: true },
   { id: 'contacted', title: 'Contacted', color: 'border-teal-200 bg-teal-50/20 text-teal-900', dotColor: 'var(--color-secondary)', isSystem: true },
-  { id: 'consultation_booked', title: 'Consultation Booked', color: 'border-emerald-200 bg-emerald-50/20 text-emerald-900', dotColor: 'rgb(16, 185, 129)', isSystem: true },
-  { id: 'consulted', title: 'Consulted', color: 'border-purple-200 bg-purple-50/20 text-purple-900', dotColor: 'rgb(139, 92, 246)', isSystem: true },
-  { id: 'follow_up', title: 'Follow-up', color: 'border-amber-200 bg-amber-50/20 text-amber-900', dotColor: 'rgb(245, 158, 11)', isSystem: true },
-  { id: 'closed', title: 'Closed', color: 'border-emerald-300 bg-emerald-100/30 text-emerald-950', dotColor: 'rgb(5, 150, 105)', isSystem: true },
+  { id: 'consultation_booked', title: 'Consultation Booked', color: 'border-emerald-200 bg-emerald-50/20 text-emerald-900', dotColor: 'var(--color-secondary)', isSystem: true },
+  { id: 'consulted', title: 'Consulted', color: 'border-purple-200 bg-purple-50/20 text-purple-900', dotColor: 'var(--color-tertiary)', isSystem: true },
+  { id: 'follow_up', title: 'Follow-up', color: 'border-amber-200 bg-amber-50/20 text-amber-900', dotColor: 'var(--color-secondary-fixed-dim)', isSystem: true },
+  { id: 'closed', title: 'Closed', color: 'border-emerald-300 bg-emerald-100/30 text-emerald-950', dotColor: 'var(--color-primary)', isSystem: true },
   { id: 'lost', title: 'Lost', color: 'border-red-200 bg-red-50/20 text-red-900', dotColor: 'var(--color-error)', isSystem: true },
 ];
 
 const STAGE_COLOR_PRESETS = [
   { cssColor: 'var(--color-secondary)', name: 'Mint' },
   { cssColor: 'var(--color-tertiary)', name: 'Teal' },
-  { cssColor: 'rgb(59, 130, 246)', name: 'Blue' },
-  { cssColor: 'rgb(139, 92, 246)', name: 'Purple' },
-  { cssColor: 'rgb(236, 72, 153)', name: 'Pink' },
-  { cssColor: 'rgb(245, 158, 11)', name: 'Amber' },
-  { cssColor: 'rgb(16, 185, 129)', name: 'Emerald' },
-  { cssColor: 'rgb(100, 116, 139)', name: 'Slate' },
+  { cssColor: 'var(--color-primary)', name: 'Deep Teal' },
+  { cssColor: 'var(--color-secondary-fixed-dim)', name: 'Soft Mint' },
+  { cssColor: 'var(--color-on-surface-variant)', name: 'Slate' },
+  { cssColor: 'var(--color-outline)', name: 'Muted' },
+  { cssColor: 'var(--color-error)', name: 'Alert' },
 ] as const;
 
 function resolveColorToHex(cssColor: string): string | undefined {

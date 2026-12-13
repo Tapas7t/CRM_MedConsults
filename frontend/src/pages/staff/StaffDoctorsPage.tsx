@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, getApiError } from '../../lib/api';
+import { useRealtimeStatus } from '../../lib/useRealtime';
 import { useDocumentMeta } from '../../lib/seo';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { StatCard } from '../../components/ui/StatCard';
@@ -27,6 +28,7 @@ export function StaffDoctorsPage() {
   const [specialtyFilter, setSpecialtyFilter] = useState('');
   const [viewMode, setViewMode] = useState<'board' | 'list'>('board');
   const [walkInOpen, setWalkInOpen] = useState(false);
+  const { isConnected: isRealtimeConnected } = useRealtimeStatus();
 
   // Visibility-aware fast polling for instant status synchronization
   const [isTabVisible, setIsTabVisible] = useState(
@@ -41,8 +43,8 @@ export function StaffDoctorsPage() {
     return () => document.removeEventListener('visibilitychange', handleVisibility);
   }, []);
 
-  // Poll every 3 seconds while tab is active to instantly catch doctor online/offline toggles
-  const refetchInterval = isTabVisible ? 3000 : false;
+  // Poll every 3 seconds while tab is active and realtime socket is disconnected
+  const refetchInterval = !isRealtimeConnected && isTabVisible ? 3000 : false;
 
   const {
     data,
@@ -314,7 +316,7 @@ export function StaffDoctorsPage() {
                       <span
                         className={`absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2 border-white ${
                           doc.isOnline
-                            ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]'
+                            ? 'bg-emerald-500 shadow-clinical-glow'
                             : 'bg-slate-300'
                         }`}
                         title={doc.isOnline ? 'Online Now' : 'Offline'}

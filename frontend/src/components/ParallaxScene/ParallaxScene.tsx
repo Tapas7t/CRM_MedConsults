@@ -36,7 +36,7 @@ export function ParallaxScene({ heroRef, className = '' }: ParallaxSceneProps) {
       {/* Green Glass Bubble 1: Upper Right (Frosted mint glass sphere with specular highlight) */}
       <div
         aria-hidden="true"
-        className="absolute top-2 right-4 sm:right-10 w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-white/80 via-secondary-container/40 to-secondary/25 backdrop-blur-md border border-white/90 shadow-[0_10px_35px_rgba(63,163,150,0.22)] flex items-center justify-center z-20 pointer-events-none will-change-transform"
+        className="absolute top-2 right-4 sm:right-10 w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-white/80 via-secondary-container/40 to-secondary/25 backdrop-blur-md border border-white/90 shadow-clinical-glow flex items-center justify-center z-20 pointer-events-none will-change-transform"
         style={{
           transform: bubble1Transform,
           transformStyle: 'preserve-3d',
@@ -49,7 +49,7 @@ export function ParallaxScene({ heroRef, className = '' }: ParallaxSceneProps) {
       {/* Green Glass Bubble 2: Mid-Left (Floating beside scrub doctor's arm) */}
       <div
         aria-hidden="true"
-        className="absolute top-1/2 -left-3 sm:-left-6 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-tr from-secondary/20 via-secondary-container/50 to-white/75 backdrop-blur-md border border-teal-200/70 shadow-[0_8px_25px_rgba(13,59,62,0.14)] flex items-center justify-center z-20 pointer-events-none will-change-transform"
+        className="absolute top-1/2 -left-3 sm:-left-6 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-tr from-secondary/20 via-secondary-container/50 to-white/75 backdrop-blur-md border border-teal-200/70 shadow-clinical-card flex items-center justify-center z-20 pointer-events-none will-change-transform"
         style={{
           transform: bubble2Transform,
           transformStyle: 'preserve-3d',
@@ -62,7 +62,7 @@ export function ParallaxScene({ heroRef, className = '' }: ParallaxSceneProps) {
       {/* Green Glass Bubble 3: Top-Left (Smaller high-depth glass orb) */}
       <div
         aria-hidden="true"
-        className="absolute top-8 left-6 sm:left-12 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-gradient-to-br from-white/85 via-emerald-100/40 to-teal-300/25 backdrop-blur-sm border border-emerald-200/70 shadow-[0_6px_20px_rgba(63,163,150,0.18)] z-20 pointer-events-none will-change-transform"
+        className="absolute top-8 left-6 sm:left-12 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-gradient-to-br from-white/85 via-emerald-100/40 to-teal-300/25 backdrop-blur-sm border border-emerald-200/70 shadow-clinical-glow z-20 pointer-events-none will-change-transform"
         style={{
           transform: bubble3Transform,
           transformStyle: 'preserve-3d',
@@ -74,7 +74,7 @@ export function ParallaxScene({ heroRef, className = '' }: ParallaxSceneProps) {
       {/* Green Glass Bubble 4: Lower-Right (Accent floating orb) */}
       <div
         aria-hidden="true"
-        className="absolute bottom-16 -right-2 sm:right-2 w-11 h-11 sm:w-13 sm:h-13 rounded-full bg-gradient-to-b from-white/75 via-teal-50/60 to-emerald-200/35 backdrop-blur-sm border border-teal-100/80 shadow-[0_6px_20px_rgba(63,163,150,0.15)] z-20 pointer-events-none will-change-transform"
+        className="absolute bottom-16 -right-2 sm:right-2 w-11 h-11 sm:w-13 sm:h-13 rounded-full bg-gradient-to-b from-white/75 via-teal-50/60 to-emerald-200/35 backdrop-blur-sm border border-teal-100/80 shadow-clinical-glow z-20 pointer-events-none will-change-transform"
         style={{
           transform: bubble4Transform,
           transformStyle: 'preserve-3d',
@@ -111,7 +111,7 @@ export function ParallaxScene({ heroRef, className = '' }: ParallaxSceneProps) {
               maskImage: 'linear-gradient(to bottom, black 80%, transparent 98%)',
               WebkitMaskImage: 'linear-gradient(to bottom, black 80%, transparent 98%)',
             }}
-            className="w-full max-h-[var(--hero-photo-max-h,740px)] object-contain object-center drop-shadow-[0_15px_30px_rgba(13,59,62,0.08)]"
+            className="w-full max-h-[var(--hero-photo-max-h,740px)] object-contain object-center drop-shadow-lg"
           />
         </picture>
       </div>

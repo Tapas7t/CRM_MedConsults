@@ -6,6 +6,7 @@ import { Appointment } from '../appointment/appointment.model.js';
 import { AuditLog } from '../auditLog/auditLog.model.js';
 import { settingsService } from '../settings/settings.service.js';
 import { notify } from '../../services/notification.service.js';
+import { disconnectUserSockets, emitDoctorPresence } from '../../realtime/socket.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import type {
   GetDoctorsQuery,
@@ -394,6 +395,11 @@ export class DoctorService {
     doctor.lastSeenAt = new Date();
     await doctor.save();
 
+    emitDoctorPresence({
+      doctorId: doctor._id.toString(),
+      online: doctor.isOnline,
+    });
+
     return {
       isOnline: doctor.isOnline,
       lastSeenAt: doctor.lastSeenAt,
@@ -649,6 +655,11 @@ export class DoctorService {
       '/doctors/me'
     );
 
+    emitDoctorPresence({
+      doctorId: doctor._id.toString(),
+      online: doctor.isOnline,
+    });
+
     return {
       doctor,
       message: wasBlocked
@@ -702,6 +713,12 @@ export class DoctorService {
       'Your doctor account has been suspended by the clinic administration.',
       '/doctors/me'
     );
+
+    disconnectUserSockets(doctor.userId.toString());
+    emitDoctorPresence({
+      doctorId: doctor._id.toString(),
+      online: false,
+    });
 
     return {
       doctor,

@@ -191,6 +191,10 @@ export interface Appointment {
   isWalkIn?: boolean;
   fee?: number;
   paymentStatus?: string;
+  queuePosition?: {
+    patientsAhead: number;
+    estimatedWaitMinutes: number;
+  };
   createdAt?: string;
   updatedAt?: string;
 }

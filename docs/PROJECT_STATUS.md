@@ -17,7 +17,7 @@ This document tracks implementation progress, build phases, operational procedur
 | 8 | Screens per role: Staff (Reception) Portal (Overview, Leads Kanban, Patient Directory, Patient 360, Appointments & Fast-Track Check-in, Tasks, Reports, Walk-in & Intake Modals) | All staff portal tests pass; intake & desk operations functional | Done |
 | 9 | Screens per role: Doctor Portal Complete (Overview, Live Queue, Calendar, Availability & Leave Manager, Tasks, Profile, Patients Directory, Patient Workspace, Consultation Notes & Editor, Notes Center, Approval Gate) | All doctor portal part 1 & part 2 tests pass; parity verified; browser verified | Done |
 | 10 | Screens per role: Admin Portal (Overview, Doctor approvals, Appointments, Doctors, Users, Reports, Settings, Audit log) | All admin portal tests pass; STYLE LOCK and staff parity tests pass | Done |
-| 11 | Live OPD queue (Socket.io), reminders (cron) | Queue updates without refresh | Not started |
+| 11 | Live OPD queue (Socket.io), reminders (cron) | Queue updates without refresh | Done |
 | 12 | Cleanup pass, accessibility, SEO, privacy and terms pages | Cleanup list cleared | Not started |
 | 13 | Deploy and final end-to-end test | Live demo works | Not started |
 
@@ -524,6 +524,22 @@ All commands must be executed from the repository root:
     - Backend: 32 test files, 258 tests passing.
     - 0 TypeScript errors in both projects; lint (`tsc`) clean; production build succeeds.
     - 0 npm audit vulnerabilities in frontend and backend.
+
+- 2026-12-13: Phase 11, Transactional Email (SMTP), Automated Reminders (`node-cron`), and Live Queue (Socket.io)
+  - **Email (SMTP)**:
+    - Kept dev/test console fallback when SMTP variables are omitted; production enforces `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `EMAIL_FROM` in `env.ts`. Added `REMINDERS_ENABLED` (default `false`; name-only in `backend/.env.example`).
+    - Upgraded `email.service.ts` with `escapeHtml`, plain text + simple HTML templates (no images or tracking pixels) for verification, password reset, staff set-password, booking confirmation, reschedule, cancellation, and reminders, plus timeout and up to 2 retries with backoff. Failures log template and error code only (never addresses or tokens) and never break callers.
+  - **Reminders (`node-cron`)**:
+    - Added `reminder24SentAt` and `reminder2SentAt` fields + indexes on `Appointment`.
+    - `reminder.service.ts` runs every 5 minutes when `REMINDERS_ENABLED=true` and `NODE_ENV !== 'test'`, atomically claiming `booked` appointments via `findOneAndUpdate` for verified patients in the 24h (`23.5h–24.5h`) and 2h (`1.5h–2.5h`) windows, skipping appointments booked inside those windows, cancelled, or no-show, and sending both email and in-app notification.
+  - **Live Queue (Socket.io)**:
+    - Attached Socket.io to HTTP server (`backend/src/realtime/socket.ts`) with JWT handshake auth, blocked-user rejection, `CORS_ORIGINS`, per-IP rate limiting, token-expiry/logout/block disconnect, and `user:{id}`, `doctor:{doctorId}`, `clinic` rooms.
+    - Emits non-PII `appointment.changed`, `queue.changed`, `notification.created`, and `doctor.presence` events strictly after DB writes.
+    - Frontend `src/lib/socket.ts` + `src/lib/useRealtime.ts` invalidate TanStack Query caches, pause 15s/30s/60s polling while connected, fall back to polling when disconnected, show a `"Reconnecting"` `StatusChip` in `PortalLayout`, and update live queue position on `PatientOpdPassesPage`.
+  - **STYLE LOCK Extension**: Replaced all remaining `rgb(...)`/`rgba(...)` color literals in `frontend/src` (including `StaffLeadsPage.tsx` stage dots, `Card.tsx`, `Toast.tsx`, `PortalLayout.tsx`, `PublicLayout.tsx`, `ParallaxScene.tsx`, `StaffDoctorsPage.tsx`) with `@theme` tokens, and extended the `STYLE LOCK` test in `doctorPortal.test.tsx` to fail on `rgb()`, `rgba()`, `hsl()`, and `hsla()` literals.
+  - **Verification**:
+    - Backend: `typecheck` clean, 36 test files / 274 tests passing (including `email.test.ts`, `reminders.test.ts`, `socket.test.ts`), 0 vulnerabilities in new packages (2 pre-existing moderate advisories on `mongodb <7.9.0` via `mongoose`).
+    - Frontend: `typecheck`, `lint`, and `build` clean, 30 test files / 218 tests passing (including `realtime.test.tsx` and extended `STYLE LOCK`), 0 npm audit vulnerabilities.
   - **Parity proof** (`adminParity.test.tsx`, staff overview against admin overview, classes resolved to theme tokens):
 
     | Element | Properties | Staff and admin (identical) |

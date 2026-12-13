@@ -6,6 +6,7 @@ import { AuditLog } from '../auditLog/auditLog.model.js';
 import { hashPassword } from '../../utils/password.js';
 import { hashToken, generateRandomToken } from '../../utils/tokenHash.js';
 import { emailService } from '../../services/email.service.js';
+import { disconnectUserSockets } from '../../realtime/socket.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import type {
   UpdateMeInput,
@@ -163,8 +164,8 @@ export class UserService {
       expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours for initial setup
     });
 
-    // Send password reset email
-    await emailService.sendPasswordResetEmail(user.email, user.name, rawResetToken);
+    // Send set-password email
+    await emailService.sendStaffSetPasswordEmail(user.email, user.name, rawResetToken);
 
     // Audit log
     await AuditLog.create({
@@ -239,6 +240,8 @@ export class UserService {
     if (user.role === 'doctor') {
       await Doctor.updateOne({ userId: user._id }, { $set: { isOnline: false } });
     }
+
+    disconnectUserSockets(user._id.toString());
 
     await AuditLog.create({
       actorId: actor._id,

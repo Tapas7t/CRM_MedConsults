@@ -8,6 +8,7 @@ import { hashPassword, comparePassword } from '../../utils/password.js';
 import { hashToken, generateRandomToken } from '../../utils/tokenHash.js';
 import { signAccess } from '../../utils/jwt.js';
 import { emailService } from '../../services/email.service.js';
+import { disconnectUserSockets } from '../../realtime/socket.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import { env } from '../../config/env.js';
 import type { RegisterInput, RegisterDoctorInput, LoginInput, DemoLoginInput } from './auth.schemas.js';
@@ -420,10 +421,13 @@ export class AuthService {
   async logout(refreshToken?: string) {
     if (refreshToken) {
       const tokenHash = hashToken(refreshToken);
-      await UserModel.updateOne(
+      const user = await UserModel.findOneAndUpdate(
         { refreshTokenHashes: tokenHash },
         { $pull: { refreshTokenHashes: tokenHash } }
-      );
+      ).select('_id');
+      if (user) {
+        disconnectUserSockets(user._id.toString());
+      }
     }
     return { message: 'Logged out successfully.' };
   }

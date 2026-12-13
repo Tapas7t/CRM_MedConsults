@@ -16,6 +16,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { StatusChip, getAppointmentStatusVariant, getTaskPriorityVariant } from '../../components/ui/StatusChip';
 import { Icon } from '../../components/ui/Icon';
 import { formatAppointmentStatus, formatTaskPriority } from '../../lib/labels';
+import { useRealtime } from '../../lib/useRealtime';
 import { WalkInModal } from './WalkInModal';
 import { NewLeadModal } from './NewLeadModal';
 import type {
@@ -38,7 +39,8 @@ export function StaffOverviewPage() {
   const [newLeadOpen, setNewLeadOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  // 1. Visibility-aware Polling: poll every 30s only while document is visible
+  // 1. Visibility-aware Polling: poll every 30s only while document is visible and realtime disconnected
+  const { isConnected: isRealtimeConnected } = useRealtime();
   const [isTabVisible, setIsTabVisible] = useState(!document.hidden);
   useEffect(() => {
     const handleVisibility = () => {
@@ -48,7 +50,7 @@ export function StaffOverviewPage() {
     return () => document.removeEventListener('visibilitychange', handleVisibility);
   }, []);
 
-  const refetchInterval = isTabVisible ? 30 * 1000 : false;
+  const refetchInterval = isRealtimeConnected || !isTabVisible ? false : 30 * 1000;
 
   // 2. Fetch Today's Appointments List (used as single source of truth for today's count)
   const {

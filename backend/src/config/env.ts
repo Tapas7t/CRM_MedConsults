@@ -6,7 +6,7 @@ import { z } from 'zod';
 dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 dotenv.config();
 
-const envSchema = z
+export const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z
@@ -70,6 +70,13 @@ const envSchema = z
     SMTP_PASS: z.string().optional(),
     EMAIL_FROM: z.string().optional(),
     DEMO_MODE: z
+      .preprocess((val) => {
+        if (typeof val === 'boolean') return val;
+        if (typeof val === 'string') return val.toLowerCase() === 'true' || val === '1';
+        return false;
+      }, z.boolean())
+      .default(false),
+    REMINDERS_ENABLED: z
       .preprocess((val) => {
         if (typeof val === 'boolean') return val;
         if (typeof val === 'string') return val.toLowerCase() === 'true' || val === '1';

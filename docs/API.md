@@ -1853,4 +1853,36 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
     }
     ```
 
+---
+
+## Real-Time Events (Socket.io)
+
+### Connection & Authentication
+- **Transport**: Socket.io attached to the HTTP server (same origin/port as `/api/v1`), with CORS restricted to `CORS_ORIGINS`.
+- **Handshake Auth**: Client passes the in-memory JWT access token via `socket.handshake.auth.token` (or `Authorization: Bearer <token>` header).
+- **Rejection Errors**:
+  - `UNAUTHORIZED`: Missing token or deleted user
+  - `TOKEN_INVALID`: Malformed or invalid signature
+  - `TOKEN_EXPIRED`: Expired access token
+  - `FORBIDDEN`: Blocked user (`status: "blocked"`)
+  - `RATE_LIMIT_EXCEEDED`: Per-IP connection limit exceeded
+- **Session Lifecycle**: Connected sockets are automatically disconnected when the access token expires, on `POST /auth/logout`, or when a user/doctor is blocked.
+
+### Rooms
+| Room | Members |
+| --- | --- |
+| `user:{id}` | Every authenticated user (by `user._id`) |
+| `doctor:{doctorId}` | Authenticated doctor (by `doctor._id`) |
+| `clinic` | Authenticated `staff` and `admin` users |
+
+### Emitted Events (Post-Commit, Non-PII)
+All events are emitted strictly after the database write succeeds and wrapped so socket failures never break API actions. Payloads contain no names, phone numbers, reasons, or clinical notes:
+
+| Event | Rooms | Payload |
+| --- | --- | --- |
+| `appointment.changed` | `clinic`, `doctor:{doctorId}`, `user:{patientUserId}` | `{ "appointmentId": string, "doctorId": string, "status": string, "tokenNumber": number, "queueDate": string }` |
+| `queue.changed` | `clinic`, `doctor:{doctorId}` | `{ "doctorId": string, "queueDate": string }` |
+| `notification.created` | `user:{id}` | `{ "id": string }` |
+| `doctor.presence` | `clinic` | `{ "doctorId": string, "online": boolean }` |
+
 

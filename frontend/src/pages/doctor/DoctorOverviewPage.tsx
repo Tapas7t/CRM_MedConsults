@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, getApiError } from '../../lib/api';
+import { useRealtimeStatus } from '../../lib/useRealtime';
 import { useDocumentMeta } from '../../lib/seo';
 import { formatKolkataTime } from '../../lib/date';
 import { formatAppointmentStatus } from '../../lib/labels';
@@ -29,6 +30,7 @@ export function DoctorOverviewPage() {
   );
 
   const queryClient = useQueryClient();
+  const { isConnected: isRealtimeConnected } = useRealtimeStatus();
 
   // Tab visibility tracker
   const [isTabVisible, setIsTabVisible] = useState(() =>
@@ -76,7 +78,7 @@ export function DoctorOverviewPage() {
       return res.data.data;
     },
     enabled: Boolean(doctorId),
-    refetchInterval: () => (isTabVisible ? 15000 : false),
+    refetchInterval: () => (!isRealtimeConnected && isTabVisible ? 15000 : false),
   });
 
   // 3. Heartbeat: every 60s while visible and doctor is online

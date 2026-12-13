@@ -156,6 +156,12 @@ npm --prefix backend run create-admin
   ```
 - On success, the script prints only the created admin email.
 
+### Email, Reminders & Live Queue (Socket.io)
+
+- **Transactional Email (SMTP)**: Uses Nodemailer with `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `EMAIL_FROM`. In `development` and `test`, missing SMTP settings fall back to printing emails to the server console; in `production`, all five variables are required at startup. Templates (verification, password reset, staff set-password, booking confirmation, reschedule, cancellation, and reminders) HTML-escape dynamic values, include no tracking pixels or images, and retry up to 2 times with backoff.
+- **Appointment Reminders (`node-cron`)**: When `REMINDERS_ENABLED=true` (and `NODE_ENV !== 'test'`), a scheduler runs every 5 minutes and atomically claims `booked` appointments for verified patients in the 24h (`23.5h–24.5h`) and 2h (`1.5h–2.5h`) windows (`reminder24SentAt` / `reminder2SentAt`), skipping appointments booked inside those windows. Each reminder sends an email and creates an in-app notification.
+- **Live Queue (Socket.io)**: Attached to the HTTP server and authenticated with the in-memory JWT access token. Rooms: `user:{id}`, `doctor:{doctorId}`, and `clinic` (staff/admin). Emits non-PII `appointment.changed`, `queue.changed`, `notification.created`, and `doctor.presence` events post-commit. When the socket disconnects, the frontend automatically falls back to polling and displays a `"Reconnecting"` indicator in the top bar.
+
 ## Demo Login Accounts
 
 For local development and testing, fictional accounts on the reserved domain `medconsults.example` are seeded. The password is set via `SEED_DEMO_PASSWORD` in your `backend/.env` file or generated randomly and printed once to the console during seed execution:
@@ -185,6 +191,12 @@ For local development and testing, fictional accounts on the reserved domain `me
 | CORS_ORIGINS | Comma-separated list of allowed origins for CORS |
 | ADMIN_EMAIL | Email address for the one-time `create-admin` script |
 | ADMIN_PASSWORD | Password for the one-time `create-admin` script (must meet password rules) |
+| SMTP_HOST | SMTP server hostname (required in production; console fallback in development) |
+| SMTP_PORT | SMTP server port (required in production; e.g. `587` or `465`) |
+| SMTP_USER | SMTP authentication username (required in production) |
+| SMTP_PASS | SMTP authentication password (required in production) |
+| EMAIL_FROM | Sender address for transactional emails (required in production) |
+| REMINDERS_ENABLED | Enable 5-minute `node-cron` appointment reminder scheduler (`true` or `false`, default `false`) |
 
 ### Frontend (frontend/.env)
 

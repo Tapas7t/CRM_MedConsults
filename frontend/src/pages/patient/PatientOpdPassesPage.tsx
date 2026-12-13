@@ -3,10 +3,13 @@ import { Link } from 'react-router-dom';
 import { api } from '../../lib/api';
 import { useDocumentMeta } from '../../lib/seo';
 import { formatKolkataDate, formatKolkataTime, downloadCalendarIcs } from '../../lib/date';
+import { formatAppointmentStatus } from '../../lib/labels';
 import { QueuePass } from '../../components/QueuePass';
 import { Button } from '../../components/ui/Button';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { StatusChip, getAppointmentStatusVariant } from '../../components/ui/StatusChip';
+import { Icon } from '../../components/ui/Icon';
 import type { Appointment, ApiSuccessResponse, AppointmentDoctorInfo } from '../../types';
 
 export function PatientOpdPassesPage() {
@@ -61,8 +64,7 @@ export function PatientOpdPassesPage() {
         </div>
 
         <Link to="/doctors">
-          <Button variant="primary" size="md" className="gap-2 self-start sm:self-auto">
-            <span className="material-symbols-outlined text-lg">add</span>
+          <Button variant="primary" size="md" className="gap-2 self-start sm:self-auto" leftIcon={<Icon name="add" size="sm" />}>
             <span>Book new appointment</span>
           </Button>
         </Link>
@@ -83,7 +85,7 @@ export function PatientOpdPassesPage() {
         </div>
       ) : isError ? (
         <div className="p-12 text-center flex flex-col items-center gap-3 bg-white rounded-2xl border border-teal-100">
-          <span className="material-symbols-outlined text-3xl text-error">error</span>
+          <Icon name="error" size="xl" className="text-error" />
           <span className="font-bold text-on-surface">Unable to load OPD passes</span>
           <Button variant="secondary" size="sm" onClick={() => refetch()}>
             Retry
@@ -124,6 +126,12 @@ export function PatientOpdPassesPage() {
               year: 'numeric',
             })} at ${formatKolkataTime(apt.start)}`;
 
+            const liveWaitText = apt.queuePosition
+              ? apt.status === 'in_consultation'
+                ? 'Being seen now'
+                : `${apt.queuePosition.patientsAhead} ahead · ~${apt.queuePosition.estimatedWaitMinutes} min wait`
+              : 'Estimated wait is shown on the day';
+
             return (
               <div
                 key={apt._id}
@@ -138,21 +146,34 @@ export function PatientOpdPassesPage() {
                     specialty={doc.specialty}
                     clinicRoom={doc.clinicRoom}
                     dateTime={formattedDateTime}
-                    estimatedWait="Estimated wait is shown on the day"
-                    status={apt.status === 'booked' ? 'Confirmed' : apt.status}
+                    estimatedWait={liveWaitText}
+                    status={formatAppointmentStatus(apt.status)}
                     showPayAtClinicBadge={true}
                   />
 
-                  <div className="mt-3 px-3 py-2 bg-surface-container-low rounded-xl border border-teal-100/70 flex items-center justify-between text-xs text-on-surface-variant">
+                  <div className="mt-3 px-3 py-2 bg-surface-container-low rounded-xl border border-teal-100/70 flex flex-wrap items-center justify-between gap-2 text-xs text-on-surface-variant">
+                    <div className="flex items-center gap-2">
+                      <StatusChip
+                        label={formatAppointmentStatus(apt.status)}
+                        variant={getAppointmentStatusVariant(apt.status)}
+                        size="sm"
+                        pulse={apt.status === 'checked_in' || apt.status === 'in_consultation'}
+                      />
+                      {apt.queuePosition && (
+                        <span className="font-medium text-on-surface">
+                          {apt.status === 'in_consultation'
+                            ? 'In consultation'
+                            : `${apt.queuePosition.patientsAhead} patient${apt.queuePosition.patientsAhead === 1 ? '' : 's'} ahead (~${apt.queuePosition.estimatedWaitMinutes} min)`}
+                        </span>
+                      )}
+                    </div>
                     <span>Fee: ₹{(apt.fee ?? 0).toLocaleString('en-IN')} (Pay at clinic)</span>
-                    <span className="text-[11px] text-secondary font-medium">No advance payment</span>
                   </div>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-teal-50">
                   <Link to={`/appointments/${apt._id}/confirmed`}>
-                    <Button variant="outline" size="sm" className="gap-1.5 text-xs font-semibold">
-                      <span className="material-symbols-outlined text-base">visibility</span>
+                    <Button variant="outline" size="sm" className="gap-1.5 text-xs font-semibold" leftIcon={<Icon name="visibility" size="sm" />}>
                       <span>Full Pass Details</span>
                     </Button>
                   </Link>
@@ -164,8 +185,8 @@ export function PatientOpdPassesPage() {
                       onClick={() => handleDownloadIcs(apt, doc)}
                       className="gap-1 text-xs text-primary"
                       title="Download .ics file"
+                      leftIcon={<Icon name="calendar_add_on" size="sm" />}
                     >
-                      <span className="material-symbols-outlined text-base">calendar_add_on</span>
                       <span>Add to calendar</span>
                     </Button>
                   </div>
