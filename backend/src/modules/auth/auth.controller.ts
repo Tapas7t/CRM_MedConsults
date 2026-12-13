@@ -7,7 +7,7 @@ const REFRESH_COOKIE_NAME = 'refreshToken';
 const getRefreshCookieOptions = () => ({
   httpOnly: true,
   secure: env.NODE_ENV === 'production',
-  sameSite: 'strict' as const,
+  sameSite: env.NODE_ENV === 'production' ? ('none' as const) : ('strict' as const),
   path: '/api/v1/auth',
   maxAge: env.REFRESH_TOKEN_DAYS * 24 * 60 * 60 * 1000,
 });
@@ -95,7 +95,7 @@ export class AuthController {
         res.clearCookie(REFRESH_COOKIE_NAME, {
           httpOnly: true,
           secure: env.NODE_ENV === 'production',
-          sameSite: 'strict',
+          sameSite: env.NODE_ENV === 'production' ? ('none' as const) : ('strict' as const),
           path: '/api/v1/auth',
         });
       }
@@ -110,7 +110,7 @@ export class AuthController {
       res.clearCookie(REFRESH_COOKIE_NAME, {
         httpOnly: true,
         secure: env.NODE_ENV === 'production',
-        sameSite: 'strict',
+        sameSite: env.NODE_ENV === 'production' ? ('none' as const) : ('strict' as const),
         path: '/api/v1/auth',
       });
       res.status(200).json({

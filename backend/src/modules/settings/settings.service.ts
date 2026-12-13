@@ -46,7 +46,10 @@ export class SettingsService {
    */
   async getPublicSettings() {
     const settings = await this.getCachedClinicSettings();
-    const isDemoEnabled = Boolean(env.DEMO_MODE || process.env.DEMO_MODE === 'true');
+    const isDemoEnabled =
+      process.env.DEMO_MODE !== undefined
+        ? process.env.DEMO_MODE.toLowerCase() === 'true' || process.env.DEMO_MODE === '1'
+        : Boolean(env.DEMO_MODE);
     return {
       clinicName: settings.clinicName,
       address: settings.address,

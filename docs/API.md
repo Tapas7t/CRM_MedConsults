@@ -1889,6 +1889,10 @@ All events are emitted strictly after the database write succeeds and wrapped so
 
 ## Public Config & Demo Login Endpoints
 
+### `GET /api/v1/health`
+- **Description**: Lightweight liveness endpoint for hosted health checks (returns `{ status: "ok", timestamp }` with no secrets or database details).
+- **Auth**: Public
+
 ### `GET /api/v1/config/public`
 - **Description**: Returns `{ demoMode: boolean }` indicating whether `DEMO_MODE` is enabled on the server.
 - **Auth**: Public

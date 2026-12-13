@@ -25,6 +25,9 @@ import { reportsRouter } from './modules/reports/reports.routes.js';
 
 export const app = express();
 
+// Trust first proxy (Render, Vercel, reverse proxies) for accurate req.ip and rate limiting
+app.set('trust proxy', 1);
+
 // 1. Security headers
 app.use(helmet());
 
@@ -67,6 +70,16 @@ app.get('/health', (_req: Request, res: Response) => {
   res.status(200).json({
     status: 'ok',
     timestamp: new Date().toISOString(),
+  });
+});
+
+app.get('/api/v1/health', (_req: Request, res: Response) => {
+  res.status(200).json({
+    success: true,
+    data: {
+      status: 'ok',
+      timestamp: new Date().toISOString(),
+    },
   });
 });
 
@@ -123,7 +136,10 @@ app.get('/api/v1', (_req: Request, res: Response) => {
 });
 
 app.get('/api/v1/config/public', (_req: Request, res: Response) => {
-  const demoMode = Boolean(env.DEMO_MODE || process.env.DEMO_MODE === 'true');
+  const demoMode =
+    process.env.DEMO_MODE !== undefined
+      ? process.env.DEMO_MODE.toLowerCase() === 'true' || process.env.DEMO_MODE === '1'
+      : Boolean(env.DEMO_MODE);
   res.status(200).json({
     success: true,
     data: {

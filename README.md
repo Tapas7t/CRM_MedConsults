@@ -4,7 +4,7 @@ MedConsults CRM is a single-clinic customer relationship management (CRM) and ou
 
 ## Project Status
 
-- **Backend (Complete)**: Express 5 and TypeScript API initialized in strict mode, MongoDB Atlas connection with parallel in-memory test runner (`mongodb-memory-server`), 41 REST endpoints fully implemented across auth, users, doctors, patients, leads, appointments (including reception check-in by code `GET /by-code/:code` and `POST /check-in-by-code`), queue, notes, tasks, notifications, reports, settings, and audit logs with comprehensive automated test coverage (239 tests passing).
+- **Backend (Complete)**: Express 5 and TypeScript API in strict mode, MongoDB Atlas connection with parallel in-memory test runner (`mongodb-memory-server`), full REST API + Socket.io live queue + `node-cron` reminders across auth, users, doctors, patients, leads, appointments (including reception check-in by code), queue, notes, tasks, notifications, reports, settings, and audit logs.
 - **Frontend (Patient Journey Complete & Live)**: React 19 single-page application built with Vite, TypeScript strict mode, and Tailwind CSS v4 implementing the Clinical Prestige design system. Full patient journey implemented end-to-end:
   - Doctor Discovery (`/doctors`): Search box with 300ms debounce, 8 specialty chips, "Available today" toggle, URL filter synchronization, initials avatars, loading skeletons, empty state, and retryable error state.
   - Doctor Profile & Booking (`/doctors/:id`): Clinician dossier, qualifications, languages, fee, room, sticky booking panel, 14-day date strip + 30-day picker, morning/afternoon/evening grouped slots, 120-char reason with counter, conflict (409) handling with slot reload and form preservation, auth redirect and state restoration, non-patient message, unverified email banner with resend, and 404 for unapproved doctors.
@@ -203,7 +203,8 @@ For local development and testing, fictional accounts on the reserved domain `me
 
 | Variable | Purpose |
 | --- | --- |
-| VITE_API_BASE_URL | Base URL of the backend API |
+| VITE_API_URL | Base URL of the backend API (also accepts `VITE_API_BASE_URL`) |
+| VITE_SOCKET_URL | Optional Socket.io server origin (defaults to `VITE_API_URL`) |
 
 ## Scripts
 
@@ -221,6 +222,7 @@ For local development and testing, fictional accounts on the reserved domain `me
 | db:seed | tsx scripts/seed.ts | Seeds development database with fictional demo accounts |
 | db:seed:reset | tsx scripts/seed.ts --reset | Resets and reseeds development collections (requires --confirm) |
 | create-admin | tsx scripts/createAdmin.ts | Creates a verified, active admin user from ADMIN_EMAIL and ADMIN_PASSWORD |
+| reset-demo | tsx scripts/resetDemo.ts | Restores demo appointments, leads, and tasks cleanly |
 
 ### Frontend Scripts
 
@@ -230,8 +232,8 @@ For local development and testing, fictional accounts on the reserved domain `me
 | build | tsc -b && vite build | Compiles TypeScript and builds production bundle |
 | preview | vite preview | Previews the production build locally |
 | typecheck | tsc -b --noEmit | Validates TypeScript types across the frontend |
-| lint | tsc -b --noEmit | Validates strict TypeScript linting and type contracts |
-| test | vitest run | Runs 27 automated unit and integration tests |
+| lint | eslint . | Runs ESLint across frontend TypeScript and React hooks rules |
+| test | vitest run | Runs all automated unit and integration tests |
 
 ## API Endpoints Overview
 
@@ -337,12 +339,27 @@ Backend integration tests are executed using Vitest and Supertest. All tests run
 - Secrets, credentials, and private keys reside exclusively in environment files (.env) and are excluded from version control by .gitignore.
 - All patient, practitioner, appointment, and contact data used in this project is strictly fictional demo data.
 
+## Screenshots
+
+Add application screenshots here after capturing your deployment views:
+
+- Public Home & Doctor Discovery: _(add screenshot)_
+- Patient Portal & Digital OPD Pass: _(add screenshot)_
+- Reception Staff Desk & Leads Pipeline: _(add screenshot)_
+- Doctor Live Queue & Consultation Notes: _(add screenshot)_
+- Admin Console & Audit Log: _(add screenshot)_
+
+## Portfolio Demo Disclaimer
+
+MedConsults CRM is a software engineering portfolio demonstration using purely fictional data. It does not provide medical advice, clinical diagnosis, or treatment, and is not intended for real clinical use. Never enable `DEMO_MODE` in a production environment containing real patient or clinic records.
+
 ## Documentation
 
 For full product requirements, data models, business rules, and API specifications, refer to:
 - [docs/PROJECT_SPEC.md](docs/PROJECT_SPEC.md) - Product specifications, business rules, and requirements
 - [docs/API.md](docs/API.md) - REST API endpoint contracts and specifications
 - [docs/FRONTEND.md](docs/FRONTEND.md) - Frontend architecture, tokens, and component guidelines
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) - MongoDB Atlas, Render, and Vercel deployment guide
 - [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) - Phase progression, technical decisions, and operational status
 - [docs/OPTIONAL_FEATURES.md](docs/OPTIONAL_FEATURES.md) - Deferred nice-to-have features and out-of-scope backlog
 
@@ -356,6 +373,6 @@ For full product requirements, data models, business rules, and API specificatio
 - [x] Phase 5: Secondary modules (notes, tasks, activities, notifications, reports, settings, audit log)
 - [x] Phase 6: Frontend design tokens, layout shell, routing, authentication state, 3D hero scene
 - [x] Phase 7: Role-specific screen implementations (Patient, Staff, Doctor and Admin portals complete)
-- [ ] Phase 8: Live OPD queue via WebSockets and automated reminder service
-- [ ] Phase 9: Accessibility review, layout optimization, polish
+- [x] Phase 8: Live OPD queue via Socket.io and automated reminder service (`node-cron`)
+- [x] Phase 9: Accessibility review, SEO, legal pages, demo hardening, deployment readiness
 - [ ] Phase 10: Production deployment and end-to-end verification

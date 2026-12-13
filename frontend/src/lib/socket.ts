@@ -15,7 +15,7 @@ function notifyStatus(next: SocketConnectionStatus) {
 }
 
 function getSocketBaseUrl(): string {
-  return env.VITE_API_BASE_URL.replace(/\/api\/v1\/?$/, '');
+  return (env.VITE_SOCKET_URL || env.VITE_API_BASE_URL).replace(/\/api\/v1\/?$/, '');
 }
 
 export function getSocket(): Socket | null {

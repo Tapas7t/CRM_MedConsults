@@ -1,0 +1,76 @@
+# MedConsults CRM Deployment Guide
+
+This document lists the deployment configuration for hosting the database on **MongoDB Atlas**, the API on **Render**, and the frontend SPA on **Vercel**.
+
+---
+
+## 1. MongoDB Atlas
+
+1. Create a free M0 cluster and a database user with read/write access to your production database (keep `medconsults_crm_test` separate from production).
+2. Restrict Network Access to your Render outbound IPs (or `0.0.0.0/0` only if required by dynamic Render IPs, with strong credentials).
+3. Run index synchronization once against your target database before serving traffic:
+   ```bash
+   npm --prefix backend run db:indexes
+   ```
+4. Create the initial verified administrator account via `backend/scripts/createAdmin.ts`:
+   ```bash
+   npm --prefix backend run create-admin
+   ```
+
+---
+
+## 2. Backend API on Render
+
+- **Root Directory**: `backend`
+- **Build Command**: `npm ci && npm run build`
+- **Start Command**: `npm start`
+- **Health Check Path**: `/api/v1/health`
+
+### Required Backend Environment Variables (names only — never commit values)
+
+| Variable | Notes |
+| --- | --- |
+| `NODE_ENV` | Set to `production` |
+| `PORT` | Provided by Render (default `5000`) |
+| `MONGODB_URI` | Production Atlas connection string |
+| `MONGODB_URI_TEST` | Separate test database URI |
+| `JWT_ACCESS_SECRET` | Random secret, minimum 32 characters (64+ recommended) |
+| `JWT_ACCESS_EXPIRES_IN` | e.g. `15m` |
+| `JWT_REFRESH_EXPIRES_IN` | e.g. `7d` |
+| `REFRESH_TOKEN_DAYS` | Sliding refresh cookie lifetime in days (e.g. `30`) |
+| `REFRESH_GRACE_SECONDS` | Benign refresh race grace window in seconds (e.g. `15`) |
+| `CLIENT_URL` | Deployed Vercel frontend origin (e.g. `https://your-app.vercel.app`) |
+| `CORS_ORIGINS` | Comma-separated allowed origins including the Vercel origin |
+| `SMTP_HOST` | Required in production |
+| `SMTP_PORT` | Required in production |
+| `SMTP_USER` | Required in production |
+| `SMTP_PASS` | Required in production |
+| `EMAIL_FROM` | Required in production |
+| `DEMO_MODE` | Keep `false` (or omit) in any production deployment with real data |
+| `REMINDERS_ENABLED` | `true` to enable the 5-minute reminder scheduler, or `false` |
+| `ADMIN_EMAIL` | Only needed when running `npm run create-admin` |
+| `ADMIN_PASSWORD` | Only needed when running `npm run create-admin` |
+
+### Cross-Site Cookies & Proxy Notes
+- `app.set('trust proxy', 1)` is enabled so Express and rate limiters read `X-Forwarded-For` behind Render's proxy.
+- When `NODE_ENV=production`, refresh cookies are issued with `HttpOnly`, `Secure`, and `SameSite=None` so Vercel (`https://...vercel.app`) can send credentials to Render (`https://...onrender.com`).
+
+### SMTP Port Note for Free Hosting
+- Some free hosting tiers block outbound SMTP ports **25**, **465**, and **587**.
+- Because the email service is provider-neutral and driven strictly by the five SMTP environment variables (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`), you can switch providers without code changes — for example, **Brevo** on port **`2525`** as a fallback when standard SMTP ports are blocked.
+
+---
+
+## 3. Frontend SPA on Vercel
+
+- **Root Directory**: `frontend`
+- **Build Command**: `npm ci && npm run build`
+- **Output Directory**: `dist`
+- **SPA Routing**: Configured via [frontend/vercel.json](../frontend/vercel.json) (`/(.*) -> /index.html`).
+
+### Required Frontend Environment Variables (names only)
+
+| Variable | Notes |
+| --- | --- |
+| `VITE_API_URL` | Full Render API origin (no trailing slash) |
+| `VITE_SOCKET_URL` | Full Render Socket.io origin (usually identical to `VITE_API_URL`) |

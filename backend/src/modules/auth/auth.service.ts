@@ -519,7 +519,10 @@ export class AuthService {
    * Strictly uses fixed seed emails; never accepts an email from client.
    */
   async demoLogin(role: string, ip?: string) {
-    const isDemoEnabled = Boolean(env.DEMO_MODE || process.env.DEMO_MODE === 'true');
+    const isDemoEnabled =
+      process.env.DEMO_MODE !== undefined
+        ? process.env.DEMO_MODE.toLowerCase() === 'true' || process.env.DEMO_MODE === '1'
+        : Boolean(env.DEMO_MODE);
     if (!isDemoEnabled) {
       throw new AppError(404, 'NOT_FOUND', 'Demo mode is disabled on this server.');
     }

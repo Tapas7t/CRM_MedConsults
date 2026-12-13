@@ -24,14 +24,14 @@ describe('Demo Mode & Demo Login Integration Tests', () => {
   });
 
   afterAll(async () => {
-    delete process.env.DEMO_MODE;
+    process.env.DEMO_MODE = 'false';
     delete process.env.RATE_LIMIT_MAX_DEMO;
     await disconnectTestDB();
   });
 
   beforeEach(async () => {
     await clearTestDB();
-    delete process.env.DEMO_MODE;
+    process.env.DEMO_MODE = 'false';
     delete process.env.RATE_LIMIT_MAX_DEMO;
   });
 
