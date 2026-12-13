@@ -15,13 +15,12 @@ export function AuthLayout() {
 
       {/* Top Header */}
       <header className="h-16 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between shrink-0">
-        <Link to="/" className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-primary to-secondary flex items-center justify-center text-white font-bold text-sm shadow-xs">
-            MC
-          </div>
-          <span className="font-headline font-bold text-on-surface tracking-tight text-base">
-            MedConsults
-          </span>
+        <Link to="/" className="flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary rounded-lg p-1">
+          <img
+            src="/logo.png"
+            alt="MedConsults"
+            className="h-6 w-auto object-contain"
+          />
         </Link>
 
         <Link

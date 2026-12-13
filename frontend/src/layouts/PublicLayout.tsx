@@ -90,19 +90,17 @@ export function PublicLayout() {
           {/* Left: Logo and Brand */}
           <Link
             to="/"
-            className="flex items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary rounded-lg p-1"
+            className="flex flex-col items-start focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary rounded-lg p-1"
           >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-secondary flex items-center justify-center text-white shadow-sm font-headline font-bold text-lg">
-              MC
-            </div>
-            <div className="flex flex-col">
-              <span className="font-headline text-lg text-on-surface font-bold tracking-tight leading-tight">
-                MedConsults
-              </span>
-              <span className="text-[10px] tracking-widest text-secondary font-semibold uppercase">
-                BOOK • CONSULT • CARE
-              </span>
-            </div>
+            <img
+              src="/logo.png"
+              alt="MedConsults"
+              className="h-6 sm:h-7 w-auto object-contain"
+            />
+            <span className="sr-only">MedConsults</span>
+            <span className="text-[10px] tracking-widest text-secondary font-semibold uppercase mt-0.5">
+              BOOK • CONSULT • CARE
+            </span>
           </Link>
 
           {/* Centre: Main Navigation Links (Desktop Frosted Glass Capsule) */}
@@ -390,13 +388,12 @@ export function PublicLayout() {
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
           {/* Column 1: Brand & Accreditation */}
           <div className="flex flex-col gap-3 lg:col-span-1">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-primary to-secondary text-white flex items-center justify-center font-bold text-base shadow-xs">
-                MC
-              </div>
-              <span className="font-headline text-lg font-bold text-on-surface">
-                MedConsults
-              </span>
+            <div className="flex items-center">
+              <img
+                src="/logo.png"
+                alt="MedConsults"
+                className="h-6 w-auto object-contain"
+              />
             </div>
             <p className="text-xs text-secondary font-semibold tracking-widest uppercase">
               Book • Consult • Care

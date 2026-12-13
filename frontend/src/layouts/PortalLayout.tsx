@@ -653,15 +653,19 @@ export function PortalLayout() {
             title="MedConsults home"
             className="flex items-center gap-3 p-1 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2 focus-visible:ring-offset-surface-container transition-all group min-w-0"
           >
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-secondary to-primary flex items-center justify-center text-white font-headline font-bold text-base shadow-sm shrink-0">
-              MC
-            </div>
-            {!isCollapsed && (
-              <div className="flex flex-col min-w-0">
-                <span className="font-headline font-bold text-on-surface text-base leading-tight group-hover:text-primary transition-colors truncate">
-                  MedConsults
-                </span>
-                <span className="text-[10px] font-semibold text-on-surface-variant uppercase tracking-wider mt-0.5 truncate">
+            {isCollapsed ? (
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-secondary to-primary flex items-center justify-center text-white font-headline font-bold text-base shadow-sm shrink-0">
+                MC
+              </div>
+            ) : (
+              <div className="flex flex-col items-start min-w-0">
+                <img
+                  src="/logo.png"
+                  alt="MedConsults"
+                  className="h-5 w-auto object-contain"
+                />
+                <span className="sr-only">MedConsults</span>
+                <span className="text-[10px] font-semibold text-on-surface-variant uppercase tracking-wider mt-1 truncate">
                   {navConfig.title}
                 </span>
               </div>
@@ -1054,12 +1058,14 @@ export function PortalLayout() {
                 to="/"
                 onClick={() => setMobileDrawerOpen(false)}
                 aria-label="MedConsults home"
-                className="flex items-center gap-2.5"
+                className="flex flex-col items-start"
               >
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-secondary to-primary flex items-center justify-center font-bold text-sm text-white">
-                  MC
-                </div>
-                <span className="font-headline font-bold text-on-surface text-sm">
+                <img
+                  src="/logo.png"
+                  alt="MedConsults"
+                  className="h-5 w-auto object-contain"
+                />
+                <span className="text-[10px] font-semibold text-on-surface-variant uppercase tracking-wider mt-0.5">
                   {navConfig.title}
                 </span>
               </Link>
