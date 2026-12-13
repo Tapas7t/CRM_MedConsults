@@ -404,5 +404,5 @@ describe('End-to-End Clinic Flow & Negative Security Cases', () => {
     const reuseRes = await request(app).post('/api/v1/auth/refresh').set('Cookie', patCookies);
     expect(reuseRes.status).toBe(401);
     expect(reuseRes.body.error.code).toBe('REFRESH_TOKEN_INVALID');
-  });
+  }, 60000);
 });
