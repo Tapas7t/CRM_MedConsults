@@ -158,6 +158,7 @@ export async function runSeed(options: SeedOptions = {}) {
       role: 'admin',
       status: 'active',
       emailVerified: true,
+      isDemo: true,
       failedLogins: 0,
       refreshTokenHashes: [],
     });
@@ -166,6 +167,7 @@ export async function runSeed(options: SeedOptions = {}) {
     admin.passwordHash = passwordHash;
     admin.status = 'active';
     admin.emailVerified = true;
+    admin.isDemo = true;
     await admin.save();
   }
 
@@ -181,6 +183,7 @@ export async function runSeed(options: SeedOptions = {}) {
       role: 'staff',
       status: 'active',
       emailVerified: true,
+      isDemo: true,
       failedLogins: 0,
       refreshTokenHashes: [],
     });
@@ -190,28 +193,29 @@ export async function runSeed(options: SeedOptions = {}) {
     staff.passwordHash = passwordHash;
     staff.status = 'active';
     staff.emailVerified = true;
+    staff.isDemo = true;
     await staff.save();
   }
 
-  // 2b. Seed Secondary Staff User (staff1)
-  const staff1Email = 'staff1@gmail.com';
+  // 2b. Seed Secondary Staff User (Kavita Kulkarni)
+  const staff1Email = 'kavita.kulkarni@medconsults.example';
   let staff1 = await UserModel.findOne({ email: staff1Email });
-  const staff1PasswordHash = await hashPassword('Tapas@123');
   if (!staff1) {
     staff1 = await UserModel.create({
-      name: 'staff1',
+      name: 'Kavita Kulkarni',
       email: staff1Email,
       phone: '+919820011002',
-      passwordHash: staff1PasswordHash,
+      passwordHash,
       role: 'staff',
       status: 'active',
       emailVerified: true,
+      isDemo: true,
       failedLogins: 0,
       refreshTokenHashes: [],
     });
   } else {
-    staff1.name = 'staff1';
-    staff1.passwordHash = staff1PasswordHash;
+    staff1.name = 'Kavita Kulkarni';
+    staff1.passwordHash = passwordHash;
     staff1.status = 'active';
     staff1.emailVerified = true;
     staff1.isDeleted = false;
@@ -457,6 +461,7 @@ export async function runSeed(options: SeedOptions = {}) {
       role: 'patient',
       status: 'active',
       emailVerified: true,
+      isDemo: true,
       failedLogins: 0,
       refreshTokenHashes: [],
     });
@@ -465,6 +470,7 @@ export async function runSeed(options: SeedOptions = {}) {
     demoPatientUser.phone = '+919820112233';
     demoPatientUser.passwordHash = passwordHash;
     demoPatientUser.emailVerified = true;
+    demoPatientUser.isDemo = true;
     await demoPatientUser.save();
   }
 
@@ -1011,7 +1017,7 @@ export async function runSeed(options: SeedOptions = {}) {
         userId: seedPatients[0].userId,
         type: 'appointment_booked',
         title: 'Appointment Confirmed',
-        message: 'Your appointment with Dr. Rajesh Kulkarni has been confirmed.',
+        message: 'Your appointment with Dr. Tapas has been confirmed.',
         link: '/appointments',
         read: true,
       });
@@ -1030,7 +1036,7 @@ export async function runSeed(options: SeedOptions = {}) {
       userId: admin._id,
       type: 'doctor_pending',
       title: 'Doctor Registration Pending Review',
-      message: 'Dr. Anand Dighe has registered and requires profile review.',
+      message: 'Dr. Aniket Shinde has registered and requires profile review.',
       link: '/doctors',
       read: false,
     });

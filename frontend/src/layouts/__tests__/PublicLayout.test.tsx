@@ -157,5 +157,7 @@ describe('PublicLayout Header & Navigation', () => {
     });
 
     expect(screen.getByRole('button', { name: /Try a Demo/i })).toBeInTheDocument();
+    expect(screen.getByTestId('demo-banner')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Cookie Notice/i })).toHaveAttribute('href', '/cookies');
   });
 });

@@ -2,6 +2,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './auth/AuthContext';
 import { ToastProvider } from './components/ui/Toast';
+import { ScrollToTop } from './components/ScrollToTop';
 import { ErrorBoundary } from './pages/error/ErrorBoundary';
 import { AppRoutes } from './routes';
 
@@ -21,6 +22,7 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <ToastProvider>
           <BrowserRouter>
+            <ScrollToTop />
             <AuthProvider>
               <AppRoutes />
             </AuthProvider>

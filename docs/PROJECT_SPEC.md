@@ -91,7 +91,7 @@ medconsults-crm/
 
 ## 5. Environment variables
 
-Backend (`.env`, validated by Zod at startup; the app crashes on bad config): `NODE_ENV`, `PORT`, `MONGODB_URI`, `MONGODB_URI_TEST`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` (different, 64+ chars each), `JWT_ACCESS_EXPIRES_IN`, `JWT_REFRESH_EXPIRES_IN`, `CLIENT_URL`, `CORS_ORIGINS`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, optional `SENTRY_DSN`.
+Backend (`.env`, validated by Zod at startup; the app crashes on bad config): `NODE_ENV`, `PORT`, `MONGODB_URI`, `MONGODB_URI_TEST`, `JWT_ACCESS_SECRET` (32+ chars), `JWT_ACCESS_EXPIRES_IN`, `JWT_REFRESH_EXPIRES_IN`, `CLIENT_URL`, `CORS_ORIGINS`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `DEMO_MODE`, `REMINDERS_ENABLED`, optional `SENTRY_DSN`.
 
 Frontend (`.env`, validated by Zod): `VITE_API_BASE_URL`.
 
@@ -262,7 +262,7 @@ Choose one home page variant and one patient dashboard variant before building t
 | 6 | Frontend foundation: design tokens, layouts, auth, routing | Login works for all roles |
 | 7 | Screens per role, wired to the API | Role flows work end to end |
 | 8 | Live OPD queue (Socket.io), reminders (cron) (done) | Queue updates without refresh |
-| 9 | Cleanup pass, accessibility, SEO, privacy and terms pages | Cleanup list cleared |
+| 9 | Cleanup pass, accessibility, SEO, privacy and terms pages (done) | Cleanup list cleared |
 | 10 | Deploy and final end-to-end test | Live demo works |
 
 ## 15. UI cleanup list (do in phase 9)

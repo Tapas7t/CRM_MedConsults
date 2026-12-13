@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Link, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth, getDefaultRouteForRole } from '../auth/AuthContext';
 import { usePublicSettings } from '../lib/usePublicSettings';
+import { usePublicConfig } from '../lib/usePublicConfig';
 import { DemoMenu } from '../components/DemoMenu';
 import { Button } from '../components/ui/Button';
 import { Avatar } from '../components/ui/Avatar';
@@ -9,6 +10,7 @@ import { Avatar } from '../components/ui/Avatar';
 export function PublicLayout() {
   const { user, isAuthenticated, logout } = useAuth();
   const { data: settings } = usePublicSettings();
+  const { data: publicConfig } = usePublicConfig();
   const navigate = useNavigate();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -60,7 +62,7 @@ export function PublicLayout() {
   const clinicAddress = settings?.address || '14 Turner Road, Bandra West, Mumbai 400050';
   const clinicHours = settings?.workingHours || 'Monday – Saturday: 08:00 AM – 08:00 PM, Sunday: Closed';
   const clinicPhone = settings?.phone || '+91 98201 22334';
-  const demoEnabled = Boolean(settings?.demoEnabled);
+  const demoEnabled = Boolean(publicConfig?.demoMode || settings?.demoEnabled);
 
   return (
     <div className="min-h-screen flex flex-col bg-surface font-sans text-on-surface">
@@ -71,6 +73,16 @@ export function PublicLayout() {
       >
         Skip to main content
       </a>
+
+      {demoEnabled && (
+        <div
+          data-testid="demo-banner"
+          role="status"
+          className="bg-secondary-container/80 text-on-secondary-container border-b border-outline-variant/40 px-4 py-1.5 text-center text-xs font-medium"
+        >
+          <span className="font-bold">Demo mode:</span> Fictional clinic data only — not for real medical advice or clinical use.
+        </div>
+      )}
 
       {/* Sticky Header with Safe-Area Inset Handling */}
       <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-xl shadow-xs border-b border-teal-100/70 pt-[env(safe-area-inset-top,0px)]">
@@ -469,20 +481,20 @@ export function PublicLayout() {
             </span>
             <div className="flex flex-col gap-2">
               <p className="text-xs text-on-surface-variant leading-relaxed">
-                <span className="font-semibold text-on-surface">Headquarters:</span> {clinicAddress}
+                <span className="font-semibold text-on-surface">Clinic:</span> {clinicAddress}
               </p>
               <p className="text-xs text-on-surface-variant">
                 <span className="font-semibold text-on-surface">Hours:</span> {clinicHours}
               </p>
               <p className="text-xs text-on-surface-variant">
-                <span className="font-semibold text-on-surface">Desk:</span> 24/7 Verification &amp; Care Ops ({clinicPhone})
+                <span className="font-semibold text-on-surface">Reception Desk:</span> {clinicPhone}
               </p>
               <p className="text-xs text-on-surface-variant">
                 <span className="font-semibold text-on-surface">Direct:</span> contact@medconsults.demo
               </p>
               <div className="mt-1 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-teal-50 border border-teal-200/80 text-primary text-[11px] font-semibold w-fit shadow-xs">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                <span>OPD Care Network Online</span>
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" aria-hidden="true" />
+                <span>Bandra West Clinic</span>
               </div>
             </div>
           </div>
@@ -500,12 +512,16 @@ export function PublicLayout() {
               Terms of Service
             </Link>
             <span>•</span>
+            <Link to="/cookies" className="hover:text-primary transition-colors">
+              Cookie Notice
+            </Link>
+            <span>•</span>
             <Link to="/terms" className="hover:text-primary transition-colors">
               Medical Disclaimer
             </Link>
             <span>•</span>
-            <a href="/#how-it-works" className="text-secondary hover:underline transition-colors font-medium">
-              Pay at Clinic Guarantee
+            <a href="/#how-it-works" className="text-primary hover:underline transition-colors font-medium">
+              Pay at Clinic
             </a>
           </div>
         </div>

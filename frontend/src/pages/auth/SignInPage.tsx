@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, getDefaultRouteForRole } from '../../auth/AuthContext';
 import { usePublicSettings } from '../../lib/usePublicSettings';
+import { usePublicConfig } from '../../lib/usePublicConfig';
 import { useDocumentMeta } from '../../lib/seo';
 import { DemoMenu } from '../../components/DemoMenu';
 import { Button } from '../../components/ui/Button';
@@ -27,6 +28,7 @@ export function SignInPage() {
 
   const { login } = useAuth();
   const { data: settings } = usePublicSettings();
+  const { data: publicConfig } = usePublicConfig();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -90,7 +92,7 @@ export function SignInPage() {
     }
   };
 
-  const demoEnabled = Boolean(settings?.demoEnabled);
+  const demoEnabled = Boolean(publicConfig?.demoMode || settings?.demoEnabled);
 
   return (
     <Card variant="elevated" padding="lg" className="w-full flex flex-col gap-6">

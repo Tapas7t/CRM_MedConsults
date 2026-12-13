@@ -124,6 +124,15 @@ export function PatientProfilePage() {
         </p>
       </div>
 
+      {user?.isDemo && (
+        <div
+          role="note"
+          className="p-3.5 rounded-2xl bg-secondary-container/50 border border-outline-variant/40 text-xs text-on-secondary-container"
+        >
+          <span className="font-bold">Demo account:</span> Email, password, and account deletion controls are disabled for demo accounts.
+        </div>
+      )}
+
       {/* Email Verification Banner */}
       {user && !user.emailVerified && (
         <div className="p-4 rounded-2xl bg-warning-container/30 border border-warning/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">

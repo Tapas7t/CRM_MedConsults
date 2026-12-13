@@ -300,6 +300,7 @@ export class AuthService {
         role: user.role,
         emailVerified: user.emailVerified,
         status: user.status,
+        isDemo: Boolean(user.isDemo),
         ...(approvalStatus ? { approvalStatus } : {}),
       },
     };
@@ -441,7 +442,7 @@ export class AuthService {
     };
 
     const user = await UserModel.findOne({ email, isDeleted: false });
-    if (!user) {
+    if (!user || user.isDemo || isDemoAccountEmail(user.email)) {
       return genericResponse;
     }
 
@@ -484,6 +485,10 @@ export class AuthService {
       throw new AppError(400, 'INVALID_REQUEST', 'Associated user account not found.');
     }
 
+    if (user.isDemo || isDemoAccountEmail(user.email)) {
+      throw new AppError(403, 'FORBIDDEN', 'Demo accounts cannot change their password.');
+    }
+
     tokenDoc.usedAt = new Date();
     await tokenDoc.save();
 
@@ -519,24 +524,28 @@ export class AuthService {
       throw new AppError(404, 'NOT_FOUND', 'Demo mode is disabled on this server.');
     }
 
-    const DEMO_EMAILS: Record<string, string> = {
-      patient: 'patient@medconsults.example',
-      doctor: 'dr1@medconsults.example',
-      staff: 'staff@medconsults.example',
-      admin: 'admin@medconsults.example',
+    const DEMO_EMAILS: Record<string, string[]> = {
+      patient: ['patient@medconsults.example'],
+      doctor: ['dr1@medconsults.example', 'dr1@gmail.com', 'dr2@medconsults.example'],
+      staff: ['staff@medconsults.example'],
+      admin: ['admin@medconsults.example'],
     };
 
-    const targetEmail = DEMO_EMAILS[role];
-    if (!targetEmail) {
+    const candidateEmails = DEMO_EMAILS[role];
+    if (!candidateEmails) {
       throw new AppError(400, 'VALIDATION_ERROR', `Invalid demo role: ${role}`);
     }
 
-    const user = await UserModel.findOne({ email: targetEmail, isDeleted: false });
+    let user = null;
+    for (const candidate of candidateEmails) {
+      user = await UserModel.findOne({ email: candidate, isDeleted: false });
+      if (user) break;
+    }
     if (!user) {
       throw new AppError(
         404,
         'NOT_FOUND',
-        `Seeded demo account for role "${role}" (${targetEmail}) was not found in the database. Please run the database seed script.`
+        `Seeded demo account for role "${role}" (${candidateEmails[0]}) was not found in the database. Please run the database seed script.`
       );
     }
 
@@ -559,7 +568,7 @@ export class AuthService {
       entityType: 'User',
       entityId: user._id.toString(),
       ip,
-      meta: { mode: 'demo', demoRole: role },
+      meta: { mode: 'demo', demoRole: role, isDemo: true },
       at: new Date(),
     });
 
@@ -582,11 +591,24 @@ export class AuthService {
         role: user.role,
         status: user.status,
         emailVerified: user.emailVerified,
+        isDemo: Boolean(user.isDemo),
         approvalStatus,
         createdAt: user.createdAt,
       },
     };
   }
+}
+
+export const DEMO_ACCOUNT_EMAILS = new Set([
+  'patient@medconsults.example',
+  'dr1@medconsults.example',
+  'dr1@gmail.com',
+  'staff@medconsults.example',
+  'admin@medconsults.example',
+]);
+
+export function isDemoAccountEmail(email: string): boolean {
+  return DEMO_ACCOUNT_EMAILS.has(email.trim().toLowerCase());
 }
 
 export const authService = new AuthService();

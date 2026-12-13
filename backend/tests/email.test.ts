@@ -1,7 +1,15 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeAll, afterAll, beforeEach } from 'vitest';
 import type { Transporter } from 'nodemailer';
+import request from 'supertest';
+import { app } from '../src/app.js';
 import { emailService, escapeHtml } from '../src/services/email.service.js';
 import { envSchema } from '../src/config/env.js';
+import { connectTestDB, clearTestDB, disconnectTestDB } from './testHelper.js';
+import { UserModel } from '../src/modules/user/user.model.js';
+import { Doctor } from '../src/modules/doctor/doctor.model.js';
+import { Patient } from '../src/modules/patient/patient.model.js';
+import { Appointment } from '../src/modules/appointment/appointment.model.js';
+import { signAccess } from '../src/utils/jwt.js';
 
 describe('Email Service & Templates', () => {
   afterEach(() => {
@@ -152,5 +160,89 @@ describe('Email Service & Templates', () => {
     if (validProd.success) {
       expect(validProd.data.REMINDERS_ENABLED).toBe(true);
     }
+  });
+});
+
+describe('Email Failure Isolation on Booking', () => {
+  beforeAll(async () => {
+    await connectTestDB();
+  });
+
+  afterAll(async () => {
+    await disconnectTestDB();
+  });
+
+  beforeEach(async () => {
+    await clearTestDB();
+    emailService.setTransporterForTesting(null);
+    vi.restoreAllMocks();
+  });
+
+  it('never breaks appointment booking when SMTP delivery fails', async () => {
+    const failingTransporter = {
+      sendMail: vi.fn().mockRejectedValue(Object.assign(new Error('SMTP down'), { code: 'ECONNREFUSED' })),
+    } as unknown as Transporter;
+    emailService.setTransporterForTesting(failingTransporter);
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const docUser = await UserModel.create({
+      name: 'Dr. MailFail',
+      email: 'dr.mailfail@test.com',
+      passwordHash: 'hash',
+      role: 'doctor',
+      status: 'active',
+      emailVerified: true,
+    });
+    const doctor = await Doctor.create({
+      userId: docUser._id,
+      specialty: 'Cardiology',
+      registrationNo: 'MMC-MF-001',
+      experienceYears: 5,
+      consultationFee: 600,
+      clinicRoom: 'Room 101',
+      approvalStatus: 'approved',
+      slotMinutes: 15,
+      weeklyAvailability: [0, 1, 2, 3, 4, 5, 6].map((dayOfWeek) => ({
+        dayOfWeek,
+        slots: [{ start: '09:00', end: '17:00' }],
+      })),
+    });
+
+    const patUser = await UserModel.create({
+      name: 'MailFail Patient',
+      email: 'pat.mailfail@test.com',
+      passwordHash: 'hash',
+      role: 'patient',
+      status: 'active',
+      emailVerified: true,
+    });
+    await Patient.create({
+      userId: patUser._id,
+      name: 'MailFail Patient',
+      email: 'pat.mailfail@test.com',
+      phone: '+919820100999',
+      patientCode: 'P-MF-001',
+    });
+
+    // Tomorrow 10:00 AM IST (+05:30)
+    const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const dateStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(tomorrow);
+    const startIso = `${dateStr}T10:00:00+05:30`;
+
+    const token = signAccess({ userId: patUser._id.toString(), role: 'patient' });
+    const res = await request(app)
+      .post('/api/v1/appointments')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        doctorId: doctor._id.toString(),
+        start: startIso,
+        reason: 'Follow-up check',
+      });
+
+    expect(res.status).toBe(201);
+    expect(res.body.success).toBe(true);
+    const created = await Appointment.findById(res.body.data.appointment._id);
+    expect(created).not.toBeNull();
+    expect(errorSpy).toHaveBeenCalled();
   });
 });

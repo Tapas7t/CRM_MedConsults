@@ -131,5 +131,12 @@ describe('useRealtime & Polling Fallback', () => {
     });
     expect(screen.getByTestId('polling-ms').textContent).toBe('15000');
     expect(screen.getByText('Reconnecting')).toBeTruthy();
+
+    // Connected again -> polling disabled + Reconnecting chip clears
+    act(() => {
+      setMockSocketStatus('connected');
+    });
+    expect(screen.getByTestId('polling-ms').textContent).toBe('false');
+    expect(screen.queryByText('Reconnecting')).toBeNull();
   });
 });

@@ -54,6 +54,9 @@ const PrivacyPage = lazy(() =>
 const TermsPage = lazy(() =>
   import('../pages/public/TermsPage').then((m) => ({ default: m.TermsPage }))
 );
+const CookiePage = lazy(() =>
+  import('../pages/public/CookiePage').then((m) => ({ default: m.CookiePage }))
+);
 
 // Lazy-loaded Patient Portal Pages
 const PatientOverviewPage = lazy(() =>
@@ -206,6 +209,7 @@ export function AppRoutes() {
           <Route path="/appointments/:id/confirmed" element={<BookingConfirmedPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />
+          <Route path="/cookies" element={<CookiePage />} />
         </Route>
 
         {/* Public Authentication Layout */}

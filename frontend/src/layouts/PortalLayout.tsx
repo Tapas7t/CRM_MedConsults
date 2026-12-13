@@ -10,6 +10,7 @@ import { NotificationBell } from '../components/notifications/NotificationBell';
 import { RouteErrorBoundary } from '../components/RouteErrorBoundary';
 import { DoctorApprovalGate } from '../pages/doctor/DoctorApprovalGate';
 import { api } from '../lib/api';
+import { usePublicSettings } from '../lib/usePublicSettings';
 import { useRealtime } from '../lib/useRealtime';
 import type {
   UserRole,
@@ -283,6 +284,7 @@ export function PortalLayout() {
   }
 
   // Live queries for "Clinic now" glass card (staff and admin)
+  const { data: publicSettings } = usePublicSettings();
   const { isConnected: isRealtimeConnected, connectionStatus } = useRealtime();
   const isStaff = user?.role === 'staff';
   const isAdmin = user?.role === 'admin';
@@ -1294,8 +1296,11 @@ export function PortalLayout() {
             </nav>
           </div>
 
-          {/* Right: Reconnecting indicator (when socket drops) + Clinic Name */}
+          {/* Right: Demo chip + Reconnecting indicator + Clinic Name */}
           <div className="flex items-center gap-3">
+            {user?.isDemo && (
+              <StatusChip label="Demo" variant="info" size="sm" />
+            )}
             {connectionStatus === 'reconnecting' && (
               <StatusChip label="Reconnecting" variant="warning" size="sm" pulse />
             )}
@@ -1304,6 +1309,17 @@ export function PortalLayout() {
             </span>
           </div>
         </header>
+
+        {(user?.isDemo || publicSettings?.demoEnabled) && (
+          <div
+            data-testid="demo-banner"
+            role="status"
+            className="bg-secondary-container/75 text-on-secondary-container border-b border-outline-variant/40 px-6 py-1.5 text-xs font-medium flex items-center justify-center gap-2"
+          >
+            <span className="font-bold">Demo mode</span>
+            <span>Fictional clinic data only — password, email, and account deletion controls are disabled.</span>
+          </div>
+        )}
 
         {/* Content Viewport with strict spacing tokens: 24px (32px from 1280px up), 24px gap */}
         <main className="flex-1 p-6 xl:p-8 max-w-7xl mx-auto w-full min-w-0 overflow-x-hidden [scrollbar-gutter:stable]">

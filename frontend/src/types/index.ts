@@ -10,6 +10,7 @@ export interface User {
   role: UserRole;
   emailVerified: boolean;
   status: UserStatus;
+  isDemo?: boolean;
   createdAt: string;
   updatedAt: string;
 }

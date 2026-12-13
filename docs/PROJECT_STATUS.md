@@ -18,7 +18,7 @@ This document tracks implementation progress, build phases, operational procedur
 | 9 | Screens per role: Doctor Portal Complete (Overview, Live Queue, Calendar, Availability & Leave Manager, Tasks, Profile, Patients Directory, Patient Workspace, Consultation Notes & Editor, Notes Center, Approval Gate) | All doctor portal part 1 & part 2 tests pass; parity verified; browser verified | Done |
 | 10 | Screens per role: Admin Portal (Overview, Doctor approvals, Appointments, Doctors, Users, Reports, Settings, Audit log) | All admin portal tests pass; STYLE LOCK and staff parity tests pass | Done |
 | 11 | Live OPD queue (Socket.io), reminders (cron) | Queue updates without refresh | Done |
-| 12 | Cleanup pass, accessibility, SEO, privacy and terms pages | Cleanup list cleared | Not started |
+| 12 | Cleanup pass, accessibility, SEO, privacy and terms pages | Cleanup list cleared | Done |
 | 13 | Deploy and final end-to-end test | Live demo works | Not started |
 
 ## 2. How to Run

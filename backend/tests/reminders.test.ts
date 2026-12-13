@@ -192,4 +192,57 @@ describe('Reminder Scheduler Service', () => {
     expect(r3.processed24h).toBe(0);
     expect(emailSpy).toHaveBeenCalledTimes(1);
   });
+
+  it('enforces exact boundary edges for 24h (23.5h-24.5h) and 2h (1.5h-2.5h) windows', async () => {
+    const now = new Date('2026-12-24T10:00:00.000Z');
+    const createAtOffset = async (offsetMs: number) => {
+      const n = seq++;
+      const start = new Date(now.getTime() + offsetMs);
+      const end = new Date(start.getTime() + 30 * 60 * 1000);
+      const createdAt = new Date(start.getTime() - 48 * HOUR_MS);
+      const apt = await Appointment.create({
+        patientId: verifiedPatientId,
+        doctorId,
+        start,
+        end,
+        queueDate: '2026-12-25',
+        tokenNumber: n,
+        appointmentCode: `APT-EDGE-${n}`,
+        status: 'booked',
+        source: 'website',
+        fee: 500,
+      });
+      await Appointment.collection.updateOne(
+        { _id: apt._id },
+        { $set: { createdAt, updatedAt: createdAt } }
+      );
+      return apt;
+    };
+
+    const in24Low = await createAtOffset(23.5 * HOUR_MS + 1000);
+    const in24High = await createAtOffset(24.5 * HOUR_MS - 1000);
+    const out24Low = await createAtOffset(23.5 * HOUR_MS - 1000);
+    const out24High = await createAtOffset(24.5 * HOUR_MS + 1000);
+
+    const in2Low = await createAtOffset(1.5 * HOUR_MS + 1000);
+    const in2High = await createAtOffset(2.5 * HOUR_MS - 1000);
+    const out2Low = await createAtOffset(1.5 * HOUR_MS - 1000);
+    const out2High = await createAtOffset(2.5 * HOUR_MS + 1000);
+
+    const emailSpy = vi.spyOn(emailService, 'sendReminderEmail').mockResolvedValue();
+    const result = await runReminderSweep(now, { enabled: true });
+
+    expect(result).toEqual({ processed24h: 2, processed2h: 2, skipped: false });
+    expect(emailSpy).toHaveBeenCalledTimes(4);
+
+    expect((await Appointment.findById(in24Low._id))?.reminder24SentAt).toBeInstanceOf(Date);
+    expect((await Appointment.findById(in24High._id))?.reminder24SentAt).toBeInstanceOf(Date);
+    expect((await Appointment.findById(out24Low._id))?.reminder24SentAt).toBeUndefined();
+    expect((await Appointment.findById(out24High._id))?.reminder24SentAt).toBeUndefined();
+
+    expect((await Appointment.findById(in2Low._id))?.reminder2SentAt).toBeInstanceOf(Date);
+    expect((await Appointment.findById(in2High._id))?.reminder2SentAt).toBeInstanceOf(Date);
+    expect((await Appointment.findById(out2Low._id))?.reminder2SentAt).toBeUndefined();
+    expect((await Appointment.findById(out2High._id))?.reminder2SentAt).toBeUndefined();
+  });
 });

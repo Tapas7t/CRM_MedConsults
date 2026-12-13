@@ -72,8 +72,8 @@ async function processWindow(
       _id: patient.userId,
       isDeleted: false,
       status: 'active',
-    }).select('emailVerified');
-    if (!user || !user.emailVerified) {
+    }).select('emailVerified isDemo');
+    if (!user || !user.emailVerified || user.isDemo) {
       continue;
     }
 

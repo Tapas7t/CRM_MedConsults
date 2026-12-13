@@ -122,6 +122,16 @@ app.get('/api/v1', (_req: Request, res: Response) => {
   });
 });
 
+app.get('/api/v1/config/public', (_req: Request, res: Response) => {
+  const demoMode = Boolean(env.DEMO_MODE || process.env.DEMO_MODE === 'true');
+  res.status(200).json({
+    success: true,
+    data: {
+      demoMode,
+    },
+  });
+});
+
 // Global path parameter validator for :id
 app.param('id', (_req, _res, next, id) => {
   if (!/^[0-9a-fA-F]{24}$/.test(id)) {

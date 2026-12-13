@@ -1,5 +1,14 @@
 import nodemailer, { type Transporter } from 'nodemailer';
+import mongoose from 'mongoose';
 import { env } from '../config/env.js';
+
+const DEMO_SKIP_EMAILS = new Set([
+  'patient@medconsults.example',
+  'dr1@medconsults.example',
+  'dr1@gmail.com',
+  'staff@medconsults.example',
+  'admin@medconsults.example',
+]);
 
 export function escapeHtml(value: string): string {
   return value
@@ -86,6 +95,24 @@ class EmailService {
     backoffMs = 250,
   }: SendMailOptions): Promise<boolean> {
     this.lastMail = { to, subject, text, html, link };
+
+    // Never send real SMTP emails to demo accounts
+    const normalizedTo = to.trim().toLowerCase();
+    let isDemoRecipient = DEMO_SKIP_EMAILS.has(normalizedTo);
+    if (!isDemoRecipient && mongoose.connection.readyState === 1 && mongoose.connection.db) {
+      try {
+        const found = await mongoose.connection.db
+          .collection('users')
+          .findOne({ email: normalizedTo, isDemo: true }, { projection: { _id: 1 } });
+        isDemoRecipient = Boolean(found);
+      } catch {
+        // Ignore lookup error
+      }
+    }
+    if (isDemoRecipient) {
+      console.log(`[EMAIL DEMO SKIPPED] template=${template}`);
+      return true;
+    }
 
     if (!this.transporter) {
       if (env.NODE_ENV === 'development' || env.NODE_ENV === 'test') {
