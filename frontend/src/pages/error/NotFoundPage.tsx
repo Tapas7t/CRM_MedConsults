@@ -3,8 +3,8 @@ import { Button } from '../../components/ui/Button';
 
 export function NotFoundPage() {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-surface">
-      <div className="w-16 h-16 rounded-3xl bg-surface-container flex items-center justify-center text-secondary mb-4 shadow-sm">
+    <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-surface-container-low">
+      <div className="w-16 h-16 rounded-3xl bg-teal-50 border border-teal-200/80 flex items-center justify-center text-secondary mb-4 shadow-sm">
         <span className="material-symbols-outlined text-4xl">travel_explore</span>
       </div>
 

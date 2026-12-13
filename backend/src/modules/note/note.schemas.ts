@@ -18,6 +18,12 @@ export const updateNoteSchema = z.object({
 
 export const getNotesQuerySchema = z.object({
   patientId: objectIdSchema.optional(),
+  author: z.enum(['me']).optional(),
+  status: z.enum(['draft', 'finalised']).optional(),
+  isDraft: z.coerce.boolean().optional(),
+  visibility: z.enum(['clinical', 'shared', 'internal']).optional(),
+  from: z.string().optional(),
+  to: z.string().optional(),
   page: z.coerce.number().int().min(1, 'Page must be a positive integer').default(1),
   limit: z.coerce.number().int().min(1, 'Limit must be at least 1').max(100, 'Limit cannot exceed 100').default(20),
 });

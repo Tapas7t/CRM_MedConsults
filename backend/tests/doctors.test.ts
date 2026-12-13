@@ -419,6 +419,184 @@ describe('Doctors Module Integration Tests', () => {
       });
       expect(blockAudit).not.toBeNull();
     });
+
+    async function createAdminToken(email = 'admin.decisions@medconsults.example') {
+      const passwordHash = await hashPassword('AdminPass123!');
+      const admin = await UserModel.create({
+        name: 'Admin Decisions',
+        email,
+        passwordHash,
+        role: 'admin',
+        status: 'active',
+        emailVerified: true,
+        failedLogins: 0,
+        refreshTokenHashes: [],
+      });
+      return signAccess({ userId: admin._id.toString(), role: 'admin' });
+    }
+
+    it('stores a trimmed optional reason only in the audit log for approve and block', async () => {
+      const adminToken = await createAdminToken();
+      const { doctor } = await createDoctorFixture({
+        email: 'reason.doc@medconsults.example',
+        approvalStatus: 'pending',
+      });
+
+      const approveRes = await request(app)
+        .post(`/api/v1/doctors/${doctor._id}/approve`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ reason: '  Registration verified with council  ' });
+      expect(approveRes.status).toBe(200);
+      expect(JSON.stringify(approveRes.body)).not.toContain('Registration verified');
+
+      const approveAudit = await AuditLog.findOne({ action: 'DOCTOR_APPROVED', entityId: doctor._id.toString() });
+      expect((approveAudit!.meta as Record<string, unknown>).reason).toBe('Registration verified with council');
+
+      const docInDb = await Doctor.findById(doctor._id).lean();
+      expect(JSON.stringify(docInDb)).not.toContain('Registration verified');
+
+      const blockRes = await request(app)
+        .post(`/api/v1/doctors/${doctor._id}/block`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ reason: 'Licence under review' });
+      expect(blockRes.status).toBe(200);
+      const blockAudit = await AuditLog.findOne({ action: 'DOCTOR_BLOCKED', entityId: doctor._id.toString() });
+      expect((blockAudit!.meta as Record<string, unknown>).reason).toBe('Licence under review');
+    });
+
+    it('omits reason from audit meta when not provided or blank', async () => {
+      const adminToken = await createAdminToken();
+      const { doctor } = await createDoctorFixture({
+        email: 'noreason.doc@medconsults.example',
+        approvalStatus: 'pending',
+      });
+
+      const res = await request(app)
+        .post(`/api/v1/doctors/${doctor._id}/approve`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ reason: '   ' });
+      expect(res.status).toBe(200);
+      const audit = await AuditLog.findOne({ action: 'DOCTOR_APPROVED', entityId: doctor._id.toString() });
+      expect(audit).not.toBeNull();
+      expect((audit!.meta as Record<string, unknown>).reason).toBeUndefined();
+    });
+
+    it('rejects a reason longer than 500 characters or unknown body fields with 400', async () => {
+      const adminToken = await createAdminToken();
+      const { doctor } = await createDoctorFixture({
+        email: 'longreason.doc@medconsults.example',
+        approvalStatus: 'pending',
+      });
+
+      const longRes = await request(app)
+        .post(`/api/v1/doctors/${doctor._id}/block`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ reason: 'x'.repeat(501) });
+      expect(longRes.status).toBe(400);
+      expect(longRes.body.error.code).toBe('VALIDATION_ERROR');
+      expect(longRes.body.error.fields.reason).toBeDefined();
+
+      const extraRes = await request(app)
+        .post(`/api/v1/doctors/${doctor._id}/approve`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ approvalStatus: 'approved' });
+      expect(extraRes.status).toBe(400);
+
+      const unchanged = await Doctor.findById(doctor._id);
+      expect(unchanged!.approvalStatus).toBe('pending');
+    });
+
+    it('records DOCTOR_UNBLOCKED when approving a previously blocked doctor and restores access', async () => {
+      const adminToken = await createAdminToken();
+      const { user, doctor } = await createDoctorFixture({
+        email: 'unblock.doc@medconsults.example',
+        approvalStatus: 'blocked',
+      });
+      await UserModel.updateOne({ _id: user._id }, { status: 'blocked' });
+
+      const res = await request(app)
+        .post(`/api/v1/doctors/${doctor._id}/approve`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ reason: 'Review complete' });
+      expect(res.status).toBe(200);
+      expect(res.body.data.message).toMatch(/unblocked/i);
+
+      expect((await Doctor.findById(doctor._id))!.approvalStatus).toBe('approved');
+      expect((await UserModel.findById(user._id))!.status).toBe('active');
+
+      const unblockAudit = await AuditLog.findOne({ action: 'DOCTOR_UNBLOCKED', entityId: doctor._id.toString() });
+      expect(unblockAudit).not.toBeNull();
+      expect((unblockAudit!.meta as Record<string, unknown>).reason).toBe('Review complete');
+      const approvedAudit = await AuditLog.findOne({ action: 'DOCTOR_APPROVED', entityId: doctor._id.toString() });
+      expect(approvedAudit).toBeNull();
+    });
+
+    it('returns 401, 403 and 404 for approve and block guard cases', async () => {
+      const { doctor } = await createDoctorFixture({
+        email: 'guard.doc@medconsults.example',
+        approvalStatus: 'pending',
+      });
+
+      const noAuth = await request(app).post(`/api/v1/doctors/${doctor._id}/approve`).send({ reason: 'x' });
+      expect(noAuth.status).toBe(401);
+
+      const staffToken = signAccess({ userId: doctor.userId.toString(), role: 'staff' });
+      const staffRes = await request(app)
+        .post(`/api/v1/doctors/${doctor._id}/block`)
+        .set('Authorization', `Bearer ${staffToken}`)
+        .send({ reason: 'x' });
+      expect([401, 403]).toContain(staffRes.status);
+
+      const adminToken = await createAdminToken();
+      const missing = await request(app)
+        .post('/api/v1/doctors/507f1f77bcf86cd799439011/block')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ reason: 'x' });
+      expect(missing.status).toBe(404);
+    });
+
+    it('filters the admin list by online=true|false using the 2-minute heartbeat window', async () => {
+      const adminToken = await createAdminToken();
+      const { doctor: fresh } = await createDoctorFixture({
+        name: 'Dr. Fresh Heartbeat',
+        email: 'fresh.doc@medconsults.example',
+        isOnline: true,
+      });
+      const { doctor: stale } = await createDoctorFixture({
+        name: 'Dr. Stale Heartbeat',
+        email: 'stale.doc@medconsults.example',
+        isOnline: true,
+      });
+      const { doctor: offline } = await createDoctorFixture({
+        name: 'Dr. Offline',
+        email: 'offline.doc@medconsults.example',
+        isOnline: false,
+      });
+      await Doctor.updateOne({ _id: fresh._id }, { lastSeenAt: new Date(Date.now() - 30 * 1000) });
+      await Doctor.updateOne({ _id: stale._id }, { lastSeenAt: new Date(Date.now() - 5 * 60 * 1000) });
+      await Doctor.updateOne({ _id: offline._id }, { lastSeenAt: new Date() });
+
+      const onlineRes = await request(app)
+        .get('/api/v1/doctors/admin/list?online=true')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(onlineRes.status).toBe(200);
+      const onlineIds = onlineRes.body.data.doctors.map((d: any) => d._id);
+      expect(onlineIds).toEqual([fresh._id.toString()]);
+
+      const offlineRes = await request(app)
+        .get('/api/v1/doctors/admin/list?online=false')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(offlineRes.status).toBe(200);
+      const offlineIds = offlineRes.body.data.doctors.map((d: any) => d._id).sort();
+      expect(offlineIds).toEqual([stale._id.toString(), offline._id.toString()].sort());
+      expect(offlineRes.body.data.pagination.total).toBe(2);
+
+      const badRes = await request(app)
+        .get('/api/v1/doctors/admin/list?online=yes')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(badRes.status).toBe(400);
+      expect(badRes.body.error.code).toBe('VALIDATION_ERROR');
+    });
   });
 
   describe('Public Doctor Rate Limiting', () => {

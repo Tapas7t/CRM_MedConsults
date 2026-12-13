@@ -9,21 +9,19 @@ export function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');
 
-  const [status, setStatus] = useState<'verifying' | 'success' | 'error'>('verifying');
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [status, setStatus] = useState<'verifying' | 'success' | 'error'>(
+    token ? 'verifying' : 'error'
+  );
+  const [errorMessage, setErrorMessage] = useState<string | null>(
+    token ? null : 'Missing verification token in URL. Please use the link sent to your email.'
+  );
   const [verifiedUser, setVerifiedUser] = useState<{ name: string; email: string } | null>(null);
 
   const verificationAttempted = useRef(false);
 
   useEffect(() => {
-    if (verificationAttempted.current) return;
+    if (!token || verificationAttempted.current) return;
     verificationAttempted.current = true;
-
-    if (!token) {
-      setStatus('error');
-      setErrorMessage('Missing verification token in URL. Please use the link sent to your email.');
-      return;
-    }
 
     async function verify() {
       try {
@@ -39,7 +37,7 @@ export function VerifyEmailPage() {
 
         setVerifiedUser(res.data.data.user);
         setStatus('success');
-      } catch (err: any) {
+      } catch (err: unknown) {
         // Even on error, clean up the token from history
         if (typeof window !== 'undefined' && window.history?.replaceState) {
           window.history.replaceState({}, '', window.location.pathname);

@@ -7,9 +7,9 @@ const REFRESH_COOKIE_NAME = 'refreshToken';
 const getRefreshCookieOptions = () => ({
   httpOnly: true,
   secure: env.NODE_ENV === 'production',
-  sameSite: 'strict' as const,
+  sameSite: env.NODE_ENV === 'production' ? ('none' as const) : ('strict' as const),
   path: '/api/v1/auth',
-  maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+  maxAge: env.REFRESH_TOKEN_DAYS * 24 * 60 * 60 * 1000,
 });
 
 export class AuthController {
@@ -80,21 +80,25 @@ export class AuthController {
   async refresh(req: Request, res: Response, next: NextFunction) {
     try {
       const incomingRefreshToken = req.cookies?.[REFRESH_COOKIE_NAME];
-      const { accessToken, refreshToken } = await authService.refresh(incomingRefreshToken, req.ip);
-      res.cookie(REFRESH_COOKIE_NAME, refreshToken, getRefreshCookieOptions());
+      const { accessToken, refreshToken, isGrace } = await authService.refresh(incomingRefreshToken, req.ip);
+      if (!isGrace && refreshToken) {
+        res.cookie(REFRESH_COOKIE_NAME, refreshToken, getRefreshCookieOptions());
+      }
       res.status(200).json({
         success: true,
         data: {
           accessToken,
         },
       });
-    } catch (err) {
-      res.clearCookie(REFRESH_COOKIE_NAME, {
-        httpOnly: true,
-        secure: env.NODE_ENV === 'production',
-        sameSite: 'strict',
-        path: '/api/v1/auth',
-      });
+    } catch (err: any) {
+      if (err?.code === 'REFRESH_TOKEN_INVALID') {
+        res.clearCookie(REFRESH_COOKIE_NAME, {
+          httpOnly: true,
+          secure: env.NODE_ENV === 'production',
+          sameSite: env.NODE_ENV === 'production' ? ('none' as const) : ('strict' as const),
+          path: '/api/v1/auth',
+        });
+      }
       next(err);
     }
   }
@@ -106,7 +110,7 @@ export class AuthController {
       res.clearCookie(REFRESH_COOKIE_NAME, {
         httpOnly: true,
         secure: env.NODE_ENV === 'production',
-        sameSite: 'strict',
+        sameSite: env.NODE_ENV === 'production' ? ('none' as const) : ('strict' as const),
         path: '/api/v1/auth',
       });
       res.status(200).json({

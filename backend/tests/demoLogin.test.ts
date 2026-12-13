@@ -24,14 +24,14 @@ describe('Demo Mode & Demo Login Integration Tests', () => {
   });
 
   afterAll(async () => {
-    delete process.env.DEMO_MODE;
+    process.env.DEMO_MODE = 'false';
     delete process.env.RATE_LIMIT_MAX_DEMO;
     await disconnectTestDB();
   });
 
   beforeEach(async () => {
     await clearTestDB();
-    delete process.env.DEMO_MODE;
+    process.env.DEMO_MODE = 'false';
     delete process.env.RATE_LIMIT_MAX_DEMO;
   });
 
@@ -263,6 +263,101 @@ describe('Demo Mode & Demo Login Integration Tests', () => {
       expect(limitedRes.status).toBe(429);
       expect(limitedRes.body.success).toBe(false);
       expect(limitedRes.body.error.code).toBe('RATE_LIMIT_EXCEEDED');
+    });
+
+    it('prevents demo accounts from requesting password resets or changing password', async () => {
+      process.env.DEMO_MODE = 'true';
+      await seedTestDemoAccounts();
+
+      const forgotRes = await request(app)
+        .post('/api/v1/auth/forgot-password')
+        .send({ email: 'patient@medconsults.example' });
+      expect(forgotRes.status).toBe(200);
+
+      const { Token } = await import('../src/modules/token/token.model.js');
+      const { generateRandomToken, hashToken } = await import('../src/utils/tokenHash.js');
+      const patientUser = await UserModel.findOne({ email: 'patient@medconsults.example' });
+      const tokens = await Token.find({ userId: patientUser?._id, type: 'reset' });
+      expect(tokens).toHaveLength(0);
+
+      // Even if a reset token existed, resetPassword rejects demo accounts with 403
+      const rawToken = generateRandomToken(48);
+      await Token.create({
+        userId: patientUser!._id,
+        type: 'reset',
+        tokenHash: hashToken(rawToken),
+        expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+      });
+
+      const resetRes = await request(app)
+        .post('/api/v1/auth/reset-password')
+        .send({ token: rawToken, password: 'NewPassword123!' });
+      expect(resetRes.status).toBe(403);
+      expect(resetRes.body.error.code).toBe('FORBIDDEN');
+    });
+
+    it('exposes GET /api/v1/config/public and enforces isDemo restrictions for demo admin and export', async () => {
+      process.env.DEMO_MODE = 'false';
+      const offConfig = await request(app).get('/api/v1/config/public');
+      expect(offConfig.status).toBe(200);
+      expect(offConfig.body.data).toEqual({ demoMode: false });
+
+      process.env.DEMO_MODE = 'true';
+      const onConfig = await request(app).get('/api/v1/config/public');
+      expect(onConfig.status).toBe(200);
+      expect(onConfig.body.data).toEqual({ demoMode: true });
+
+      const passwordHash = await hashPassword('DemoPassword123!');
+      const demoAdmin = await UserModel.create({
+        name: 'Demo Admin',
+        email: 'admin@medconsults.example',
+        passwordHash,
+        role: 'admin',
+        status: 'active',
+        emailVerified: true,
+        isDemo: true,
+      });
+      const regularUser = await UserModel.create({
+        name: 'Regular Patient',
+        email: 'regular.user@example.com',
+        passwordHash,
+        role: 'patient',
+        status: 'active',
+        emailVerified: true,
+        isDemo: false,
+      });
+
+      const loginRes = await request(app)
+        .post('/api/v1/auth/demo-login')
+        .send({ role: 'admin' });
+      expect(loginRes.status).toBe(200);
+      expect(loginRes.body.data.user.isDemo).toBe(true);
+
+      const adminToken = loginRes.body.data.accessToken as string;
+
+      // Demo admin cannot block users
+      const blockRes = await request(app)
+        .post(`/api/v1/users/${regularUser._id}/block`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send();
+      expect(blockRes.status).toBe(403);
+
+      // Demo admin cannot change clinic settings
+      const settingsRes = await request(app)
+        .put('/api/v1/settings')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ clinicName: 'Hacked Clinic' });
+      expect(settingsRes.status).toBe(403);
+
+      // Demo admin cannot export CSV
+      const exportRes = await request(app)
+        .get('/api/v1/reports/export.csv?type=patients')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(exportRes.status).toBe(403);
+
+      // Audit log marks demo session
+      const audit = await AuditLog.findOne({ actorId: demoAdmin._id, action: 'LOGIN_SUCCESS' });
+      expect(audit?.meta).toMatchObject({ mode: 'demo', demoRole: 'admin', isDemo: true });
     });
   });
 });

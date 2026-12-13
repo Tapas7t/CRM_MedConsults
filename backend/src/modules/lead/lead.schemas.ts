@@ -26,9 +26,46 @@ export const updateLeadSchema = z.object({
   ownerId: objectIdSchema.nullable().optional(),
 });
 
+export const createLeadStageSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(2, 'Stage title must be at least 2 characters')
+    .max(50, 'Stage title cannot exceed 50 characters'),
+  dotColor: z
+    .string()
+    .trim()
+    .regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, 'Invalid hex color code')
+    .optional()
+    .default('#3FA396'),
+});
+
+export const updateLeadStageSchema = z.object({
+  title: z.string().trim().min(2).max(50).optional(),
+  dotColor: z
+    .string()
+    .trim()
+    .regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, 'Invalid hex color code')
+    .optional(),
+  order: z.number().int().min(0).optional(),
+});
+
+export type CreateLeadStageInput = z.infer<typeof createLeadStageSchema>;
+export type UpdateLeadStageInput = z.infer<typeof updateLeadStageSchema>;
+
+export const reorderLeadStagesSchema = z.object({
+  stageKeys: z.array(z.string().trim().min(1, 'Stage key cannot be empty')).min(1, 'At least one stage key is required'),
+});
+
+export type ReorderLeadStagesInput = z.infer<typeof reorderLeadStagesSchema>;
+
+export const stageIdParamSchema = z.object({
+  id: z.string().trim().min(1, 'Stage identifier is required'),
+});
+
 export const changeLeadStageSchema = z
   .object({
-    stage: z.enum(LEAD_STAGES as [LeadStage, ...LeadStage[]]),
+    stage: z.string().trim().min(1, 'Stage is required').max(50),
     lostReason: z.string().trim().max(500).optional(),
   })
   .refine(
@@ -45,7 +82,7 @@ export const changeLeadStageSchema = z
   );
 
 export const getLeadsQuerySchema = z.object({
-  stage: z.enum(LEAD_STAGES as [LeadStage, ...LeadStage[]]).optional(),
+  stage: z.string().trim().optional(),
   source: z.enum(LEAD_SOURCES as [LeadSource, ...LeadSource[]]).optional(),
   ownerId: objectIdSchema.optional(),
   q: z.string().trim().optional(),

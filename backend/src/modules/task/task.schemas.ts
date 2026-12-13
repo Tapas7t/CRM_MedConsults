@@ -6,7 +6,7 @@ export const createTaskSchema = z.object({
   description: z.string().max(2000, 'Description cannot exceed 2000 characters').optional(),
   patientId: objectIdSchema.optional(),
   leadId: objectIdSchema.optional(),
-  assignedTo: objectIdSchema,
+  assignedTo: objectIdSchema.optional(),
   dueDate: z.string().datetime({ offset: true }).or(z.string().regex(/^\d{4}-\d{2}-\d{2}/)),
   priority: z.enum(['high', 'medium', 'low']).default('medium'),
 });

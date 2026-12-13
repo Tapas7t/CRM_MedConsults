@@ -6,7 +6,7 @@ import { z } from 'zod';
 dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 dotenv.config();
 
-const envSchema = z
+export const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z
@@ -39,6 +39,18 @@ const envSchema = z
       .string()
       .min(1, 'JWT_REFRESH_EXPIRES_IN is required')
       .default('7d'),
+    REFRESH_TOKEN_DAYS: z
+      .string()
+      .optional()
+      .default('30')
+      .transform((val) => parseInt(val, 10))
+      .pipe(z.number().int().min(1)),
+    REFRESH_GRACE_SECONDS: z
+      .string()
+      .optional()
+      .default('15')
+      .transform((val) => parseInt(val, 10))
+      .pipe(z.number().int().min(0)),
     CLIENT_URL: z.string().url('CLIENT_URL must be a valid URL'),
     CORS_ORIGINS: z
       .string()
@@ -58,6 +70,13 @@ const envSchema = z
     SMTP_PASS: z.string().optional(),
     EMAIL_FROM: z.string().optional(),
     DEMO_MODE: z
+      .preprocess((val) => {
+        if (typeof val === 'boolean') return val;
+        if (typeof val === 'string') return val.toLowerCase() === 'true' || val === '1';
+        return false;
+      }, z.boolean())
+      .default(false),
+    REMINDERS_ENABLED: z
       .preprocess((val) => {
         if (typeof val === 'boolean') return val;
         if (typeof val === 'string') return val.toLowerCase() === 'true' || val === '1';

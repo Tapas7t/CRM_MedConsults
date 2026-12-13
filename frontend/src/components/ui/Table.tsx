@@ -1,5 +1,8 @@
 import React from 'react';
 
+// Matches the staff list tables (StaffPatientsPage, StaffOverviewPage): text-xs body,
+// mint header with uppercase semibold labels, py-2.5 px-4 cells, teal row dividers.
+
 export function Table({
   children,
   className = '',
@@ -8,8 +11,8 @@ export function Table({
   className?: string;
 }) {
   return (
-    <div className="w-full overflow-x-auto rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm">
-      <table className={`w-full text-left text-sm text-on-surface ${className}`}>
+    <div className="w-full overflow-x-auto rounded-2xl border border-teal-100/80 bg-white shadow-xs">
+      <table className={`w-full text-left text-xs text-on-surface ${className}`}>
         {children}
       </table>
     </div>
@@ -24,7 +27,7 @@ export function TableHeader({
   className?: string;
 }) {
   return (
-    <thead className={`bg-surface-container-low text-xs font-semibold uppercase tracking-wider text-on-surface-variant border-b border-surface-container-high ${className}`}>
+    <thead className={`bg-teal-50/50 border-b border-teal-100 text-on-surface-variant uppercase tracking-wider font-semibold ${className}`}>
       {children}
     </thead>
   );
@@ -37,7 +40,7 @@ export function TableBody({
   children: React.ReactNode;
   className?: string;
 }) {
-  return <tbody className={`divide-y divide-surface-container-high ${className}`}>{children}</tbody>;
+  return <tbody className={`divide-y divide-teal-50 ${className}`}>{children}</tbody>;
 }
 
 export function TableRow({
@@ -52,7 +55,7 @@ export function TableRow({
   return (
     <tr
       onClick={onClick}
-      className={`transition-colors hover:bg-surface-container-low/60 ${
+      className={`h-14 transition-colors hover:bg-teal-50/40 ${
         onClick ? 'cursor-pointer' : ''
       } ${className}`}
     >
@@ -68,7 +71,7 @@ export function TableHead({
   children: React.ReactNode;
   className?: string;
 }) {
-  return <th className={`px-4 py-3.5 ${className}`}>{children}</th>;
+  return <th className={`py-2.5 px-4 ${className}`}>{children}</th>;
 }
 
 export function TableCell({
@@ -78,5 +81,5 @@ export function TableCell({
   children: React.ReactNode;
   className?: string;
 }) {
-  return <td className={`px-4 py-3.5 text-on-surface ${className}`}>{children}</td>;
+  return <td className={`py-2.5 px-4 ${className}`}>{children}</td>;
 }

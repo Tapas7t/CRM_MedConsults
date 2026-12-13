@@ -7,6 +7,48 @@
   },
   "item": [
     {
+      "name": "Health & Public Config",
+      "item": [
+        {
+          "name": "API v1 Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Public Config",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/config/public",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "config",
+                "public"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Auth",
       "item": [
         {
@@ -583,6 +625,45 @@
       "name": "Doctors",
       "item": [
         {
+          "name": "List Clinicians Directory (Staff/Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staffAccessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/doctors/directory?status=&specialty=&q=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "doctors",
+                "directory"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "key": "specialty",
+                  "value": ""
+                },
+                {
+                  "key": "q",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Protected clinical directory of approved doctors for reception staff and admin, populated with direct contact details (phone, email), assigned clinic room, standard fee, and today's on-duty shift schedule."
+          }
+        },
+        {
           "name": "List Approved Doctors (Public)",
           "request": {
             "method": "GET",
@@ -858,7 +939,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/doctors/admin/list?approvalStatus=&specialty=&q=&page=1&limit=20",
+              "raw": "{{baseUrl}}/api/v1/doctors/admin/list?approvalStatus=&specialty=&q=&online=&page=1&limit=20",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -883,6 +964,11 @@
                   "value": ""
                 },
                 {
+                  "key": "online",
+                  "value": "",
+                  "description": "Optional: true (online with heartbeat under 2 minutes) or false"
+                },
+                {
                   "key": "page",
                   "value": "1"
                 },
@@ -892,8 +978,24 @@
                 }
               ]
             },
-            "description": "Admin endpoint to view all doctors across all approval statuses with linked user info."
-          }
+            "description": "Admin endpoint to view all doctors across all approval statuses with linked user info. Optional online=true|false filter uses the 2-minute heartbeat window."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Returns doctors and pagination', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.data.doctors).to.be.an('array');",
+                  "  pm.expect(body.data.pagination).to.have.property('total');",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "List Pending Doctors (Admin)",
@@ -940,7 +1042,16 @@
               ]
             },
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Registration number verified\"\n}"
+            },
             "url": {
               "raw": "{{baseUrl}}/api/v1/doctors/{{doctorId}}/approve",
               "host": [
@@ -954,8 +1065,24 @@
                 "approve"
               ]
             },
-            "description": "Approves doctor profile and activates doctor's user account."
-          }
+            "description": "Approves doctor profile and activates doctor's user account. On a previously blocked doctor this unblocks and records DOCTOR_UNBLOCKED. Optional reason (max 500 chars) is stored only in the audit log."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Doctor is approved and reason is not echoed', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.data.doctor.approvalStatus).to.eql('approved');",
+                  "  pm.expect(JSON.stringify(body)).to.not.include('Registration number verified');",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Block Doctor (Admin)",
@@ -971,7 +1098,16 @@
               ]
             },
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Licence under review\"\n}"
+            },
             "url": {
               "raw": "{{baseUrl}}/api/v1/doctors/{{doctorId}}/block",
               "host": [
@@ -985,8 +1121,22 @@
                 "block"
               ]
             },
-            "description": "Blocks doctor and linked user account, revoking active sessions."
-          }
+            "description": "Blocks doctor and linked user account, revoking active sessions. Optional reason (max 500 chars) is stored only in the audit log."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Doctor is blocked', function () {",
+                  "  pm.expect(pm.response.json().data.doctor.approvalStatus).to.eql('blocked');",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Get Doctor Assigned Patients",
@@ -1481,6 +1631,160 @@
           }
         },
         {
+          "name": "List Pipeline Stages",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/leads/stages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "leads",
+                "stages"
+              ]
+            },
+            "description": "Lists all active lead pipeline stages (built-in and custom) sorted by display order."
+          }
+        },
+        {
+          "name": "Create Custom Pipeline Stage",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Insurance Verification\",\n  \"dotColor\": \"#8B5CF6\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/leads/stages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "leads",
+                "stages"
+              ]
+            },
+            "description": "Creates a new custom stage in the leads pipeline."
+          }
+        },
+        {
+          "name": "Update Pipeline Stage",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Insurance Verified\",\n  \"dotColor\": \"#0D9488\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/leads/stages/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "leads",
+                "stages",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "insurance_verification",
+                  "description": "Stage key or ObjectId"
+                }
+              ]
+            },
+            "description": "Updates title, dotColor, or display order of a pipeline stage."
+          }
+        },
+        {
+          "name": "Delete Custom Pipeline Stage",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/leads/stages/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "leads",
+                "stages",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "insurance_verification",
+                  "description": "Stage key or ObjectId"
+                }
+              ]
+            },
+            "description": "Deletes a custom pipeline stage (system default stages and stages with active leads are protected)."
+          }
+        },
+        {
           "name": "Create Lead",
           "request": {
             "auth": {
@@ -1852,7 +2156,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"doctorId\": \"{{doctorId}}\",\n  \"name\": \"Ramesh Gupta\",\n  \"phone\": \"+919820334455\",\n  \"gender\": \"male\",\n  \"reason\": \"Acute fever and headache\"\n}"
+              "raw": "{\n  \"doctorId\": \"{{doctorId}}\",\n  \"start\": \"2026-11-23T11:30:00+05:30\",\n  \"name\": \"Ramesh Gupta\",\n  \"phone\": \"+919820334455\",\n  \"gender\": \"male\",\n  \"reason\": \"Acute fever and headache\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/appointments/walk-in",
@@ -1866,7 +2170,7 @@
                 "walk-in"
               ]
             },
-            "description": "Registers a walk-in patient at clinic reception. Issues next queue token without consuming calendar slots."
+            "description": "Registers a walk-in patient at clinic reception. Issues next queue token without consuming calendar slots. Optionally accepts a specific available start slot for today."
           }
         },
         {
@@ -2008,6 +2312,76 @@
               ]
             },
             "description": "Staff/Admin check-in on the scheduled appointment date."
+          }
+        },
+        {
+          "name": "Get Appointment by Code",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/appointments/by-code/APT-8X92KM",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "appointments",
+                "by-code",
+                "APT-8X92KM"
+              ]
+            },
+            "description": "Returns appointment summary for reception check-in. Restricted to staff and admin."
+          }
+        },
+        {
+          "name": "Check In by Code",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"APT-8X92KM\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/appointments/check-in-by-code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "appointments",
+                "check-in-by-code"
+              ]
+            },
+            "description": "Staff/Admin check-in using appointment code on the scheduled appointment date."
           }
         },
         {
@@ -2320,6 +2694,49 @@
               ]
             },
             "description": "Role-scoped notes list. Clinical: author doctor only. Shared: author and patient (when finalised). Internal: doctors with access, staff, admin."
+          }
+        },
+        {
+          "name": "List Doctor Authored Notes (author=me)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notes?author=me&page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notes"
+              ],
+              "query": [
+                {
+                  "key": "author",
+                  "value": "me"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Doctor-only endpoint to list authored consultation notes across all patients with status, visibility, and date filters."
           }
         },
         {

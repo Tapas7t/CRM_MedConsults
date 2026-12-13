@@ -8,7 +8,7 @@ export type Gender = 'male' | 'female' | 'other' | 'prefer_not_to_say';
 
 export type PatientStatus = 'active' | 'inactive';
 
-export type LeadStage =
+export type SystemLeadStage =
   | 'new'
   | 'contacted'
   | 'consultation_booked'
@@ -16,6 +16,8 @@ export type LeadStage =
   | 'follow_up'
   | 'closed'
   | 'lost';
+
+export type LeadStage = SystemLeadStage | string;
 
 export type LeadSource = 'website' | 'phone' | 'walk_in' | 'referral';
 
@@ -49,7 +51,7 @@ export const GENDERS: Gender[] = ['male', 'female', 'other', 'prefer_not_to_say'
 
 export const PATIENT_STATUSES: PatientStatus[] = ['active', 'inactive'];
 
-export const LEAD_STAGES: LeadStage[] = [
+export const LEAD_STAGES: SystemLeadStage[] = [
   'new',
   'contacted',
   'consultation_booked',
@@ -57,6 +59,24 @@ export const LEAD_STAGES: LeadStage[] = [
   'follow_up',
   'closed',
   'lost',
+];
+
+export interface DefaultStageConfig {
+  key: string;
+  title: string;
+  dotColor: string;
+  order: number;
+  isSystem: boolean;
+}
+
+export const DEFAULT_LEAD_STAGES: DefaultStageConfig[] = [
+  { key: 'new', title: 'New', dotColor: '#3FA396', order: 0, isSystem: true },
+  { key: 'contacted', title: 'Contacted', dotColor: '#0E7C86', order: 1, isSystem: true },
+  { key: 'consultation_booked', title: 'Consultation Booked', dotColor: '#10B981', order: 2, isSystem: true },
+  { key: 'consulted', title: 'Consulted', dotColor: '#6366F1', order: 3, isSystem: true },
+  { key: 'follow_up', title: 'Follow-up', dotColor: '#F59E0B', order: 4, isSystem: true },
+  { key: 'closed', title: 'Closed', dotColor: '#059669', order: 5, isSystem: true },
+  { key: 'lost', title: 'Lost', dotColor: '#EF4444', order: 6, isSystem: true },
 ];
 
 export const LEAD_SOURCES: LeadSource[] = ['website', 'phone', 'walk_in', 'referral'];

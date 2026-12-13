@@ -56,7 +56,7 @@ export function Tabs({
                 </span>
               )}
               {isActive && (
-                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#0050FF] rounded-full" />
+                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-secondary rounded-full" />
               )}
             </button>
           );
@@ -67,7 +67,7 @@ export function Tabs({
 
   return (
     <div
-      className={`inline-flex p-1 bg-surface-container-high/60 rounded-full shadow-inner max-w-full overflow-x-auto ${className}`}
+      className={`inline-flex items-center p-1 gap-1 bg-white/90 border border-teal-100/80 rounded-full shadow-inner max-w-full overflow-x-auto ${className}`}
     >
       {tabs.map((tab) => {
         const isActive = tab.id === activeTab;
@@ -76,24 +76,24 @@ export function Tabs({
             key={tab.id}
             type="button"
             onClick={() => onChange(tab.id)}
-            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap outline-none ${
+            className={`px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 whitespace-nowrap outline-none cursor-pointer ${
               isActive
-                ? 'bg-surface-container-lowest text-primary shadow-sm'
-                : 'text-on-surface-variant hover:text-primary'
+                ? 'bg-primary text-white font-semibold shadow-xs'
+                : 'text-on-surface-variant hover:text-primary hover:bg-teal-50/60'
             }`}
           >
             {tab.icon && (
-              <span className="material-symbols-outlined text-[16px]">
+              <span className={`material-symbols-outlined text-[15px] ${isActive ? 'text-white' : 'text-secondary'}`}>
                 {tab.icon}
               </span>
             )}
             <span>{tab.label}</span>
             {typeof tab.count === 'number' && (
               <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
                   isActive
-                    ? 'bg-secondary-container text-on-secondary-container'
-                    : 'bg-surface-container-highest text-on-surface-variant'
+                    ? 'bg-white/20 text-white'
+                    : 'bg-teal-50 text-on-surface-variant'
                 }`}
               >
                 {tab.count}

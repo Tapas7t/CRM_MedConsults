@@ -98,6 +98,7 @@ export class ReportsService {
 
     const change = {
       totalLeads: current.totalLeads - previous.totalLeads,
+      convertedLeads: current.convertedLeads - previous.convertedLeads,
       conversionRate: Number((current.conversionRate - previous.conversionRate).toFixed(2)),
       totalAppointments: current.totalAppointments - previous.totalAppointments,
       noShowRate: Number((current.noShowRate - previous.noShowRate).toFixed(2)),
@@ -156,7 +157,12 @@ export class ReportsService {
 
     const total = stages.reduce((sum, s) => sum + s.count, 0);
 
-    return { total, stages };
+    const stagesWithRate = stages.map((s) => ({
+      ...s,
+      conversionRate: total > 0 ? Number(((s.count / total) * 100).toFixed(2)) : 0,
+    }));
+
+    return { total, stages: stagesWithRate, funnel: stagesWithRate };
   }
 
   /**

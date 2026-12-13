@@ -12,6 +12,10 @@ import {
   getLeadsQuerySchema,
   leadIdParamSchema,
   publicEnquirySchema,
+  createLeadStageSchema,
+  updateLeadStageSchema,
+  reorderLeadStagesSchema,
+  stageIdParamSchema,
 } from './lead.schemas.js';
 
 export const leadRouter = Router();
@@ -56,8 +60,21 @@ publicEnquiryRouter.post(
 leadRouter.use(requireAuth);
 leadRouter.use(roleGuard('staff', 'admin'));
 
-// 1. Kanban Board (MUST BE BEFORE /:id)
+// 1. Kanban Board and Pipeline Stages (MUST BE BEFORE /:id)
 leadRouter.get('/board', leadController.getLeadsBoard);
+leadRouter.get('/stages', leadController.getStages);
+leadRouter.post('/stages', validate(createLeadStageSchema), leadController.createStage);
+leadRouter.put('/stages/reorder', validate(reorderLeadStagesSchema), leadController.reorderStages);
+leadRouter.patch(
+  '/stages/:id',
+  validate({ params: stageIdParamSchema, body: updateLeadStageSchema }),
+  leadController.updateStage
+);
+leadRouter.delete(
+  '/stages/:id',
+  validate(stageIdParamSchema, 'params'),
+  leadController.deleteStage
+);
 
 // 2. Collection endpoints
 leadRouter.get('/', validate(getLeadsQuerySchema, 'query'), leadController.getLeads);

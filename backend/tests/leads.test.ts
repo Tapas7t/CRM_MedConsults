@@ -393,4 +393,93 @@ describe('Leads Module Integration Tests', () => {
       expect(limitedRes.body.error.code).toBe('RATE_LIMIT_EXCEEDED');
     });
   });
+
+  describe('Customizable Lead Stages Management', () => {
+    it('lists stages with defaults and allows staff/admin to create, update, and use custom stages', async () => {
+      const staffUser = await createUserFixture('staff', 'staff.stages@medconsults.example');
+      const staffToken = signAccess({ userId: staffUser._id.toString(), role: 'staff' });
+
+      // 1. GET /api/v1/leads/stages
+      const listRes = await request(app)
+        .get('/api/v1/leads/stages')
+        .set('Authorization', `Bearer ${staffToken}`);
+
+      expect(listRes.status).toBe(200);
+      expect(listRes.body.data.stages).toHaveLength(7);
+      expect(listRes.body.data.stages[0].key).toBe('new');
+
+      // 2. POST /api/v1/leads/stages - create new stage
+      const createRes = await request(app)
+        .post('/api/v1/leads/stages')
+        .set('Authorization', `Bearer ${staffToken}`)
+        .send({
+          title: 'Insurance Verification',
+          dotColor: '#8B5CF6',
+        });
+
+      expect(createRes.status).toBe(201);
+      expect(createRes.body.data.stage.key).toBe('insurance_verification');
+      expect(createRes.body.data.stage.title).toBe('Insurance Verification');
+      expect(createRes.body.data.stage.dotColor).toBe('#8B5CF6');
+
+      const customStageId = createRes.body.data.stage._id;
+
+      // 3. Move a lead into this newly created custom stage
+      const lead = await Lead.create({
+        name: 'Aakash Verma',
+        phone: '+919820999111',
+        stage: 'new',
+      });
+
+      const moveRes = await request(app)
+        .post(`/api/v1/leads/${lead._id}/stage`)
+        .set('Authorization', `Bearer ${staffToken}`)
+        .send({ stage: 'insurance_verification' });
+
+      expect(moveRes.status).toBe(200);
+      expect(moveRes.body.data.lead.stage).toBe('insurance_verification');
+
+      // 4. DELETE /api/v1/leads/stages/:id on stage with active leads returns 409
+      const delConflictRes = await request(app)
+        .delete(`/api/v1/leads/stages/${customStageId}`)
+        .set('Authorization', `Bearer ${staffToken}`);
+
+      expect(delConflictRes.status).toBe(409);
+
+      // 5. Reorder stages (PUT /api/v1/leads/stages/reorder)
+      const reorderRes = await request(app)
+        .put('/api/v1/leads/stages/reorder')
+        .set('Authorization', `Bearer ${staffToken}`)
+        .send({
+          stageKeys: ['follow_up', 'new', 'contacted', 'consultation_booked', 'consulted', 'closed', 'lost', 'insurance_verification'],
+        });
+
+      expect(reorderRes.status).toBe(200);
+      expect(reorderRes.body.data.stages[0].key).toBe('follow_up');
+
+      // 6. Move lead away from custom stage, then delete custom stage successfully
+      await Lead.findByIdAndUpdate(lead._id, { stage: 'contacted' });
+
+      const delOkRes = await request(app)
+        .delete(`/api/v1/leads/stages/${customStageId}`)
+        .set('Authorization', `Bearer ${staffToken}`);
+
+      expect(delOkRes.status).toBe(200);
+
+      // 7. Delete an empty default stage (e.g. 'lost' which has 0 leads)
+      const delDefaultOk = await request(app)
+        .delete('/api/v1/leads/stages/lost')
+        .set('Authorization', `Bearer ${staffToken}`);
+      expect(delDefaultOk.status).toBe(200);
+
+      // 8. PATCH stage
+      const patchRes = await request(app)
+        .patch('/api/v1/leads/stages/contacted')
+        .set('Authorization', `Bearer ${staffToken}`)
+        .send({ title: 'Contacted Initial', dotColor: '#008080' });
+
+      expect(patchRes.status).toBe(200);
+      expect(patchRes.body.data.stage.title).toBe('Contacted Initial');
+    });
+  });
 });

@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /patient
+Disallow: /doctor
+Disallow: /staff
+Disallow: /admin
+
+Sitemap: /sitemap.xml

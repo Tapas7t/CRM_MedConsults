@@ -52,6 +52,10 @@ export async function getMySummaryHandler(req: Request, res: Response) {
 
 export async function exportCsvHandler(req: Request, res: Response) {
   const actor = req.user!;
+  if (actor.isDemo) {
+    const { AppError } = await import('../../middleware/errorHandler.js');
+    throw new AppError(403, 'FORBIDDEN', 'Demo accounts cannot export clinic data.');
+  }
   const ip = req.ip || req.socket.remoteAddress;
   const { type, from, to } = req.query as { type: 'leads' | 'appointments' | 'patients'; from?: string; to?: string };
 

@@ -24,7 +24,7 @@ export function PrivacyPage() {
           </p>
         </div>
 
-        <div className="prose text-xs sm:text-sm text-on-surface-variant leading-relaxed flex flex-col gap-4 border-t border-outline-variant/30 pt-6">
+        <div className="prose text-xs sm:text-sm text-on-surface-variant leading-relaxed flex flex-col gap-4 border-t border-teal-100/80 pt-6">
           <p>
             MedConsults is a software engineering portfolio demonstration project simulating single-clinic in-person consultation workflows in Bandra West, Mumbai. All clinical schedules, patient profiles, and doctor dossiers are purely fictional.
           </p>
@@ -51,7 +51,7 @@ export function PrivacyPage() {
           </p>
         </div>
 
-        <div className="pt-4 border-t border-outline-variant/30">
+        <div className="pt-4 border-t border-teal-100/80">
           <Link to="/">
             <Button variant="outline" size="sm">
               <span className="material-symbols-outlined text-base">arrow_back</span>

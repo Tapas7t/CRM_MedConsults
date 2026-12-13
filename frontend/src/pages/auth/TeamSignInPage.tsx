@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, getDefaultRouteForRole } from '../../auth/AuthContext';
 import { usePublicSettings } from '../../lib/usePublicSettings';
+import { usePublicConfig } from '../../lib/usePublicConfig';
 import { useDocumentMeta } from '../../lib/seo';
 import { DemoMenu } from '../../components/DemoMenu';
 import { Button } from '../../components/ui/Button';
@@ -27,6 +28,7 @@ export function TeamSignInPage() {
 
   const { login } = useAuth();
   const { data: settings } = usePublicSettings();
+  const { data: publicConfig } = usePublicConfig();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -56,28 +58,29 @@ export function TeamSignInPage() {
         (location.state as { from?: { pathname: string } })?.from?.pathname ||
         getDefaultRouteForRole(user.role);
       navigate(target, { replace: true });
-    } catch (err: any) {
-      if (err.code === 'ACCOUNT_LOCKED') {
+    } catch (err: unknown) {
+      const apiErr = err as { code?: string; message?: string; fields?: Record<string, string> };
+      if (apiErr.code === 'ACCOUNT_LOCKED') {
         setGeneralError(
-          err.message || 'Account is locked due to multiple failed login attempts. Please try again after 15 minutes.'
+          apiErr.message || 'Account is locked due to multiple failed login attempts. Please try again after 15 minutes.'
         );
-      } else if (err.code === 'RATE_LIMIT_EXCEEDED') {
+      } else if (apiErr.code === 'RATE_LIMIT_EXCEEDED') {
         setGeneralError('Too many attempts. Please wait a moment before trying again.');
-      } else if (err.code === 'FORBIDDEN') {
+      } else if (apiErr.code === 'FORBIDDEN') {
         setGeneralError('This account has been deactivated. Please contact clinic administration.');
-      } else if (err.fields) {
-        Object.entries(err.fields as Record<string, string>).forEach(([field, msg]) => {
+      } else if (apiErr.fields) {
+        Object.entries(apiErr.fields).forEach(([field, msg]) => {
           if (field === 'email' || field === 'password') {
             setError(field, { message: msg });
           }
         });
       } else {
-        setGeneralError(err.message || 'Invalid email or password.');
+        setGeneralError(apiErr.message || 'Invalid email or password.');
       }
     }
   };
 
-  const demoEnabled = Boolean(settings?.demoEnabled);
+  const demoEnabled = Boolean(publicConfig?.demoMode || settings?.demoEnabled);
 
   return (
     <Card variant="elevated" padding="lg" className="w-full flex flex-col gap-6">

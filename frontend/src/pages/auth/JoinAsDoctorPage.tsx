@@ -105,14 +105,14 @@ export function JoinAsDoctorPage() {
       });
 
       setSubmitted(true);
-    } catch (err: any) {
+    } catch (err: unknown) {
       const apiErr = getApiError(err);
       if (apiErr.code === 'CONFLICT') {
         setError('email', { message: 'An account with this email address already exists.' });
       } else if (apiErr.fields) {
         Object.entries(apiErr.fields).forEach(([field, msg]) => {
           if (field in data) {
-            setError(field as any, { message: msg });
+            setError(field as keyof JoinDoctorFormData, { message: msg });
           }
         });
       } else {

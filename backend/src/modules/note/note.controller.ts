@@ -12,6 +12,21 @@ export async function getNotesHandler(req: Request, res: Response) {
   const actor = req.user!;
   const ip = req.ip || req.socket.remoteAddress;
   const patientId = req.query.patientId as string | undefined;
+  const author = req.query.author as string | undefined;
+
+  if (author === 'me') {
+    if (actor.role !== 'doctor') {
+      return res.status(403).json({
+        success: false,
+        error: {
+          code: 'FORBIDDEN',
+          message: 'Only doctors can access their authored notes with author=me.',
+        },
+      });
+    }
+    const data = await noteService.getDoctorAuthoredNotes(req.query as any, actor, ip);
+    return res.status(200).json({ success: true, data });
+  }
 
   if (patientId) {
     const data = await noteService.getNotesForPatient(patientId, req.query as any, actor, ip);
@@ -24,12 +39,12 @@ export async function getNotesHandler(req: Request, res: Response) {
     return res.status(200).json({ success: true, data });
   }
 
-  // For other roles requiring patientId
+  // For other roles requiring patientId or author=me
   return res.status(400).json({
     success: false,
     error: {
       code: 'VALIDATION_ERROR',
-      message: 'patientId query parameter is required.',
+      message: 'patientId or author=me query parameter is required.',
     },
   });
 }

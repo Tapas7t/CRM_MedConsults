@@ -17,6 +17,7 @@ import { UserModel } from '../src/modules/user/user.model.js';
 import { Patient } from '../src/modules/patient/patient.model.js';
 import { Token } from '../src/modules/token/token.model.js';
 import { AuditLog } from '../src/modules/auditLog/auditLog.model.js';
+import { RotatedRefreshToken } from '../src/modules/auth/rotatedToken.model.js';
 import { emailService } from '../src/services/email.service.js';
 import { hashToken, generateRandomToken } from '../src/utils/tokenHash.js';
 
@@ -281,7 +282,7 @@ describe('Authentication and Role Access Integration Tests', () => {
       initialRefreshToken = initialCookie.split(';')[0].replace('refreshToken=', '');
     });
 
-    it('rotates refresh token and issues new access token', async () => {
+    it('rotates refresh token, extends sliding 30-day cookie expiry, and issues new access token', async () => {
       const refreshRes = await request(app)
         .post('/api/v1/auth/refresh')
         .set('Cookie', [`refreshToken=${initialRefreshToken}`]);
@@ -294,6 +295,8 @@ describe('Authentication and Role Access Integration Tests', () => {
       const newRefreshToken = newCookie.split(';')[0].replace('refreshToken=', '');
 
       expect(newRefreshToken).not.toBe(initialRefreshToken);
+      // Verify sliding expiry: max-age is 30 days (2592000 seconds)
+      expect(newCookie.toLowerCase()).toContain('max-age=2592000');
 
       // Check user in DB: old hash removed, new hash saved
       const user = await UserModel.findOne({ email: validPatient.email });
@@ -301,14 +304,41 @@ describe('Authentication and Role Access Integration Tests', () => {
       expect(user!.refreshTokenHashes).not.toContain(hashToken(initialRefreshToken));
     });
 
-    it('detects refresh token reuse and revokes ALL sessions for that user', async () => {
+    it('handles concurrent refreshes with the same cookie without revoking sessions (grace window)', async () => {
+      // Send two concurrent requests with the identical initialRefreshToken
+      const [res1, res2] = await Promise.all([
+        request(app)
+          .post('/api/v1/auth/refresh')
+          .set('Cookie', [`refreshToken=${initialRefreshToken}`]),
+        request(app)
+          .post('/api/v1/auth/refresh')
+          .set('Cookie', [`refreshToken=${initialRefreshToken}`]),
+      ]);
+
+      expect(res1.status).toBe(200);
+      expect(res2.status).toBe(200);
+      expect(res1.body.data.accessToken).toBeDefined();
+      expect(res2.body.data.accessToken).toBeDefined();
+
+      // Verify sessions were NOT revoked
+      const user = await UserModel.findOne({ email: validPatient.email });
+      expect(user!.refreshTokenHashes.length).toBeGreaterThan(0);
+    });
+
+    it('detects refresh token reuse after grace window and revokes ALL sessions for that user', async () => {
       // 1. Legitimate refresh: rotates initialRefreshToken to newRefreshToken
       const refreshRes = await request(app)
         .post('/api/v1/auth/refresh')
         .set('Cookie', [`refreshToken=${initialRefreshToken}`]);
       expect(refreshRes.status).toBe(200);
 
-      // 2. Reuse old initialRefreshToken: attacker or duplicate replay
+      // 2. Simulate expiration of the 15-second grace window on rotated token
+      await RotatedRefreshToken.updateOne(
+        { tokenHash: hashToken(initialRefreshToken) },
+        { $set: { createdAt: new Date(Date.now() - 30 * 1000) } }
+      );
+
+      // 3. Replay old initialRefreshToken outside grace window
       const reuseRes = await request(app)
         .post('/api/v1/auth/refresh')
         .set('Cookie', [`refreshToken=${initialRefreshToken}`]);
@@ -316,13 +346,42 @@ describe('Authentication and Role Access Integration Tests', () => {
       expect(reuseRes.status).toBe(401);
       expect(reuseRes.body.error.code).toBe('REFRESH_TOKEN_INVALID');
 
-      // 3. Verify ALL sessions were revoked
+      // 4. Verify ALL sessions were revoked
       const user = await UserModel.findOne({ email: validPatient.email });
       expect(user!.refreshTokenHashes).toHaveLength(0);
 
-      // 4. Verify AuditLog entry for revoke
+      // 5. Verify AuditLog entry for revoke
       const revokeAudit = await AuditLog.findOne({ action: 'LOGOUT_ALL_REVOKE' });
       expect(revokeAudit).not.toBeNull();
+    });
+
+    it('enforces 10 active sessions limit with least recently used (LRU) eviction order', async () => {
+      const user = await UserModel.findOne({ email: validPatient.email });
+      expect(user).not.toBeNull();
+
+      // Log in 10 additional times (total 11 logins)
+      const tokens: string[] = [initialRefreshToken];
+      for (let i = 2; i <= 11; i++) {
+        const loginRes = await request(app).post('/api/v1/auth/login').send({
+          email: validPatient.email,
+          password: validPatient.password,
+        });
+        expect(loginRes.status).toBe(200);
+        const cookie = String(loginRes.headers['set-cookie']);
+        tokens.push(cookie.split(';')[0].replace('refreshToken=', ''));
+      }
+
+      const updatedUser = await UserModel.findOne({ email: validPatient.email });
+      // Total active sessions must be strictly capped at 10
+      expect(updatedUser!.refreshTokenHashes).toHaveLength(10);
+
+      // The 1st session (initialRefreshToken) should have been evicted (oldest LRU)
+      expect(updatedUser!.refreshTokenHashes).not.toContain(hashToken(tokens[0]));
+
+      // The latest 10 sessions (tokens 1 through 10) must still be present
+      for (let i = 1; i <= 10; i++) {
+        expect(updatedUser!.refreshTokenHashes).toContain(hashToken(tokens[i]));
+      }
     });
 
     it('clears session on logout', async () => {

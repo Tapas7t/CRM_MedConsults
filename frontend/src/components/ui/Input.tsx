@@ -20,12 +20,12 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           id={id}
           disabled={disabled}
           aria-invalid={Boolean(error)}
-          className={`w-full bg-surface-container-low text-on-surface placeholder:text-outline/70 font-sans text-sm rounded-xl py-2.5 transition-all outline-none shadow-inner disabled:opacity-50 disabled:cursor-not-allowed ${
+          className={`w-full bg-white text-on-surface placeholder:text-on-surface-variant font-sans text-sm rounded-xl py-2.5 transition-all outline-none shadow-xs disabled:opacity-50 disabled:bg-slate-50 disabled:cursor-not-allowed ${
             leftIcon ? 'pl-11' : 'pl-3.5'
           } ${rightIcon ? 'pr-11' : 'pr-3.5'} ${
             error
               ? 'border border-error focus:ring-2 focus:ring-error/20 bg-error-container/10'
-              : 'border border-outline-variant/50 focus:border-transparent focus:ring-2 focus:ring-[#0050FF]/25 focus:bg-surface-container-lowest'
+              : 'border border-slate-200 focus:border-secondary focus:ring-2 focus:ring-secondary/20'
           } ${className}`}
           {...props}
         />

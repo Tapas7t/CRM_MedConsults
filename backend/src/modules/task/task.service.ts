@@ -21,12 +21,10 @@ export class TaskService {
       throw new AppError(403, 'FORBIDDEN', 'Patients cannot create tasks.');
     }
 
-    if (!input.patientId && !input.leadId) {
-      throw new AppError(400, 'VALIDATION_ERROR', 'Either patientId or leadId must be provided.');
-    }
+    const targetAssignedTo = input.assignedTo || actor._id.toString();
 
     if (actor.role === 'doctor') {
-      if (input.assignedTo !== actor._id.toString()) {
+      if (targetAssignedTo !== actor._id.toString()) {
         throw new AppError(403, 'FORBIDDEN', 'Doctors can only assign tasks to themselves.');
       }
 
@@ -51,7 +49,7 @@ export class TaskService {
     } else {
       // Staff or Admin
       const assignee = await UserModel.findOne({
-        _id: input.assignedTo,
+        _id: targetAssignedTo,
         isDeleted: false,
         role: { $in: ['staff', 'admin', 'doctor'] },
       });
@@ -70,36 +68,42 @@ export class TaskService {
       if (!leadExists) throw new AppError(404, 'NOT_FOUND', 'Lead record not found.');
     }
 
+    const assignedToId = input.assignedTo
+      ? new Types.ObjectId(input.assignedTo)
+      : actor._id;
+
     const task = await Task.create({
       title: input.title,
       description: input.description,
       patientId: input.patientId ? new Types.ObjectId(input.patientId) : undefined,
       leadId: input.leadId ? new Types.ObjectId(input.leadId) : undefined,
-      assignedTo: new Types.ObjectId(input.assignedTo),
+      assignedTo: assignedToId,
       createdBy: actor._id,
       dueDate: new Date(input.dueDate),
       priority: input.priority,
       status: 'open',
     });
 
-    // Write Activity entry on patient or lead
-    const entityType = input.patientId ? 'Patient' : 'Lead';
-    const entityId = (input.patientId || input.leadId)!.toString();
+    // Write Activity entry on patient or lead if linked
+    if (input.patientId || input.leadId) {
+      const entityType = input.patientId ? 'Patient' : 'Lead';
+      const entityId = (input.patientId || input.leadId)!.toString();
 
-    await Activity.create({
-      entityType,
-      entityId,
-      type: 'TASK_CREATED',
-      actorId: actor._id,
-      meta: {
-        taskId: task._id.toString(),
-        title: task.title,
-        assignedTo: task.assignedTo.toString(),
-        dueDate: task.dueDate,
-        priority: task.priority,
-      },
-      at: new Date(),
-    });
+      await Activity.create({
+        entityType,
+        entityId,
+        type: 'TASK_CREATED',
+        actorId: actor._id,
+        meta: {
+          taskId: task._id.toString(),
+          title: task.title,
+          assignedTo: task.assignedTo.toString(),
+          dueDate: task.dueDate,
+          priority: task.priority,
+        },
+        at: new Date(),
+      });
+    }
 
     // Notify assignee if not the creator
     if (task.assignedTo.toString() !== actor._id.toString()) {
@@ -108,7 +112,7 @@ export class TaskService {
         'task_assigned',
         'New Task Assigned',
         `Task "${task.title}" has been assigned to you.`,
-        `/tasks?tab=today`
+        `/staff/tasks?tab=today`
       );
     }
 

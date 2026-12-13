@@ -10,10 +10,11 @@ import { doctorService } from '../doctor/doctor.service.js';
 import { settingsService } from '../settings/settings.service.js';
 import { notify } from '../../services/notification.service.js';
 import { emailService } from '../../services/email.service.js';
+import { emitAppointmentChanged, emitQueueChanged } from '../../realtime/socket.js';
 import { generateAppointmentCode } from '../../utils/appointmentCode.js';
 import { generatePatientCode } from '../../utils/patientCode.js';
 import { normalizePhone } from '../../utils/phone.js';
-import { getKolkataDateString } from '../../utils/date.js';
+import { getKolkataDateString, getKolkataDayBoundsUtc } from '../../utils/date.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import { ACTIVE_APPOINTMENT_STATUSES } from '../../types/index.js';
 import type {
@@ -34,6 +35,82 @@ function serializeAppointment(apt: any, role: string) {
     delete obj.reason;
   }
   return obj;
+}
+
+function formatAppointmentTimeKolkata(date: Date): string {
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  }).format(date);
+}
+
+async function emitAppointmentRealtime(
+  appointment: IAppointmentDocument,
+  knownPatientUserId?: string
+): Promise<void> {
+  let patientUserId = knownPatientUserId;
+  if (patientUserId === undefined) {
+    try {
+      const p = await Patient.findById(appointment.patientId).select('userId');
+      patientUserId = p?.userId?.toString();
+    } catch {
+      // Ignore lookup failure
+    }
+  }
+  const doctorId = appointment.doctorId.toString();
+  emitAppointmentChanged(
+    {
+      appointmentId: appointment._id.toString(),
+      doctorId,
+      status: appointment.status,
+      tokenNumber: appointment.tokenNumber,
+      queueDate: appointment.queueDate,
+    },
+    patientUserId
+  );
+  emitQueueChanged({
+    doctorId,
+    queueDate: appointment.queueDate,
+  });
+}
+
+async function computePatientQueuePosition(
+  appointment: IAppointmentDocument
+): Promise<{ patientsAhead: number; estimatedWaitMinutes: number } | undefined> {
+  const todayKolkata = getKolkataDateString();
+  if (
+    appointment.queueDate !== todayKolkata ||
+    !['booked', 'checked_in', 'in_consultation'].includes(appointment.status)
+  ) {
+    return undefined;
+  }
+  if (appointment.status === 'in_consultation') {
+    return { patientsAhead: 0, estimatedWaitMinutes: 0 };
+  }
+  const [aheadWaiting, inConsultCount, doc] = await Promise.all([
+    Appointment.countDocuments({
+      doctorId: appointment.doctorId,
+      queueDate: todayKolkata,
+      isDeleted: false,
+      status: 'checked_in',
+      tokenNumber: { $lt: appointment.tokenNumber },
+    }),
+    Appointment.countDocuments({
+      doctorId: appointment.doctorId,
+      queueDate: todayKolkata,
+      isDeleted: false,
+      status: 'in_consultation',
+    }),
+    Doctor.findById(appointment.doctorId).select('slotMinutes'),
+  ]);
+  const patientsAhead = aheadWaiting + inConsultCount;
+  const slotMinutes = doc?.slotMinutes || 15;
+  return {
+    patientsAhead,
+    estimatedWaitMinutes: patientsAhead * slotMinutes,
+  };
 }
 
 export class AppointmentService {
@@ -238,6 +315,8 @@ export class AppointmentService {
       at: new Date(),
     });
 
+    await emitAppointmentRealtime(appointment, patientObj.userId?.toString());
+
     return serializeAppointment(appointment, actor.role);
   }
 
@@ -267,12 +346,26 @@ export class AppointmentService {
     }
 
     if (query.status) filter.status = query.status;
-    if (query.date) filter.queueDate = query.date;
-
     if (query.from || query.to) {
       filter.start = {};
-      if (query.from) filter.start.$gte = new Date(query.from);
-      if (query.to) filter.start.$lte = new Date(query.to);
+      if (query.from) {
+        const fromStr = query.from.replace(' ', '+');
+        filter.start.$gte = fromStr.includes('T')
+          ? new Date(fromStr)
+          : getKolkataDayBoundsUtc(fromStr).startUtc;
+      }
+      if (query.to) {
+        const toStr = query.to.replace(' ', '+');
+        filter.start.$lte = toStr.includes('T')
+          ? new Date(toStr)
+          : getKolkataDayBoundsUtc(toStr).endUtc;
+      }
+    } else if (query.date) {
+      const { startUtc, endUtc } = getKolkataDayBoundsUtc(query.date);
+      filter.$or = [
+        { queueDate: query.date },
+        { start: { $gte: startUtc, $lte: endUtc } },
+      ];
     }
 
     const skip = (query.page - 1) * query.limit;
@@ -293,9 +386,32 @@ export class AppointmentService {
 
     const serialized = appointments.map((apt) => {
       const obj = serializeAppointment(apt, actor.role);
+      const doc = apt.doctorId as any;
+      const docUser = doc?.userId;
+      const patient = apt.patientId as any;
+
+      const patientData =
+        patient && typeof patient === 'object'
+          ? {
+              _id: patient._id,
+              name: patient.name,
+              phone: patient.phone,
+              patientCode: patient.patientCode,
+            }
+          : undefined;
+
+      const doctorData =
+        doc && typeof doc === 'object'
+          ? {
+              _id: doc._id,
+              name: docUser?.name || doc.name || 'Dr. Medical Consultant',
+              specialty: doc.specialty || '',
+              clinicRoom: doc.clinicRoom || 'Room 101',
+            }
+          : undefined;
+
       // Staff privacy: only receptionist fields
       if (actor.role === 'staff') {
-        const docUser = (apt.doctorId as any)?.userId;
         return {
           _id: apt._id,
           appointmentCode: apt.appointmentCode,
@@ -305,19 +421,32 @@ export class AppointmentService {
           end: apt.end,
           queueDate: apt.queueDate,
           isWalkIn: apt.isWalkIn,
-          patient: {
-            name: (apt.patientId as any)?.name,
-            phone: (apt.patientId as any)?.phone,
-            patientCode: (apt.patientId as any)?.patientCode,
-          },
-          doctor: {
-            name: docUser?.name || 'Dr. Medical Consultant',
-            clinicRoom: (apt.doctorId as any)?.clinicRoom,
-          },
+          patientId: patientData,
+          doctorId: doctorData,
+          patient: patientData,
+          doctor: doctorData,
         };
+      }
+
+      // Other roles: ensure doctor and patient objects are present alongside populated patientId/doctorId
+      obj.patient = patientData;
+      obj.doctor = doctorData;
+      if (obj.doctorId && typeof obj.doctorId === 'object') {
+        obj.doctorId.name = doctorData?.name;
       }
       return obj;
     });
+
+    if (actor.role === 'patient') {
+      await Promise.all(
+        appointments.map(async (apt, idx) => {
+          const pos = await computePatientQueuePosition(apt);
+          if (pos) {
+            serialized[idx].queuePosition = pos;
+          }
+        })
+      );
+    }
 
     return {
       appointments: serialized,
@@ -359,7 +488,47 @@ export class AppointmentService {
       }
     }
 
-    return serializeAppointment(appointment, actor.role);
+    const obj = serializeAppointment(appointment, actor.role);
+    const doc = appointment.doctorId as any;
+    const docUser = doc?.userId;
+    const patient = appointment.patientId as any;
+
+    const patientData =
+      patient && typeof patient === 'object'
+        ? {
+            _id: patient._id,
+            name: patient.name,
+            phone: patient.phone,
+            email: patient.email,
+            patientCode: patient.patientCode,
+            dob: patient.dob,
+            gender: patient.gender,
+          }
+        : undefined;
+
+    const doctorData =
+      doc && typeof doc === 'object'
+        ? {
+            _id: doc._id,
+            name: docUser?.name || doc.name || 'Dr. Medical Consultant',
+            specialty: doc.specialty || '',
+            clinicRoom: doc.clinicRoom || 'Room 101',
+            consultationFee: doc.consultationFee,
+          }
+        : undefined;
+
+    obj.patient = patientData;
+    obj.doctor = doctorData;
+    if (obj.doctorId && typeof obj.doctorId === 'object') {
+      obj.doctorId.name = doctorData?.name;
+    }
+
+    const queuePosition = await computePatientQueuePosition(appointment);
+    if (queuePosition) {
+      obj.queuePosition = queuePosition;
+    }
+
+    return obj;
   }
 
   /**
@@ -458,6 +627,8 @@ export class AppointmentService {
     appointment.queueDate = newQueueDate;
     appointment.tokenNumber = newTokenNumber;
     appointment.status = 'booked';
+    appointment.reminder24SentAt = undefined;
+    appointment.reminder2SentAt = undefined;
     await appointment.save();
 
     await Activity.create({
@@ -475,6 +646,21 @@ export class AppointmentService {
     });
 
     const patientRecord = await Patient.findById(appointment.patientId);
+    const doctorPopulated = await Doctor.findById(doctor._id).populate('userId', 'name');
+    const docUserObj = doctorPopulated?.userId as { name?: string } | undefined;
+    const doctorName = docUserObj?.name || 'Dr. Medical Consultant';
+
+    if (patientRecord?.email) {
+      await emailService.sendRescheduleEmail(patientRecord.email, patientRecord.name, {
+        doctorName,
+        dateStr: newQueueDate,
+        timeStr: formatAppointmentTimeKolkata(newStart),
+        tokenNumber: newTokenNumber,
+        appointmentCode: appointment.appointmentCode,
+        clinicRoom: doctor.clinicRoom || 'Room 101',
+      });
+    }
+
     if (patientRecord?.userId) {
       notify(
         patientRecord.userId,
@@ -494,6 +680,8 @@ export class AppointmentService {
         `/appointments/${appointment._id}`
       );
     }
+
+    await emitAppointmentRealtime(appointment, patientRecord?.userId?.toString());
 
     return serializeAppointment(appointment, actor.role);
   }
@@ -560,7 +748,19 @@ export class AppointmentService {
     }
 
     const patientRecord = await Patient.findById(appointment.patientId);
-    const docRecord = await Doctor.findById(appointment.doctorId);
+    const docRecord = await Doctor.findById(appointment.doctorId).populate('userId', 'name');
+    const docUserObj = docRecord?.userId as { _id?: Types.ObjectId; name?: string } | undefined;
+    const doctorName = docUserObj?.name || 'Dr. Medical Consultant';
+
+    if (patientRecord?.email) {
+      await emailService.sendCancellationEmail(patientRecord.email, patientRecord.name, {
+        doctorName,
+        dateStr: appointment.queueDate,
+        timeStr: formatAppointmentTimeKolkata(new Date(appointment.start)),
+        appointmentCode: appointment.appointmentCode,
+      });
+    }
+
     if (patientRecord?.userId) {
       notify(
         patientRecord.userId,
@@ -572,13 +772,15 @@ export class AppointmentService {
     }
     if (docRecord?.userId) {
       notify(
-        docRecord.userId,
+        docUserObj?._id || docRecord.userId,
         'appointment_cancelled',
         'Appointment Cancelled',
         `Appointment on ${appointment.queueDate} was cancelled.`,
         `/appointments/${appointment._id}`
       );
     }
+
+    await emitAppointmentRealtime(appointment, patientRecord?.userId?.toString());
 
     return {
       message: 'Appointment cancelled successfully.',
@@ -633,6 +835,108 @@ export class AppointmentService {
       meta: { tokenNumber: appointment.tokenNumber },
       at: new Date(),
     });
+
+    await emitAppointmentRealtime(appointment);
+
+    return serializeAppointment(appointment, actor.role);
+  }
+
+  /**
+   * Staff/Admin: Lookup appointment summary by unique code for reception.
+   * Returns generic 404 for unknown or cancelled codes.
+   */
+  async getAppointmentByCode(rawCode: string, actor: IUserDocument) {
+    const code = rawCode.trim().toUpperCase();
+    const appointment = await Appointment.findOne({ appointmentCode: code, isDeleted: false })
+      .populate('patientId', 'name phone patientCode')
+      .populate({
+        path: 'doctorId',
+        select: 'specialty clinicRoom',
+        populate: { path: 'userId', select: 'name' },
+      });
+
+    if (!appointment || appointment.status === 'cancelled') {
+      throw new AppError(404, 'NOT_FOUND', 'Appointment not found.');
+    }
+
+    const patient = appointment.patientId as any;
+    const doctor = appointment.doctorId as any;
+    const doctorUser = doctor?.userId as any;
+
+    return {
+      _id: appointment._id,
+      appointmentCode: appointment.appointmentCode,
+      tokenNumber: appointment.tokenNumber,
+      status: appointment.status,
+      start: appointment.start,
+      end: appointment.end,
+      queueDate: appointment.queueDate,
+      source: appointment.source,
+      patient: {
+        name: patient?.name || 'Unknown Patient',
+        phone: patient?.phone || '',
+      },
+      doctor: {
+        _id: doctor?._id,
+        name: doctorUser?.name || 'Unknown Doctor',
+        specialty: doctor?.specialty || '',
+        clinicRoom: doctor?.clinicRoom || 'Room 101',
+      },
+    };
+  }
+
+  /**
+   * Staff/Admin: Check in appointment using appointmentCode on the scheduled date.
+   * Only permits check-in from 'booked' on today's queue date.
+   */
+  async checkInByCode(rawCode: string, actor: IUserDocument, ip?: string) {
+    const code = rawCode.trim().toUpperCase();
+    const appointment = await Appointment.findOne({ appointmentCode: code, isDeleted: false });
+
+    if (!appointment || appointment.status === 'cancelled') {
+      throw new AppError(404, 'NOT_FOUND', 'Appointment not found.');
+    }
+
+    const todayKolkata = getKolkataDateString();
+    if (appointment.queueDate !== todayKolkata) {
+      throw new AppError(
+        400,
+        'INVALID_REQUEST',
+        'Check-in is only permitted on the scheduled date of the appointment.'
+      );
+    }
+
+    if (appointment.status !== 'booked') {
+      throw new AppError(
+        400,
+        'INVALID_REQUEST',
+        `Cannot check in appointment with status "${appointment.status}".`
+      );
+    }
+
+    appointment.status = 'checked_in';
+    await appointment.save();
+
+    await Activity.create({
+      entityType: 'Appointment',
+      entityId: appointment._id.toString(),
+      type: 'APPOINTMENT_CHECKED_IN',
+      actorId: actor._id,
+      at: new Date(),
+    });
+
+    await AuditLog.create({
+      actorId: actor._id,
+      role: actor.role,
+      action: 'APPOINTMENT_CHECKED_IN',
+      entityType: 'Appointment',
+      entityId: appointment._id.toString(),
+      ip,
+      meta: { tokenNumber: appointment.tokenNumber, appointmentCode: appointment.appointmentCode },
+      at: new Date(),
+    });
+
+    await emitAppointmentRealtime(appointment);
 
     return serializeAppointment(appointment, actor.role);
   }
@@ -699,6 +1003,8 @@ export class AppointmentService {
       });
     }
 
+    await emitAppointmentRealtime(appointment);
+
     return serializeAppointment(appointment, actor.role);
   }
 
@@ -735,6 +1041,8 @@ export class AppointmentService {
       actorId: actor._id,
       at: new Date(),
     });
+
+    await emitAppointmentRealtime(appointment);
 
     return serializeAppointment(appointment, actor.role);
   }
@@ -793,6 +1101,8 @@ export class AppointmentService {
         at: new Date(),
       });
     }
+
+    await emitAppointmentRealtime(appointment);
 
     return serializeAppointment(appointment, actor.role);
   }
@@ -855,8 +1165,14 @@ export class AppointmentService {
     const tokenNumber = counter.value;
 
     const appointmentCode = generateAppointmentCode();
-    const startTime = new Date();
-    const endTime = new Date(Date.now() + (doctor.slotMinutes || 15) * 60 * 1000);
+    let startTime = new Date();
+    if (input.start) {
+      const parsedStart = new Date(input.start);
+      if (!isNaN(parsedStart.getTime()) && getKolkataDateString(parsedStart) === todayKolkata) {
+        startTime = parsedStart;
+      }
+    }
+    const endTime = new Date(startTime.getTime() + (doctor.slotMinutes || 15) * 60 * 1000);
 
     const appointment = await Appointment.create({
       appointmentCode,
@@ -896,6 +1212,8 @@ export class AppointmentService {
       at: new Date(),
     });
 
+    await emitAppointmentRealtime(appointment);
+
     return serializeAppointment(appointment, actor.role);
   }
 
@@ -904,9 +1222,13 @@ export class AppointmentService {
    */
   async getSummary(dateStr: string | undefined, actor: IUserDocument) {
     const targetDate = dateStr || getKolkataDateString();
+    const { startUtc, endUtc } = getKolkataDayBoundsUtc(targetDate);
     const filter: Record<string, any> = {
-      queueDate: targetDate,
       isDeleted: false,
+      $or: [
+        { queueDate: targetDate },
+        { start: { $gte: startUtc, $lte: endUtc } },
+      ],
     };
 
     if (actor.role === 'doctor') {
@@ -934,9 +1256,64 @@ export class AppointmentService {
       }
     });
 
+    // Compute online and on-duty doctors for the targetDate
+    const targetDateObj = new Date(`${targetDate}T12:00:00+05:30`);
+    const dayOfWeek = targetDateObj.getDay();
+
+    let onDutyDoctors = await Doctor.find({
+      approvalStatus: 'approved',
+      isDeleted: false,
+      weeklyAvailability: {
+        $elemMatch: {
+          dayOfWeek,
+          'slots.0': { $exists: true },
+        },
+      },
+      blockedDates: {
+        $not: {
+          $elemMatch: {
+            date: { $gte: startUtc, $lte: endUtc },
+          },
+        },
+      },
+    }).populate('userId', 'name');
+
+    // If no specific schedule is mapped for this date (e.g. unconfigured day), use top approved doctors
+    if (onDutyDoctors.length === 0) {
+      onDutyDoctors = await Doctor.find({
+        approvalStatus: 'approved',
+        isDeleted: false,
+      })
+        .limit(4)
+        .populate('userId', 'name');
+    }
+
+    const doctorsList = onDutyDoctors.map((doc) => {
+      const userObj = doc.userId as any;
+      const isOnline =
+        doc.isOnline ||
+        (doc.lastSeenAt
+          ? Date.now() - new Date(doc.lastSeenAt).getTime() < 2 * 60 * 1000
+          : false);
+      return {
+        _id: doc._id.toString(),
+        name: userObj?.name || 'Doctor',
+        specialty: doc.specialty,
+        clinicRoom: doc.clinicRoom,
+        isOnline: Boolean(isOnline),
+      };
+    });
+
+    const onlineDoctorsCount = doctorsList.filter((d) => d.isOnline).length;
+
     return {
       date: targetDate,
       counts,
+      doctors: {
+        online: onlineDoctorsCount,
+        total: doctorsList.length,
+        list: doctorsList,
+      },
     };
   }
 

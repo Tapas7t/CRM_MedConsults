@@ -101,11 +101,27 @@ export const getDoctorsAdminQuerySchema = z.object({
   approvalStatus: z.enum(DOCTOR_APPROVAL_STATUSES).optional(),
   specialty: z.string().trim().optional(),
   q: z.string().trim().optional(),
+  online: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 
 export type GetDoctorsAdminQuery = z.infer<typeof getDoctorsAdminQuerySchema>;
+
+/** Optional admin reason for approve / block decisions. Stored only in the audit log entry. */
+export const doctorDecisionBodySchema = z
+  .object({
+    reason: z
+      .string()
+      .trim()
+      .max(500, 'Reason cannot exceed 500 characters')
+      .optional(),
+  })
+  .strict()
+  .optional()
+  .transform((body) => ({ reason: body?.reason ? body.reason : undefined }));
+
+export type DoctorDecisionBody = z.infer<typeof doctorDecisionBodySchema>;
 
 export const doctorIdParamSchema = idParamSchema;
 

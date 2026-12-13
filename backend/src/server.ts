@@ -13,6 +13,8 @@ try {
 import { app } from './app.js';
 import { env } from './config/env.js';
 import { connectDB, disconnectDB } from './config/db.js';
+import { initSocketServer, closeSocketServer } from './realtime/socket.js';
+import { startReminderScheduler, stopReminderScheduler } from './services/reminder.service.js';
 
 async function startServer() {
   try {
@@ -26,8 +28,13 @@ async function startServer() {
       console.log(`   Readiness check: http://localhost:${env.PORT}/ready`);
     });
 
+    initSocketServer(server);
+    startReminderScheduler();
+
     const shutdown = async (signal: string) => {
       console.log(`\n${signal} received. Shutting down gracefully...`);
+      stopReminderScheduler();
+      closeSocketServer();
       server.close(async () => {
         await disconnectDB();
         console.log('MongoDB connection closed. Server shut down.');

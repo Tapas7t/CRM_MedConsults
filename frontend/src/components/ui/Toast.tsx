@@ -111,7 +111,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             <div
               key={toast.id}
               role="alert"
-              className={`pointer-events-auto flex items-start gap-3 p-4 rounded-2xl border shadow-[0_8px_24px_rgba(11,31,58,0.12)] transition-all animate-slideUp ${colorClasses}`}
+              className={`pointer-events-auto flex items-start gap-3 p-4 rounded-2xl border shadow-clinical-elevated transition-all animate-slideUp ${colorClasses}`}
             >
               <span className={`material-symbols-outlined text-[20px] shrink-0 mt-0.5 ${iconColor}`}>
                 {icons}

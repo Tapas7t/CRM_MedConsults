@@ -9,6 +9,7 @@ export interface IUser {
   role: UserRole;
   emailVerified: boolean;
   status: UserStatus;
+  isDemo?: boolean;
   failedLogins: number;
   lockUntil?: Date;
   refreshTokenHashes: string[];
@@ -56,6 +57,11 @@ const userSchema = new Schema<IUserDocument>(
       type: String,
       enum: USER_STATUSES,
       default: 'active',
+      index: true,
+    },
+    isDemo: {
+      type: Boolean,
+      default: false,
       index: true,
     },
     failedLogins: {

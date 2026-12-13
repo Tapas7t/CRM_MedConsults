@@ -72,7 +72,7 @@ export function ResetPasswordPage() {
       }
 
       setSubmitted(true);
-    } catch (err: any) {
+    } catch (err: unknown) {
       const apiErr = getApiError(err);
       setGeneralError(apiErr.message || 'Password reset link is invalid or has expired.');
     }

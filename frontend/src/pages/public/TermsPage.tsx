@@ -24,7 +24,7 @@ export function TermsPage() {
           </p>
         </div>
 
-        <div className="prose text-xs sm:text-sm text-on-surface-variant leading-relaxed flex flex-col gap-4 border-t border-outline-variant/30 pt-6">
+        <div className="prose text-xs sm:text-sm text-on-surface-variant leading-relaxed flex flex-col gap-4 border-t border-teal-100/80 pt-6">
           <p>
             Welcome to MedConsults. By accessing or interacting with this demonstration platform, you acknowledge that it is a software engineering portfolio application designed to exhibit clinic CRM, OPD queue management, and role-based access control architecture.
           </p>
@@ -51,7 +51,7 @@ export function TermsPage() {
           </p>
         </div>
 
-        <div className="pt-4 border-t border-outline-variant/30">
+        <div className="pt-4 border-t border-teal-100/80">
           <Link to="/">
             <Button variant="outline" size="sm">
               <span className="material-symbols-outlined text-base">arrow_back</span>

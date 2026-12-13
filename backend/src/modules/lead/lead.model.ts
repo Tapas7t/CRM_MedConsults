@@ -48,9 +48,17 @@ const leadSchema = new Schema<ILeadDocument>(
     },
     stage: {
       type: String,
-      enum: LEAD_STAGES,
+      required: [true, 'Stage is required'],
       default: 'new',
       index: true,
+      validate: {
+        validator: async function (value: string) {
+          if (LEAD_STAGES.includes(value as any)) return true;
+          const exists = await model('LeadStage').exists({ key: value, isDeleted: false });
+          return Boolean(exists);
+        },
+        message: 'Invalid lead stage: must be an active stage in the pipeline',
+      },
     },
     ownerId: {
       type: Schema.Types.ObjectId,

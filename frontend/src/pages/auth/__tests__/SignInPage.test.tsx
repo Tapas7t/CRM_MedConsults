@@ -44,7 +44,7 @@ describe('SignInPage', () => {
       },
       isLoading: false,
       isError: false,
-    } as any);
+    } as never);
   });
 
   const renderWithProviders = (ui: React.ReactElement) => {
@@ -162,7 +162,7 @@ describe('SignInPage', () => {
       },
       isLoading: false,
       isError: false,
-    } as any);
+    } as never);
 
     renderWithProviders(<SignInPage />);
 

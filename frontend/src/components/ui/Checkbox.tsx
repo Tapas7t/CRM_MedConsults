@@ -24,7 +24,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
             className="peer sr-only"
             {...props}
           />
-          <div className="w-5 h-5 rounded-md border border-outline-variant bg-surface-container-lowest peer-checked:bg-[#0050FF] peer-checked:border-[#0050FF] transition-all flex items-center justify-center peer-focus-visible:ring-2 peer-focus-visible:ring-[#0050FF]/40 peer-disabled:opacity-50 peer-disabled:cursor-not-allowed">
+          <div className="w-5 h-5 rounded-md border border-slate-300 bg-white peer-checked:bg-primary peer-checked:border-primary transition-all flex items-center justify-center peer-focus-visible:ring-2 peer-focus-visible:ring-secondary/40 peer-disabled:opacity-50 peer-disabled:cursor-not-allowed">
             <span className="material-symbols-outlined text-white text-[16px] opacity-0 peer-checked:opacity-100 font-bold transition-opacity">
               check
             </span>

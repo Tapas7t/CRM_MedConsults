@@ -13,6 +13,7 @@ import {
   getDoctorsAdminQuerySchema,
   getDoctorPatientsQuerySchema,
   doctorIdParamSchema,
+  doctorDecisionBodySchema,
 } from './doctor.schemas.js';
 
 import { AppError } from '../../middleware/errorHandler.js';
@@ -95,6 +96,13 @@ doctorRouter.post(
 // 2. Admin Doctor Management Routes (/admin) - MUST BE BEFORE /:id
 // -------------------------------------------------------------
 doctorRouter.get(
+  '/directory',
+  requireAuth,
+  roleGuard('staff', 'admin'),
+  doctorController.getDoctorsDirectory
+);
+
+doctorRouter.get(
   '/admin/list',
   requireAuth,
   roleGuard('admin'),
@@ -140,7 +148,7 @@ doctorRouter.post(
   '/:id/approve',
   requireAuth,
   roleGuard('admin'),
-  validate(doctorIdParamSchema, 'params'),
+  validate({ params: doctorIdParamSchema, body: doctorDecisionBodySchema }),
   doctorController.approveDoctor
 );
 
@@ -148,6 +156,6 @@ doctorRouter.post(
   '/:id/block',
   requireAuth,
   roleGuard('admin'),
-  validate(doctorIdParamSchema, 'params'),
+  validate({ params: doctorIdParamSchema, body: doctorDecisionBodySchema }),
   doctorController.blockDoctor
 );

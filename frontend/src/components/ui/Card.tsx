@@ -14,13 +14,13 @@ export function Card({
 }: CardProps) {
   const variantStyles = {
     default:
-      'bg-surface-container-lowest border border-outline-variant/30 rounded-2xl shadow-[0_4px_6px_-1px_rgba(11,31,58,0.03),0_12px_24px_-4px_rgba(11,31,58,0.06)]',
+      'bg-white border border-teal-100/80 rounded-2xl shadow-clinical-card',
     elevated:
-      'bg-surface-container-lowest border border-outline-variant/40 rounded-3xl shadow-[0_12px_48px_rgba(11,31,58,0.08)]',
+      'bg-white border border-teal-100/90 rounded-3xl shadow-clinical-elevated',
     glass:
-      'bg-surface-container-lowest/90 backdrop-blur-xl border border-white/40 rounded-3xl shadow-[0_12px_36px_-6px_rgba(11,31,58,0.08)]',
+      'bg-white/90 backdrop-blur-xl border border-teal-100/80 rounded-3xl shadow-clinical-elevated',
     subtle:
-      'bg-surface-container-low border border-surface-container-high rounded-2xl shadow-inner',
+      'bg-surface-container-low border border-teal-100/60 rounded-2xl shadow-inner',
   }[variant];
 
   const paddingStyles = {

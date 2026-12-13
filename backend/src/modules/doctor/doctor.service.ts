@@ -6,6 +6,7 @@ import { Appointment } from '../appointment/appointment.model.js';
 import { AuditLog } from '../auditLog/auditLog.model.js';
 import { settingsService } from '../settings/settings.service.js';
 import { notify } from '../../services/notification.service.js';
+import { disconnectUserSockets, emitDoctorPresence } from '../../realtime/socket.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import type {
   GetDoctorsQuery,
@@ -24,6 +25,8 @@ const DAY_NAME_TO_INT: Record<string, number> = {
   Fri: 5,
   Sat: 6,
 };
+
+const ONLINE_HEARTBEAT_WINDOW_MS = 2 * 60 * 1000;
 
 export class DoctorService {
   /**
@@ -392,6 +395,11 @@ export class DoctorService {
     doctor.lastSeenAt = new Date();
     await doctor.save();
 
+    emitDoctorPresence({
+      doctorId: doctor._id.toString(),
+      online: doctor.isOnline,
+    });
+
     return {
       isOnline: doctor.isOnline,
       lastSeenAt: doctor.lastSeenAt,
@@ -416,11 +424,133 @@ export class DoctorService {
   }
 
   /**
+   * Staff & Admin: Directory of all approved specialists with live online status,
+   * contact phone/email, assigned room, and today's shift schedule.
+   */
+  async getDoctorsDirectory(query: { q?: string; status?: string; specialty?: string }) {
+    const { q, status, specialty } = query;
+    const filter: Record<string, any> = {
+      approvalStatus: 'approved',
+      isDeleted: false,
+    };
+
+    if (specialty) {
+      filter.specialty = new RegExp(`^${specialty.trim()}$`, 'i');
+    }
+
+    if (q) {
+      const regex = new RegExp(q.trim(), 'i');
+      const matchedUsers = await UserModel.find({
+        role: 'doctor',
+        $or: [{ name: regex }, { email: regex }, { phone: regex }],
+        isDeleted: false,
+      }).select('_id');
+      const userIds = matchedUsers.map((u) => u._id);
+
+      filter.$or = [
+        { specialty: regex },
+        { clinicRoom: regex },
+        { registrationNo: regex },
+        { userId: { $in: userIds } },
+      ];
+    }
+
+    const docs = await Doctor.find(filter)
+      .sort({ experienceYears: -1 })
+      .populate('userId', 'name email phone status');
+
+    const now = new Date();
+    const kolkataDayName = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Kolkata',
+      weekday: 'short',
+    }).format(now);
+    const todayDayOfWeek = DAY_NAME_TO_INT[kolkataDayName] ?? 0;
+
+    let onlineCount = 0;
+    let onDutyCount = 0;
+
+    const doctors = docs.map((doc) => {
+      const userObj = doc.userId as any;
+      const isOnline =
+        doc.isOnline ||
+        (doc.lastSeenAt
+          ? Date.now() - new Date(doc.lastSeenAt).getTime() < 2 * 60 * 1000
+          : false);
+
+      if (isOnline) onlineCount++;
+
+      // Check if scheduled on duty today
+      const todayAvailability = doc.weeklyAvailability?.find(
+        (a: any) => a.dayOfWeek === todayDayOfWeek && a.slots?.length > 0
+      );
+      const onDutyToday = Boolean(todayAvailability);
+      if (onDutyToday) onDutyCount++;
+
+      const shiftHours =
+        todayAvailability?.slots
+          ?.map((s: any) => `${s.start} - ${s.end}`)
+          .join(', ') || 'No scheduled shift today';
+
+      return {
+        _id: doc._id.toString(),
+        userId: userObj?._id?.toString(),
+        name: userObj?.name || 'Dr. Medical Consultant',
+        email: userObj?.email || '',
+        phone: userObj?.phone || '',
+        specialty: doc.specialty,
+        qualifications: doc.qualifications || [],
+        registrationNo: doc.registrationNo,
+        experienceYears: doc.experienceYears,
+        languages: doc.languages || [],
+        consultationFee: doc.consultationFee,
+        clinicRoom: doc.clinicRoom || 'Room 101',
+        bio: doc.bio || '',
+        isOnline,
+        lastSeenAt: doc.lastSeenAt,
+        onDutyToday,
+        shiftHours,
+        slotMinutes: doc.slotMinutes,
+        weeklyAvailability: doc.weeklyAvailability,
+      };
+    });
+
+    let filteredDoctors = doctors;
+    if (status === 'online') {
+      filteredDoctors = doctors.filter((d) => d.isOnline);
+    } else if (status === 'on_duty') {
+      filteredDoctors = doctors.filter((d) => d.onDutyToday);
+    } else if (status === 'offline') {
+      filteredDoctors = doctors.filter((d) => !d.isOnline);
+    }
+
+    return {
+      doctors: filteredDoctors,
+      stats: {
+        total: doctors.length,
+        onlineCount,
+        onDutyCount,
+        offDutyCount: Math.max(0, doctors.length - onDutyCount),
+      },
+    };
+  }
+
+  /**
    * Admin: List all doctors with status filters and search.
    */
   async getDoctorsAdmin(query: GetDoctorsAdminQuery) {
-    const { approvalStatus, specialty, q, page, limit } = query;
+    const { approvalStatus, specialty, q, online, page, limit } = query;
     const filter: Record<string, any> = { isDeleted: false };
+
+    // Online means the doctor toggled online and sent a heartbeat within the last 2 minutes
+    if (online !== undefined) {
+      const heartbeatCutoff = new Date(Date.now() - ONLINE_HEARTBEAT_WINDOW_MS);
+      if (online) {
+        filter.isOnline = true;
+        filter.lastSeenAt = { $gte: heartbeatCutoff };
+      } else {
+        filter.$nor = [{ isOnline: true, lastSeenAt: { $gte: heartbeatCutoff } }];
+      }
+    }
 
     if (approvalStatus) {
       filter.approvalStatus = approvalStatus;
@@ -483,12 +613,13 @@ export class DoctorService {
   /**
    * Admin: Approve doctor, activate linked user account, and log audit entry.
    */
-  async approveDoctor(id: string, actor: IUserDocument, ip?: string) {
+  async approveDoctor(id: string, actor: IUserDocument, ip?: string, reason?: string) {
     const doctor = await Doctor.findOne({ _id: id, isDeleted: false });
     if (!doctor) {
       throw new AppError(404, 'NOT_FOUND', 'Doctor not found.');
     }
 
+    const wasBlocked = doctor.approvalStatus === 'blocked';
     doctor.approvalStatus = 'approved';
     await doctor.save();
 
@@ -503,7 +634,7 @@ export class DoctorService {
     await AuditLog.create({
       actorId: actor._id,
       role: actor.role,
-      action: 'DOCTOR_APPROVED',
+      action: wasBlocked ? 'DOCTOR_UNBLOCKED' : 'DOCTOR_APPROVED',
       entityType: 'Doctor',
       entityId: doctor._id.toString(),
       ip,
@@ -511,6 +642,7 @@ export class DoctorService {
         userId: doctor.userId.toString(),
         specialty: doctor.specialty,
         registrationNo: doctor.registrationNo,
+        ...(reason ? { reason } : {}),
       },
       at: new Date(),
     });
@@ -523,16 +655,23 @@ export class DoctorService {
       '/doctors/me'
     );
 
+    emitDoctorPresence({
+      doctorId: doctor._id.toString(),
+      online: doctor.isOnline,
+    });
+
     return {
       doctor,
-      message: 'Doctor approved successfully and account activated.',
+      message: wasBlocked
+        ? 'Doctor unblocked successfully and access restored.'
+        : 'Doctor approved successfully and account activated.',
     };
   }
 
   /**
    * Admin: Block doctor, block linked user account, revoke sessions, and log audit entry.
    */
-  async blockDoctor(id: string, actor: IUserDocument, ip?: string) {
+  async blockDoctor(id: string, actor: IUserDocument, ip?: string, reason?: string) {
     const doctor = await Doctor.findOne({ _id: id, isDeleted: false });
     if (!doctor) {
       throw new AppError(404, 'NOT_FOUND', 'Doctor not found.');
@@ -562,6 +701,7 @@ export class DoctorService {
         userId: doctor.userId.toString(),
         specialty: doctor.specialty,
         registrationNo: doctor.registrationNo,
+        ...(reason ? { reason } : {}),
       },
       at: new Date(),
     });
@@ -573,6 +713,12 @@ export class DoctorService {
       'Your doctor account has been suspended by the clinic administration.',
       '/doctors/me'
     );
+
+    disconnectUserSockets(doctor.userId.toString());
+    emitDoctorPresence({
+      doctorId: doctor._id.toString(),
+      online: false,
+    });
 
     return {
       doctor,

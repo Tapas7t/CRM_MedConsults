@@ -237,6 +237,98 @@ export class NoteService {
   }
 
   /**
+   * Doctor: GET /notes?author=me
+   * Lists the doctor's own authored notes across patients with filters for draft/finalised,
+   * visibility, patient, and date range. Sorted newest first.
+   * A request returning clinical or shared notes writes one audit log entry with the count.
+   */
+  async getDoctorAuthoredNotes(query: GetNotesQuery, actor: IUserDocument, ip?: string) {
+    if (actor.role !== 'doctor') {
+      throw new AppError(403, 'FORBIDDEN', 'Only doctors can access authored notes with author=me.');
+    }
+
+    const filter: Record<string, any> = {
+      authorId: actor._id,
+      isDeleted: false,
+    };
+
+    if (query.patientId) {
+      filter.patientId = new Types.ObjectId(query.patientId);
+    }
+
+    if (query.status === 'draft' || query.isDraft === true) {
+      filter.isDraft = true;
+    } else if (query.status === 'finalised' || query.isDraft === false) {
+      filter.isDraft = false;
+    }
+
+    if (query.visibility) {
+      filter.visibility = query.visibility;
+    }
+
+    const dateFilter: Record<string, any> = {};
+    if (query.from) {
+      const fromDate = new Date(query.from);
+      if (!isNaN(fromDate.getTime())) {
+        dateFilter.$gte = fromDate;
+      }
+    }
+    if (query.to) {
+      const toDate = new Date(query.to);
+      if (!isNaN(toDate.getTime())) {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(query.to)) {
+          toDate.setUTCHours(23, 59, 59, 999);
+        }
+        dateFilter.$lte = toDate;
+      }
+    }
+    if (Object.keys(dateFilter).length > 0) {
+      filter.createdAt = dateFilter;
+    }
+
+    const page = query.page || 1;
+    const limit = query.limit || 20;
+    const skip = (page - 1) * limit;
+
+    const [notes, total] = await Promise.all([
+      Note.find(filter)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .populate('patientId', 'name patientCode dob gender phone')
+        .populate('appointmentId', 'appointmentCode start end status')
+        .populate('authorId', 'name role')
+        .populate('amends', 'createdAt finalisedAt isDraft body'),
+      Note.countDocuments(filter),
+    ]);
+
+    // Audit log: a list request that returns clinical or shared notes writes ONE audit log entry with the count (no note text in the log)
+    const sensitiveCount = notes.filter((n) => n.visibility === 'clinical' || n.visibility === 'shared').length;
+    if (sensitiveCount > 0) {
+      await AuditLog.create({
+        actorId: actor._id,
+        role: actor.role,
+        action: 'NOTES_LIST_READ',
+        entityType: 'Note',
+        entityId: actor._id.toString(),
+        ip,
+        meta: { count: sensitiveCount },
+        at: new Date(),
+      });
+    }
+
+    return {
+      notes,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit) || 1,
+      },
+    };
+  }
+
+  /**
    * Detail view with visibility enforcement. Returns 404 if caller cannot see it.
    */
   async getNoteById(id: string, actor: IUserDocument, ip?: string) {
@@ -369,7 +461,9 @@ export class NoteService {
   }
 
   /**
-   * Deletes a note (soft delete). Only allowed for the author's own drafts.
+   * Deletes a note (soft delete).
+   * For internal administrative notes: staff, admin, or author can delete.
+   * For clinical/shared notes: strictly restricted to the author's own drafts.
    */
   async deleteNote(id: string, actor: IUserDocument, ip?: string) {
     const note = await Note.findOne({ _id: id, isDeleted: false });
@@ -377,12 +471,23 @@ export class NoteService {
       throw new AppError(404, 'NOT_FOUND', 'Note not found.');
     }
 
-    if (note.authorId.toString() !== actor._id.toString()) {
-      throw new AppError(404, 'NOT_FOUND', 'Note not found.');
-    }
+    if (note.visibility === 'internal') {
+      if (actor.role === 'patient') {
+        throw new AppError(404, 'NOT_FOUND', 'Note not found.');
+      }
+      const isAuthor = note.authorId.toString() === actor._id.toString();
+      const isStaffOrAdmin = actor.role === 'staff' || actor.role === 'admin';
+      if (!isAuthor && !isStaffOrAdmin) {
+        throw new AppError(404, 'NOT_FOUND', 'Note not found.');
+      }
+    } else {
+      if (note.authorId.toString() !== actor._id.toString()) {
+        throw new AppError(404, 'NOT_FOUND', 'Note not found.');
+      }
 
-    if (!note.isDraft) {
-      throw new AppError(400, 'INVALID_REQUEST', 'Finalised notes cannot be deleted.');
+      if (!note.isDraft) {
+        throw new AppError(400, 'INVALID_REQUEST', 'Finalised notes cannot be deleted.');
+      }
     }
 
     note.isDeleted = true;
@@ -401,7 +506,7 @@ export class NoteService {
       });
     }
 
-    return { message: 'Draft note deleted successfully.' };
+    return { message: note.visibility === 'internal' ? 'Internal note deleted successfully.' : 'Draft note deleted successfully.' };
   }
 }
 

@@ -1,4 +1,4 @@
-import { Component, ErrorInfo, ReactNode } from 'react';
+import { Component, type ReactNode } from 'react';
 import { Button } from '../../components/ui/Button';
 
 interface Props {
@@ -19,7 +19,7 @@ export class ErrorBoundary extends Component<Props, State> {
     return { hasError: true, error };
   }
 
-  public componentDidCatch(_error: Error, _errorInfo: ErrorInfo) {
+  public componentDidCatch() {
     // Errors can be logged to diagnostic services if configured in production
   }
 

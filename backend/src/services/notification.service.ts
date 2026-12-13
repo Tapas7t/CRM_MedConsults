@@ -1,6 +1,7 @@
 import { Types } from 'mongoose';
 import { Notification } from '../modules/notification/notification.model.js';
 import { UserModel } from '../modules/user/user.model.js';
+import { emitNotificationCreated } from '../realtime/socket.js';
 
 export async function notify(
   userId: Types.ObjectId | string,
@@ -10,14 +11,16 @@ export async function notify(
   link?: string
 ): Promise<void> {
   try {
-    await Notification.create({
-      userId: typeof userId === 'string' ? new Types.ObjectId(userId) : userId,
+    const resolvedUserId = typeof userId === 'string' ? new Types.ObjectId(userId) : userId;
+    const created = await Notification.create({
+      userId: resolvedUserId,
       type,
       title,
       message,
       link,
       read: false,
     });
+    emitNotificationCreated(resolvedUserId.toString(), created._id.toString());
   } catch (error) {
     // Failures in notify must never break the main action
     console.error('Notification dispatch failed (silenced):', error);

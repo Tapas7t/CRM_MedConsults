@@ -17,7 +17,12 @@
     "typecheck": "tsc --noEmit",
     "db:indexes": "tsx scripts/syncIndexes.ts",
     "db:seed": "tsx scripts/seed.ts",
-    "db:seed:reset": "tsx scripts/seed.ts --reset"
+    "db:seed:reset": "tsx scripts/seed.ts --reset",
+    "reset-demo": "tsx scripts/resetDemo.ts",
+    "db:doctor": "tsx scripts/createDoctorAccount.ts",
+    "db:rename-tapas": "tsx scripts/updateDrTapas.ts",
+    "db:patient": "tsx scripts/updatePatientPassword.ts",
+    "create-admin": "tsx scripts/createAdmin.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -29,8 +34,10 @@
     "express-rate-limit": "^8.7.4",
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^9.12.2",
+    "mongoose": "^9.13.4",
+    "node-cron": "^4.6.0",
     "nodemailer": "^10.6.0",
+    "socket.io": "^4.8.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -40,7 +47,8 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^26.6.6",
     "@types/supertest": "^7.2.1",
-    "mongodb-memory-server": "^11.3.0",
+    "mongodb-memory-server": "^12.0.0",
+    "socket.io-client": "^4.8.4",
     "supertest": "^7.3.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",

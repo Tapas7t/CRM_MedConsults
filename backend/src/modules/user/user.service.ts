@@ -6,6 +6,8 @@ import { AuditLog } from '../auditLog/auditLog.model.js';
 import { hashPassword } from '../../utils/password.js';
 import { hashToken, generateRandomToken } from '../../utils/tokenHash.js';
 import { emailService } from '../../services/email.service.js';
+import { disconnectUserSockets } from '../../realtime/socket.js';
+import { isDemoAccountEmail } from '../auth/auth.service.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import type {
   UpdateMeInput,
@@ -34,6 +36,7 @@ export class UserService {
       role: user.role,
       emailVerified: user.emailVerified,
       status: user.status,
+      isDemo: Boolean(user.isDemo),
       ...(approvalStatus ? { approvalStatus } : {}),
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
@@ -44,6 +47,10 @@ export class UserService {
    * Updates profile for currently authenticated user.
    */
   async updateMe(user: IUserDocument, input: UpdateMeInput) {
+    if ((user.isDemo || isDemoAccountEmail(user.email)) && 'email' in (input as Record<string, unknown>)) {
+      throw new AppError(403, 'FORBIDDEN', 'Demo accounts cannot change their email address.');
+    }
+
     const { name, phone } = input;
 
     if (name !== undefined) {
@@ -82,6 +89,7 @@ export class UserService {
       role: user.role,
       emailVerified: user.emailVerified,
       status: user.status,
+      isDemo: Boolean(user.isDemo),
       ...(approvalStatus ? { approvalStatus } : {}),
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
@@ -132,6 +140,9 @@ export class UserService {
    * sends password reset email so user sets their own credentials, and logs audit entry.
    */
   async createUser(input: CreateUserInput, actor: IUserDocument, ip?: string) {
+    if (actor.isDemo) {
+      throw new AppError(403, 'FORBIDDEN', 'Demo accounts cannot create users.');
+    }
     const existing = await UserModel.findOne({ email: input.email, isDeleted: false });
     if (existing) {
       throw new AppError(409, 'CONFLICT', 'An account with this email address already exists.');
@@ -163,8 +174,8 @@ export class UserService {
       expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours for initial setup
     });
 
-    // Send password reset email
-    await emailService.sendPasswordResetEmail(user.email, user.name, rawResetToken);
+    // Send set-password email
+    await emailService.sendStaffSetPasswordEmail(user.email, user.name, rawResetToken);
 
     // Audit log
     await AuditLog.create({
@@ -186,6 +197,9 @@ export class UserService {
    * Enforces self-demotion prevention (CANNOT_SELF_DEMOTE).
    */
   async updateUser(id: string, input: UpdateUserInput, actor: IUserDocument, ip?: string) {
+    if (actor.isDemo) {
+      throw new AppError(403, 'FORBIDDEN', 'Demo accounts cannot modify users.');
+    }
     // Prevent self-demotion
     if (actor._id.toString() === id && input.role !== undefined && input.role !== actor.role) {
       throw new AppError(403, 'CANNOT_SELF_DEMOTE', 'Administrators cannot change their own role.');
@@ -221,6 +235,9 @@ export class UserService {
    * Prevents self-blocking.
    */
   async blockUser(id: string, actor: IUserDocument, ip?: string) {
+    if (actor.isDemo) {
+      throw new AppError(403, 'FORBIDDEN', 'Demo accounts cannot block users.');
+    }
     if (actor._id.toString() === id) {
       throw new AppError(403, 'FORBIDDEN', 'Administrators cannot block their own account.');
     }
@@ -239,6 +256,8 @@ export class UserService {
     if (user.role === 'doctor') {
       await Doctor.updateOne({ userId: user._id }, { $set: { isOnline: false } });
     }
+
+    disconnectUserSockets(user._id.toString());
 
     await AuditLog.create({
       actorId: actor._id,
@@ -260,6 +279,9 @@ export class UserService {
    * Admin: Unblock user account.
    */
   async unblockUser(id: string, actor: IUserDocument, ip?: string) {
+    if (actor.isDemo) {
+      throw new AppError(403, 'FORBIDDEN', 'Demo accounts cannot unblock users.');
+    }
     const user = await UserModel.findOne({ _id: id, isDeleted: false });
     if (!user) {
       throw new AppError(404, 'NOT_FOUND', 'User not found.');

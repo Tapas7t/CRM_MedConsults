@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const passwordSchema = z
+export const passwordSchema = z
   .string()
   .min(8, 'Password must be at least 8 characters long')
   .max(128, 'Password cannot exceed 128 characters')
@@ -63,9 +63,7 @@ export const resetPasswordSchema = z.object({
 });
 
 export const demoLoginSchema = z.object({
-  role: z.enum(['patient', 'doctor', 'staff', 'admin'], {
-    errorMap: () => ({ message: 'Role must be one of patient, doctor, staff, admin' }),
-  }),
+  role: z.enum(['patient', 'doctor', 'staff', 'admin']),
 });
 
 export type DemoLoginInput = z.infer<typeof demoLoginSchema>;

@@ -73,7 +73,7 @@ export function validateSeedSafety(
   }
 }
 
-const standardWeeklyAvailability = [1, 2, 3, 4, 5, 6].map((dayOfWeek) => ({
+const standardWeeklyAvailability = [0, 1, 2, 3, 4, 5, 6].map((dayOfWeek) => ({
   dayOfWeek,
   slots: [
     { start: '09:00', end: '13:00' },
@@ -158,6 +158,7 @@ export async function runSeed(options: SeedOptions = {}) {
       role: 'admin',
       status: 'active',
       emailVerified: true,
+      isDemo: true,
       failedLogins: 0,
       refreshTokenHashes: [],
     });
@@ -166,6 +167,7 @@ export async function runSeed(options: SeedOptions = {}) {
     admin.passwordHash = passwordHash;
     admin.status = 'active';
     admin.emailVerified = true;
+    admin.isDemo = true;
     await admin.save();
   }
 
@@ -181,6 +183,7 @@ export async function runSeed(options: SeedOptions = {}) {
       role: 'staff',
       status: 'active',
       emailVerified: true,
+      isDemo: true,
       failedLogins: 0,
       refreshTokenHashes: [],
     });
@@ -190,15 +193,41 @@ export async function runSeed(options: SeedOptions = {}) {
     staff.passwordHash = passwordHash;
     staff.status = 'active';
     staff.emailVerified = true;
+    staff.isDemo = true;
     await staff.save();
   }
 
-  // 3. Seed 7 Approved Doctors
+  // 2b. Seed Secondary Staff User (Kavita Kulkarni)
+  const staff1Email = 'kavita.kulkarni@medconsults.example';
+  let staff1 = await UserModel.findOne({ email: staff1Email });
+  if (!staff1) {
+    staff1 = await UserModel.create({
+      name: 'Kavita Kulkarni',
+      email: staff1Email,
+      phone: '+919820011002',
+      passwordHash,
+      role: 'staff',
+      status: 'active',
+      emailVerified: true,
+      isDemo: true,
+      failedLogins: 0,
+      refreshTokenHashes: [],
+    });
+  } else {
+    staff1.name = 'Kavita Kulkarni';
+    staff1.passwordHash = passwordHash;
+    staff1.status = 'active';
+    staff1.emailVerified = true;
+    staff1.isDeleted = false;
+    await staff1.save();
+  }
+
+  // 3. Seed Approved Doctors
   const approvedDoctorsData = [
     {
       loginId: 'dr1',
-      name: 'Dr. Rajesh Kulkarni',
-      email: 'dr1@medconsults.example',
+      name: 'Dr. Tapas',
+      email: 'dr1@gmail.com',
       phone: '+919820100001',
       specialty: 'Cardiology',
       qualifications: ['MBBS', 'MD (Medicine)', 'DM (Cardiology)'],
@@ -210,6 +239,7 @@ export async function runSeed(options: SeedOptions = {}) {
       bio: 'Senior Cardiologist specializing in preventive cardiac interventions and hypertension.',
       slotMinutes: 15,
       isOnline: true,
+      customPassword: 'Tapas@123',
     },
     {
       loginId: 'dr2',
@@ -310,13 +340,17 @@ export async function runSeed(options: SeedOptions = {}) {
   ];
 
   for (const docData of approvedDoctorsData) {
+    const docPasswordHash = (docData as any).customPassword
+      ? await hashPassword((docData as any).customPassword)
+      : passwordHash;
+
     let user = await UserModel.findOne({ email: docData.email });
     if (!user) {
       user = await UserModel.create({
         name: docData.name,
         email: docData.email,
         phone: docData.phone,
-        passwordHash,
+        passwordHash: docPasswordHash,
         role: 'doctor',
         status: 'active',
         emailVerified: true,
@@ -326,7 +360,7 @@ export async function runSeed(options: SeedOptions = {}) {
     } else {
       user.name = docData.name;
       user.phone = docData.phone;
-      user.passwordHash = passwordHash;
+      user.passwordHash = docPasswordHash;
       user.status = 'active';
       user.emailVerified = true;
       await user.save();
@@ -427,6 +461,7 @@ export async function runSeed(options: SeedOptions = {}) {
       role: 'patient',
       status: 'active',
       emailVerified: true,
+      isDemo: true,
       failedLogins: 0,
       refreshTokenHashes: [],
     });
@@ -435,6 +470,7 @@ export async function runSeed(options: SeedOptions = {}) {
     demoPatientUser.phone = '+919820112233';
     demoPatientUser.passwordHash = passwordHash;
     demoPatientUser.emailVerified = true;
+    demoPatientUser.isDemo = true;
     await demoPatientUser.save();
   }
 
@@ -624,7 +660,7 @@ export async function runSeed(options: SeedOptions = {}) {
       console.log('Appointments already exist; skipped appointment seeding.');
     }
   } else {
-    const docUser1 = await UserModel.findOne({ email: 'dr1@medconsults.example' });
+    const docUser1 = await UserModel.findOne({ email: 'dr1@gmail.com' });
     const doc1 = await Doctor.findOne({ userId: docUser1?._id });
     const docUser2 = await UserModel.findOne({ email: 'dr2@medconsults.example' });
     const doc2 = await Doctor.findOne({ userId: docUser2?._id });
@@ -981,7 +1017,7 @@ export async function runSeed(options: SeedOptions = {}) {
         userId: seedPatients[0].userId,
         type: 'appointment_booked',
         title: 'Appointment Confirmed',
-        message: 'Your appointment with Dr. Rajesh Kulkarni has been confirmed.',
+        message: 'Your appointment with Dr. Tapas has been confirmed.',
         link: '/appointments',
         read: true,
       });
@@ -1000,7 +1036,7 @@ export async function runSeed(options: SeedOptions = {}) {
       userId: admin._id,
       type: 'doctor_pending',
       title: 'Doctor Registration Pending Review',
-      message: 'Dr. Anand Dighe has registered and requires profile review.',
+      message: 'Dr. Aniket Shinde has registered and requires profile review.',
       link: '/doctors',
       read: false,
     });

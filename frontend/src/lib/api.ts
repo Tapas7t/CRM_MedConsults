@@ -1,6 +1,7 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { env } from './env';
 import { tokenStore } from '../auth/tokenStore';
+import { requestTokenRefresh } from './authRefresh';
 import type { ApiErrorPayload, ApiErrorResponse } from '../types';
 
 export const API_BASE_URL = `${env.VITE_API_BASE_URL}/api/v1`;
@@ -35,24 +36,6 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Single-flight refresh token queue state
-let isRefreshing = false;
-let failedQueue: Array<{
-  resolve: (token: string) => void;
-  reject: (error: unknown) => void;
-}> = [];
-
-const processQueue = (error: unknown, token: string | null = null) => {
-  failedQueue.forEach((prom) => {
-    if (error) {
-      prom.reject(error);
-    } else if (token) {
-      prom.resolve(token);
-    }
-  });
-  failedQueue = [];
-};
-
 // Response interceptor with single-flight refresh on 401 TOKEN_EXPIRED
 api.interceptors.response.use(
   (response) => response,
@@ -65,56 +48,15 @@ api.interceptors.response.use(
       error.response?.data?.error?.code === 'TOKEN_EXPIRED';
 
     if (isTokenExpired && originalRequest && !originalRequest._retry) {
-      if (isRefreshing) {
-        // Queue concurrent requests while refresh is in flight
-        return new Promise<string>((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        })
-          .then((newToken) => {
-            if (originalRequest.headers) {
-              originalRequest.headers.Authorization = `Bearer ${newToken}`;
-            }
-            return api(originalRequest);
-          })
-          .catch((err) => Promise.reject(err));
-      }
-
       originalRequest._retry = true;
-      isRefreshing = true;
-
       try {
-        const response = await refreshClient.post<{
-          success: true;
-          data: { accessToken: string };
-        }>('/auth/refresh');
-
-        const newAccessToken = response.data?.data?.accessToken;
-        if (!newAccessToken) {
-          throw new Error('No access token returned from refresh endpoint');
-        }
-
-        tokenStore.set(newAccessToken);
-        processQueue(null, newAccessToken);
-
+        const newAccessToken = await requestTokenRefresh();
         if (originalRequest.headers) {
           originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
         }
-
         return api(originalRequest);
       } catch (refreshErr) {
-        processQueue(refreshErr, null);
-        tokenStore.clear();
-
-        // Redirect to login when refresh fails completely (only in browser environment)
-        if (typeof window !== 'undefined' && window.location.pathname !== '/sign-in') {
-          const currentPath = window.location.pathname + window.location.search;
-          const redirectUrl = `/sign-in?redirect=${encodeURIComponent(currentPath)}`;
-          window.location.href = redirectUrl;
-        }
-
         return Promise.reject(refreshErr);
-      } finally {
-        isRefreshing = false;
       }
     }
 

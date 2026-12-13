@@ -8,6 +8,7 @@ import { hashPassword, comparePassword } from '../../utils/password.js';
 import { hashToken, generateRandomToken } from '../../utils/tokenHash.js';
 import { signAccess } from '../../utils/jwt.js';
 import { emailService } from '../../services/email.service.js';
+import { disconnectUserSockets } from '../../realtime/socket.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import { env } from '../../config/env.js';
 import type { RegisterInput, RegisterDoctorInput, LoginInput, DemoLoginInput } from './auth.schemas.js';
@@ -265,8 +266,8 @@ export class AuthService {
     const rawRefreshToken = generateRandomToken(48);
     const refreshTokenHash = hashToken(rawRefreshToken);
 
-    // Keep at most 5 active sessions per user
-    user.refreshTokenHashes = [...user.refreshTokenHashes.slice(-4), refreshTokenHash];
+    // Keep at most 10 active sessions per user (LRU ordering: oldest at index 0 evicted)
+    user.refreshTokenHashes = [...user.refreshTokenHashes.slice(-9), refreshTokenHash];
     await user.save();
 
     await AuditLog.create({
@@ -299,6 +300,7 @@ export class AuthService {
         role: user.role,
         emailVerified: user.emailVerified,
         status: user.status,
+        isDemo: Boolean(user.isDemo),
         ...(approvalStatus ? { approvalStatus } : {}),
       },
     };
@@ -306,9 +308,15 @@ export class AuthService {
 
   /**
    * Rotates refresh token, invalidating the old one and returning a new access token.
-   * If a previously rotated token is presented, revokes all sessions for that user.
+   * If a previously rotated token is presented:
+   *  - Within REFRESH_GRACE_SECONDS: benign race. Return new access token for same session, do NOT revoke sessions, do not change cookie.
+   *  - Outside REFRESH_GRACE_SECONDS: real reuse. Revoke all sessions for the victim user.
    */
-  async refresh(incomingRefreshToken: string, ip?: string) {
+  async refresh(incomingRefreshToken: string, ip?: string): Promise<{
+    accessToken: string;
+    refreshToken: string | null;
+    isGrace: boolean;
+  }> {
     if (!incomingRefreshToken) {
       throw new AppError(401, 'REFRESH_TOKEN_INVALID', 'Refresh token is required.');
     }
@@ -323,7 +331,21 @@ export class AuthService {
       // Check for token reuse in rotated tokens repository
       const rotatedRecord = await RotatedRefreshToken.findOne({ tokenHash: incomingHash });
       if (rotatedRecord) {
-        // Token reuse detected! Revoke all sessions for the victim user
+        const elapsedSeconds = (Date.now() - rotatedRecord.createdAt.getTime()) / 1000;
+        if (elapsedSeconds <= env.REFRESH_GRACE_SECONDS) {
+          // Benign race within grace window (e.g. StrictMode duplicate call, multi-tab refresh, or in-flight request)
+          const victimUser = await UserModel.findOne({ _id: rotatedRecord.userId, isDeleted: false });
+          if (victimUser && victimUser.status !== 'blocked') {
+            const accessToken = signAccess({ userId: victimUser._id.toString(), role: victimUser.role });
+            return {
+              accessToken,
+              refreshToken: null,
+              isGrace: true,
+            };
+          }
+        }
+
+        // Token reuse outside grace window! Revoke all sessions for the victim user
         const victimUser = await UserModel.findById(rotatedRecord.userId);
         if (victimUser) {
           victimUser.refreshTokenHashes = [];
@@ -336,7 +358,7 @@ export class AuthService {
             entityType: 'User',
             entityId: victimUser._id.toString(),
             ip,
-            meta: { reason: 'Refresh token reuse detected' },
+            meta: { reason: 'Refresh token reuse detected outside grace window' },
             at: new Date(),
           });
         }
@@ -355,19 +377,34 @@ export class AuthService {
       throw new AppError(403, 'FORBIDDEN', 'User account is blocked.');
     }
 
-    // Save old hash to rotated records
-    await RotatedRefreshToken.create({
-      userId: user._id,
-      tokenHash: incomingHash,
-    });
-
     // Invalidate old token and issue new token
-    const remainingHashes = user.refreshTokenHashes.filter((h: string) => h !== incomingHash);
     const newRefreshToken = generateRandomToken(48);
     const newHash = hashToken(newRefreshToken);
 
-    // Keep at most 5 active sessions
-    user.refreshTokenHashes = [...remainingHashes.slice(-4), newHash];
+    // Save old hash to rotated records with link to new token hash
+    try {
+      await RotatedRefreshToken.create({
+        userId: user._id,
+        tokenHash: incomingHash,
+        newTokenHash: newHash,
+        createdAt: new Date(),
+      });
+    } catch (err: any) {
+      if (err?.code === 11000) {
+        // Concurrent race: another request rotated this token at the same instant
+        const accessToken = signAccess({ userId: user._id.toString(), role: user.role });
+        return {
+          accessToken,
+          refreshToken: null,
+          isGrace: true,
+        };
+      }
+      throw err;
+    }
+
+    // Keep at most 10 active sessions (LRU ordering: oldest at index 0 evicted)
+    const remainingHashes = user.refreshTokenHashes.filter((h: string) => h !== incomingHash);
+    user.refreshTokenHashes = [...remainingHashes.slice(-9), newHash];
     await user.save();
 
     const accessToken = signAccess({ userId: user._id.toString(), role: user.role });
@@ -375,6 +412,7 @@ export class AuthService {
     return {
       accessToken,
       refreshToken: newRefreshToken,
+      isGrace: false,
     };
   }
 
@@ -384,10 +422,13 @@ export class AuthService {
   async logout(refreshToken?: string) {
     if (refreshToken) {
       const tokenHash = hashToken(refreshToken);
-      await UserModel.updateOne(
+      const user = await UserModel.findOneAndUpdate(
         { refreshTokenHashes: tokenHash },
         { $pull: { refreshTokenHashes: tokenHash } }
-      );
+      ).select('_id');
+      if (user) {
+        disconnectUserSockets(user._id.toString());
+      }
     }
     return { message: 'Logged out successfully.' };
   }
@@ -401,7 +442,7 @@ export class AuthService {
     };
 
     const user = await UserModel.findOne({ email, isDeleted: false });
-    if (!user) {
+    if (!user || user.isDemo || isDemoAccountEmail(user.email)) {
       return genericResponse;
     }
 
@@ -444,6 +485,10 @@ export class AuthService {
       throw new AppError(400, 'INVALID_REQUEST', 'Associated user account not found.');
     }
 
+    if (user.isDemo || isDemoAccountEmail(user.email)) {
+      throw new AppError(403, 'FORBIDDEN', 'Demo accounts cannot change their password.');
+    }
+
     tokenDoc.usedAt = new Date();
     await tokenDoc.save();
 
@@ -474,29 +519,36 @@ export class AuthService {
    * Strictly uses fixed seed emails; never accepts an email from client.
    */
   async demoLogin(role: string, ip?: string) {
-    const isDemoEnabled = Boolean(env.DEMO_MODE || process.env.DEMO_MODE === 'true');
+    const isDemoEnabled =
+      process.env.DEMO_MODE !== undefined
+        ? process.env.DEMO_MODE.toLowerCase() === 'true' || process.env.DEMO_MODE === '1'
+        : Boolean(env.DEMO_MODE);
     if (!isDemoEnabled) {
       throw new AppError(404, 'NOT_FOUND', 'Demo mode is disabled on this server.');
     }
 
-    const DEMO_EMAILS: Record<string, string> = {
-      patient: 'patient@medconsults.example',
-      doctor: 'dr1@medconsults.example',
-      staff: 'staff@medconsults.example',
-      admin: 'admin@medconsults.example',
+    const DEMO_EMAILS: Record<string, string[]> = {
+      patient: ['patient@medconsults.example'],
+      doctor: ['dr1@medconsults.example', 'dr1@gmail.com', 'dr2@medconsults.example'],
+      staff: ['staff@medconsults.example'],
+      admin: ['admin@medconsults.example'],
     };
 
-    const targetEmail = DEMO_EMAILS[role];
-    if (!targetEmail) {
+    const candidateEmails = DEMO_EMAILS[role];
+    if (!candidateEmails) {
       throw new AppError(400, 'VALIDATION_ERROR', `Invalid demo role: ${role}`);
     }
 
-    const user = await UserModel.findOne({ email: targetEmail, isDeleted: false });
+    let user = null;
+    for (const candidate of candidateEmails) {
+      user = await UserModel.findOne({ email: candidate, isDeleted: false });
+      if (user) break;
+    }
     if (!user) {
       throw new AppError(
         404,
         'NOT_FOUND',
-        `Seeded demo account for role "${role}" (${targetEmail}) was not found in the database. Please run the database seed script.`
+        `Seeded demo account for role "${role}" (${candidateEmails[0]}) was not found in the database. Please run the database seed script.`
       );
     }
 
@@ -509,7 +561,7 @@ export class AuthService {
 
     const rawRefreshToken = generateRandomToken(48);
     const refreshTokenHash = hashToken(rawRefreshToken);
-    user.refreshTokenHashes = [...user.refreshTokenHashes.slice(-4), refreshTokenHash];
+    user.refreshTokenHashes = [...user.refreshTokenHashes.slice(-9), refreshTokenHash];
     await user.save();
 
     await AuditLog.create({
@@ -519,7 +571,7 @@ export class AuthService {
       entityType: 'User',
       entityId: user._id.toString(),
       ip,
-      meta: { mode: 'demo', demoRole: role },
+      meta: { mode: 'demo', demoRole: role, isDemo: true },
       at: new Date(),
     });
 
@@ -542,11 +594,24 @@ export class AuthService {
         role: user.role,
         status: user.status,
         emailVerified: user.emailVerified,
+        isDemo: Boolean(user.isDemo),
         approvalStatus,
         createdAt: user.createdAt,
       },
     };
   }
+}
+
+export const DEMO_ACCOUNT_EMAILS = new Set([
+  'patient@medconsults.example',
+  'dr1@medconsults.example',
+  'dr1@gmail.com',
+  'staff@medconsults.example',
+  'admin@medconsults.example',
+]);
+
+export function isDemoAccountEmail(email: string): boolean {
+  return DEMO_ACCOUNT_EMAILS.has(email.trim().toLowerCase());
 }
 
 export const authService = new AuthService();

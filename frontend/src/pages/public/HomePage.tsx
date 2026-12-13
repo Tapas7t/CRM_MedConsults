@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
@@ -10,17 +10,104 @@ import { Badge } from '../../components/ui/Badge';
 import { Card } from '../../components/ui/Card';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { ParallaxScene } from '../../components/ParallaxScene';
+import { QueuePass } from '../../components/QueuePass';
 import type { DoctorPublic } from '../../types';
 
+/**
+ * Easy Rollback Toggle for "How MedConsults Works" sequential animation.
+ * When true: Plays sequential one-by-one reveal animation with S-curve wavy SVG connectors.
+ * When false: Renders the exact original static grid layout immediately.
+ */
+export const ENABLE_STEP_ANIMATION = true;
+
+interface WavyConnectorProps {
+  id: string;
+  isVisible: boolean;
+  delay: number;
+}
+
+function WavyConnector({ id, isVisible, delay }: WavyConnectorProps) {
+  return (
+    <div
+      className="hidden lg:flex w-10 h-6 shrink-0 self-center items-center justify-center overflow-visible z-10"
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 40 24" fill="none" className="w-10 h-6 overflow-visible">
+        <defs>
+          <linearGradient id={id} x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="var(--color-secondary)" />
+            <stop offset="100%" stopColor="var(--color-primary)" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M 0,12 C 10,4 30,20 40,12"
+          stroke={`url(#${id})`}
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          pathLength="100"
+          strokeDasharray="100"
+          style={{
+            strokeDashoffset: isVisible ? 0 : 100,
+            transition: isVisible
+              ? `stroke-dashoffset 0.5s ease-in-out ${delay}s`
+              : 'none',
+          }}
+        />
+      </svg>
+    </div>
+  );
+}
+
 const SPECIALTIES = [
-  { name: 'Cardiology', icon: 'favorite', description: 'Preventive cardiology & heart health' },
-  { name: 'Dermatology', icon: 'healing', description: 'Clinical skin care & cosmetologist' },
-  { name: 'Orthopedics', icon: 'accessibility_new', description: 'Joint preservation & bone care' },
-  { name: 'Pediatrics', icon: 'child_care', description: 'Newborn wellness & child health' },
-  { name: 'General Medicine', icon: 'medical_services', description: 'Chronic metabolic & internal care' },
-  { name: 'Gynecology', icon: 'female', description: 'Women health & maternal care' },
-  { name: 'ENT', icon: 'hearing', description: 'Ear, nose, throat & sinus care' },
-  { name: 'Neurology', icon: 'psychology', description: 'Headache, nerve & neurological care' },
+  {
+    name: 'Cardiology',
+    icon: 'favorite',
+    description: 'Preventive cardiology & heart health',
+    image: '/specialties/cardiology.jpg',
+  },
+  {
+    name: 'Dermatology',
+    icon: 'healing',
+    description: 'Clinical skin care & cosmetologist',
+    image: '/specialties/dermatology.jpg',
+  },
+  {
+    name: 'Orthopedics',
+    icon: 'accessibility_new',
+    description: 'Joint preservation & bone care',
+    image: '/specialties/orthopedics.jpg',
+  },
+  {
+    name: 'Pediatrics',
+    icon: 'child_care',
+    description: 'Newborn wellness & child health',
+    image: '/specialties/pediatrics.jpg',
+  },
+  {
+    name: 'General Medicine',
+    icon: 'medical_services',
+    description: 'Chronic metabolic & internal care',
+    image: '/specialties/general-medicine.jpg',
+  },
+  {
+    name: 'Gynecology',
+    icon: 'female',
+    description: 'Women health & maternal care',
+    image: '/specialties/gynecology.jpg',
+  },
+  {
+    name: 'ENT',
+    icon: 'hearing',
+    description: 'Ear, nose, throat & sinus care',
+    image: '/specialties/ent.jpg',
+  },
+  {
+    name: 'Neurology',
+    icon: 'psychology',
+    description: 'Headache, nerve & neurological care',
+    image: '/specialties/neurology.jpg',
+  },
 ];
 
 function formatRupees(amount: number): string {
@@ -76,64 +163,121 @@ export function HomePage() {
   const clinicHours = clinicSettings?.workingHours || 'Monday – Saturday: 08:00 AM – 08:00 PM, Sunday: Closed';
   const clinicPhone = clinicSettings?.phone || '+91 98201 22334';
 
+  const heroSectionRef = useRef<HTMLElement>(null);
+  const stepSectionRef = useRef<HTMLElement>(null);
+  const [isStepAnimated, setIsStepAnimated] = useState(
+    () => ENABLE_STEP_ANIMATION && (typeof window === 'undefined' || !('IntersectionObserver' in window))
+  );
+
+  useEffect(() => {
+    if (!ENABLE_STEP_ANIMATION) return;
+    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setIsStepAnimated(true);
+          } else {
+            setIsStepAnimated(false);
+          }
+        });
+      },
+      { threshold: 0.25 }
+    );
+
+    const el = stepSectionRef.current;
+    if (el) {
+      observer.observe(el);
+    }
+
+    return () => {
+      if (el) observer.unobserve(el);
+      observer.disconnect();
+    };
+  }, []);
+
+  const getStepCardStyle = (delay: number) => {
+    if (!ENABLE_STEP_ANIMATION) return undefined;
+    return {
+      opacity: isStepAnimated ? 1 : 0,
+      transform: isStepAnimated ? 'translateY(0)' : 'translateY(16px)',
+      transition: isStepAnimated
+        ? `opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1) ${delay}s, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1) ${delay}s`
+        : 'none',
+    };
+  };
+
   return (
     <div className="flex flex-col w-full">
       {/* 1. Hero Section */}
       <section
+        ref={heroSectionRef}
         aria-labelledby="hero-heading"
-        className="relative bg-primary-container text-on-primary overflow-hidden pt-12 lg:pt-20 pb-20 lg:pb-28 border-b border-on-primary/10"
+        className="relative bg-gradient-to-b from-white via-surface-container-low to-surface-dim text-on-surface overflow-hidden pt-10 sm:pt-12 lg:pt-14 pb-14 sm:pb-16 lg:pb-20"
       >
-        {/* Ambient Gradient Glows (CSS only) */}
+        {/* Soft Organic Mint-Teal Diffused Aura */}
         <div
           aria-hidden="true"
-          className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-gradient-to-br from-[#0050FF]/25 to-secondary/20 blur-[120px] pointer-events-none"
+          className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-gradient-to-br from-secondary-container/50 to-inverse-primary/30 blur-[100px] pointer-events-none"
         />
         <div
           aria-hidden="true"
-          className="absolute top-1/4 -right-20 w-96 h-96 rounded-full bg-gradient-to-bl from-secondary-fixed/20 to-transparent blur-[120px] pointer-events-none"
+          className="absolute -top-10 -right-20 w-[650px] h-[650px] rounded-full bg-gradient-to-bl from-secondary-container/60 via-surface-container/30 to-transparent blur-[140px] pointer-events-none"
+        />
+
+        {/* Soft bottom edge transition into trust strip */}
+        <div
+          aria-hidden="true"
+          className="absolute bottom-0 left-0 right-0 h-12 bg-gradient-to-t from-surface-container-low to-transparent pointer-events-none z-10"
         />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 items-center">
             {/* Left Hero Content */}
-            <div className="lg:col-span-7 flex flex-col gap-6">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-surface-container-lowest/10 backdrop-blur-md border border-on-primary/15 w-fit">
-                <span className="w-2 h-2 rounded-full bg-secondary-fixed animate-ping" />
-                <span className="font-headline text-xs font-bold uppercase tracking-wider text-secondary-fixed">
-                  Bandra West Clinic • Live OPD Active
+            <div className="lg:col-span-5 flex flex-col gap-6 pt-2 pb-6 lg:pb-8">
+              {/* Eyebrow Pill */}
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-teal-50 border border-teal-200/80 text-teal-900 w-fit shadow-xs">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping motion-reduce:animate-none" />
+                <span className="font-headline text-xs font-bold uppercase tracking-wider text-primary">
+                  YOUR HEALTH, OUR PRIORITY
                 </span>
               </div>
 
+              {/* Headline */}
               <h1
                 id="hero-heading"
-                className="font-headline text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-on-primary leading-tight"
+                className="font-display text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-on-surface leading-[1.12]"
               >
-                Verified In-Clinic Healthcare,{' '}
-                <span className="font-editorial text-secondary-fixed font-normal italic">
-                  reimagined
-                </span>{' '}
-                for clarity.
+                Healthcare, made simpler.
+                <br />
+                <span className="italic text-secondary">
+                  Care that connects.
+                </span>
               </h1>
 
-              <p className="text-base sm:text-lg text-on-primary-container max-w-xl leading-relaxed">
-                Book a doctor at our Bandra West clinic, pay at the clinic, and get a digital queue pass
+              {/* Supporting Sentence */}
+              <p className="text-base sm:text-lg text-on-surface-variant max-w-xl leading-relaxed">
+                Discover trusted doctors, book appointments, and experience a more connected approach to in-clinic healthcare.
               </p>
 
-              {/* Master Search Bar */}
+              {/* Master Search Bar (Elevated Floating Light Bar) */}
               <form
                 onSubmit={handleSearchSubmit}
-                className="p-2 sm:p-2.5 rounded-2xl bg-surface-container-lowest/10 backdrop-blur-xl border border-on-primary/15 shadow-clinical-elevated flex flex-col sm:flex-row items-stretch gap-2"
+                className="p-2.5 sm:p-3 rounded-2xl bg-white shadow-lg shadow-teal-900/5 border border-teal-100 flex flex-col sm:flex-row items-stretch gap-2.5"
               >
                 {/* Specialty Select */}
-                <div className="flex-1 flex items-center gap-2 px-3 py-2 bg-surface-container-lowest/5 rounded-xl border border-on-primary/10">
-                  <span className="material-symbols-outlined text-secondary-fixed text-xl">
+                <div className="flex-1 flex items-center gap-2.5 px-3.5 py-2.5 bg-teal-50/40 rounded-xl border border-teal-100/80 focus-within:border-secondary focus-within:ring-2 focus-within:ring-secondary/20 transition-all">
+                  <span className="material-symbols-outlined text-secondary text-xl">
                     stethoscope
                   </span>
                   <select
                     value={searchSpecialty}
                     onChange={(e) => setSearchSpecialty(e.target.value)}
                     aria-label="Select medical specialty"
-                    className="w-full bg-transparent text-on-primary text-xs sm:text-sm font-medium focus:outline-none cursor-pointer [&>option]:bg-primary-container [&>option]:text-on-primary"
+                    className="w-full bg-transparent text-on-surface text-xs sm:text-sm font-medium focus:outline-none cursor-pointer [&>option]:bg-white [&>option]:text-on-surface"
                   >
                     <option value="">All Specialties</option>
                     {SPECIALTIES.map((spec) => (
@@ -145,8 +289,8 @@ export function HomePage() {
                 </div>
 
                 {/* Doctor Name Search */}
-                <div className="flex-1 flex items-center gap-2 px-3 py-2 bg-surface-container-lowest/5 rounded-xl border border-on-primary/10">
-                  <span className="material-symbols-outlined text-secondary-fixed text-xl">
+                <div className="flex-1 flex items-center gap-2.5 px-3.5 py-2.5 bg-teal-50/40 rounded-xl border border-teal-100/80 focus-within:border-secondary focus-within:ring-2 focus-within:ring-secondary/20 transition-all">
+                  <span className="material-symbols-outlined text-secondary text-xl">
                     search
                   </span>
                   <input
@@ -155,7 +299,7 @@ export function HomePage() {
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Doctor name or condition"
                     aria-label="Search doctor name or condition"
-                    className="w-full bg-transparent text-on-primary placeholder:text-on-primary-container text-xs sm:text-sm focus:outline-none"
+                    className="w-full bg-transparent text-on-surface placeholder:text-on-surface-variant/60 text-xs sm:text-sm focus:outline-none"
                   />
                 </div>
 
@@ -163,132 +307,27 @@ export function HomePage() {
                   type="submit"
                   variant="primary"
                   size="md"
-                  className="font-bold shrink-0 shadow-clinical-glow"
+                  className="rounded-full bg-primary hover:bg-primary text-white px-6 py-2.5 shadow-sm hover:shadow-md font-bold shrink-0 whitespace-nowrap"
                 >
                   Find Doctors
                 </Button>
               </form>
 
-              {/* Action Buttons */}
-              <div className="flex flex-wrap items-center gap-4 pt-2">
-                <Link to="/doctors">
-                  <Button variant="primary" size="lg" className="font-bold">
-                    <span className="material-symbols-outlined text-[20px]">search</span>
-                    <span>Find a doctor</span>
-                  </Button>
-                </Link>
-                <Link to="/sign-up">
-                  <Button
-                    variant="outline"
-                    size="lg"
-                    className="text-on-primary border-on-primary/30 hover:bg-on-primary/10 font-semibold"
-                  >
-                    <span className="material-symbols-outlined text-[20px]">person_add</span>
-                    <span>Create patient account</span>
-                  </Button>
-                </Link>
+              {/* Digital OPD Queue Pass Preview */}
+              <div className="w-fit max-w-xs sm:max-w-sm pt-2">
+                <QueuePass
+                  variant="compact"
+                  token={4}
+                  appointmentCode="APT-8X92KM"
+                  estimatedWait="~12 min wait"
+                  status="Confirmed"
+                />
               </div>
             </div>
 
-            {/* Right: Stylized CSS & Inline SVG Visual (No Stock Photos) */}
-            <div className="lg:col-span-5 flex items-center justify-center pt-6 lg:pt-0">
-              <div className="relative w-full max-w-sm sm:max-w-md p-6 rounded-3xl bg-surface-container-lowest/10 backdrop-blur-2xl border border-on-primary/20 shadow-clinical-elevated flex flex-col gap-5 text-on-primary">
-                {/* Decorative background glow */}
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 rounded-3xl bg-gradient-to-tr from-secondary/15 via-transparent to-transparent pointer-events-none"
-                />
-
-                {/* Card Top: Header & Live Indicator */}
-                <div className="flex items-center justify-between pb-3 border-b border-on-primary/15 relative z-10">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-secondary text-on-secondary flex items-center justify-center font-bold text-xs shadow-sm">
-                      MC
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold text-on-primary leading-tight">
-                        Digital OPD Queue Pass
-                      </p>
-                      <p className="text-[10px] text-on-primary-container">
-                        Bandra West Clinic Desk
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    <span>Confirmed</span>
-                  </div>
-                </div>
-
-                {/* Card Middle: Token & Wait Time */}
-                <div className="flex items-baseline justify-between py-2 relative z-10">
-                  <div>
-                    <span className="text-[10px] uppercase font-bold text-secondary-fixed tracking-wider">
-                      Assigned Token
-                    </span>
-                    <div className="font-headline text-4xl sm:text-5xl font-extrabold text-on-primary tracking-tight">
-                      Token #04
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-[10px] uppercase font-bold text-on-primary-container tracking-wider">
-                      Est. Wait Time
-                    </span>
-                    <div className="font-headline text-xl sm:text-2xl font-bold text-secondary-fixed">
-                      ~12 mins
-                    </div>
-                  </div>
-                </div>
-
-                {/* Card Details: Doctor & Room */}
-                <div className="p-3 rounded-xl bg-surface-container-lowest/5 border border-on-primary/10 flex flex-col gap-1 relative z-10">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-on-primary">Dr. Rajesh Kulkarni</span>
-                    <span className="text-secondary-fixed text-[11px] font-semibold">Room 101</span>
-                  </div>
-                  <p className="text-[11px] text-on-primary-container">
-                    Cardiology • In-Clinic Consultation
-                  </p>
-                </div>
-
-                {/* Decorative Geometric SVG Code (No external images) */}
-                <div className="flex items-center justify-between pt-2 border-t border-on-primary/15 relative z-10">
-                  <div className="flex items-center gap-2">
-                    <svg
-                      className="w-10 h-10 text-secondary-fixed"
-                      viewBox="0 0 40 40"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                      aria-label="Stylized verification code"
-                    >
-                      <rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="2" />
-                      <rect x="5" y="5" width="6" height="6" fill="currentColor" />
-                      <rect x="26" y="2" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="2" />
-                      <rect x="29" y="5" width="6" height="6" fill="currentColor" />
-                      <rect x="2" y="26" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="2" />
-                      <rect x="5" y="29" width="6" height="6" fill="currentColor" />
-                      <rect x="18" y="6" width="4" height="4" fill="currentColor" />
-                      <rect x="18" y="18" width="4" height="4" fill="currentColor" />
-                      <rect x="30" y="18" width="4" height="4" fill="currentColor" />
-                      <rect x="18" y="30" width="4" height="4" fill="currentColor" />
-                      <rect x="26" y="26" width="4" height="4" fill="currentColor" />
-                      <rect x="34" y="34" width="4" height="4" fill="currentColor" />
-                    </svg>
-                    <div className="flex flex-col">
-                      <span className="font-mono text-xs font-bold text-on-primary tracking-wider">
-                        APT-8X92KM
-                      </span>
-                      <span className="text-[10px] text-on-primary-container">
-                        Scan at reception desk
-                      </span>
-                    </div>
-                  </div>
-
-                  <span className="px-2.5 py-1 rounded-lg bg-surface-container-lowest/15 text-[10px] font-bold text-on-primary">
-                    Pay at clinic
-                  </span>
-                </div>
-              </div>
+            {/* Right: Layered 3D Parallax Scene Showcase */}
+            <div className="lg:col-span-7 flex items-center justify-center pt-6 lg:pt-0 overflow-visible">
+              <ParallaxScene heroRef={heroSectionRef} />
             </div>
           </div>
         </div>
@@ -297,64 +336,164 @@ export function HomePage() {
       {/* 2. Four-Point Trust Strip */}
       <section
         aria-labelledby="trust-strip-heading"
-        className="py-14 bg-surface-container-low border-b border-outline-variant/30"
+        className="py-10 sm:py-14 bg-surface-container-low border-b border-teal-100/60"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 id="trust-strip-heading" className="sr-only">
-            Core Clinic Principles
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {/* 1. Pay at the clinic */}
-            <Card variant="default" padding="lg" className="flex flex-col gap-2">
-              <div className="w-12 h-12 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center mb-1">
-                <span className="material-symbols-outlined text-2xl">price_check</span>
-              </div>
-              <h3 className="font-headline text-base font-bold text-on-surface">
-                Pay at the clinic
-              </h3>
-              <p className="text-xs text-on-surface-variant leading-relaxed">
-                Zero booking fees and no advance payment barriers. Settle doctor consultation charges directly at reception.
-              </p>
-            </Card>
+          {/* Soft Frosted Mint-Sage Enclave Container Box */}
+          <div className="rounded-[28px] sm:rounded-[36px] bg-gradient-to-b from-surface-container to-surface-container-high border border-teal-200/80 shadow-lg shadow-teal-900/5 p-6 sm:p-8 lg:p-10 relative overflow-hidden">
+            {/* Subtle Ambient Glow */}
+            <div
+              aria-hidden="true"
+              className="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-white/40 blur-[80px] pointer-events-none"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-teal-300/20 blur-[80px] pointer-events-none"
+            />
 
-            {/* 2. Slot locking */}
-            <Card variant="default" padding="lg" className="flex flex-col gap-2">
-              <div className="w-12 h-12 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center mb-1">
-                <span className="material-symbols-outlined text-2xl">event_available</span>
-              </div>
-              <h3 className="font-headline text-base font-bold text-on-surface">
-                Slot locking
-              </h3>
-              <p className="text-xs text-on-surface-variant leading-relaxed">
-                Instant confirmed slot reservation so nobody double-books your preferred consultation time.
+            {/* Centered Heading Block Inside the Box */}
+            <div className="mb-6 sm:mb-8 text-center max-w-2xl mx-auto relative z-10">
+              <h2
+                id="trust-strip-heading"
+                className="font-display text-2xl sm:text-3xl lg:text-4xl font-semibold text-primary tracking-tight"
+              >
+                Why Choose Us?
+              </h2>
+              <p className="mt-1.5 text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+                Transparent doctor consultations, confirmed token reservations, and digital queue passes without hidden fees.
               </p>
-            </Card>
+            </div>
 
-            {/* 3. Digital OPD queue pass */}
-            <Card variant="default" padding="lg" className="flex flex-col gap-2">
-              <div className="w-12 h-12 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center mb-1">
-                <span className="material-symbols-outlined text-2xl">confirmation_number</span>
+            {/* 4 Cards Grid inside the Box */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 relative z-10">
+              {/* 1. Pay at the clinic */}
+              <div className="rounded-2xl bg-white border border-teal-100 shadow-xs hover:shadow-md hover:border-secondary/60 transition-all duration-300 overflow-hidden flex flex-col group hover:-translate-y-1 outline-none focus:outline-none select-none [tap-highlight-color:transparent]">
+                <div className="relative w-full aspect-[16/9] overflow-hidden bg-teal-50">
+                  <img
+                    src="/trust/pay-at-clinic.jpg"
+                    alt="Doctor desk with clinic receipt and stethoscope"
+                    width={640}
+                    height={360}
+                    loading="lazy"
+                    draggable={false}
+                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 block select-none"
+                  />
+                  {/* Category Chip */}
+                  <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-white/90 backdrop-blur-md border border-teal-200/60 text-[9px] font-mono tracking-wider text-primary font-bold uppercase shadow-2xs">
+                    Zero Advance
+                  </div>
+                </div>
+                <div className="p-4 sm:p-4.5 flex flex-col justify-between flex-1">
+                  <div>
+                    <span className="font-display text-2xl font-light text-secondary block mb-0.5">
+                      01
+                    </span>
+                    <h3 className="font-display text-base font-semibold text-on-surface tracking-tight group-hover:text-secondary transition-colors">
+                      Pay At The Clinic
+                    </h3>
+                  </div>
+                  <p className="text-xs text-on-surface-variant leading-relaxed mt-1">
+                    Direct doctor standard pricing. Zero booking fees and no advance payment barriers. Settle directly at reception.
+                  </p>
+                </div>
               </div>
-              <h3 className="font-headline text-base font-bold text-on-surface">
-                Digital OPD queue pass
-              </h3>
-              <p className="text-xs text-on-surface-variant leading-relaxed">
-                Receive a sequential daily token with estimated wait times directly on your device.
-              </p>
-            </Card>
 
-            {/* 4. In-clinic care only */}
-            <Card variant="default" padding="lg" className="flex flex-col gap-2">
-              <div className="w-12 h-12 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center mb-1">
-                <span className="material-symbols-outlined text-2xl">stethoscope</span>
+              {/* 2. Slot locking */}
+              <div className="rounded-2xl bg-white border border-teal-100 shadow-xs hover:shadow-md hover:border-secondary/60 transition-all duration-300 overflow-hidden flex flex-col group hover:-translate-y-1 outline-none focus:outline-none select-none [tap-highlight-color:transparent]">
+                <div className="relative w-full aspect-[16/9] overflow-hidden bg-teal-50">
+                  <img
+                    src="/trust/slot-locking.jpg"
+                    alt="Patient smartphone showing confirmed appointment slot"
+                    width={640}
+                    height={360}
+                    loading="lazy"
+                    draggable={false}
+                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 block select-none"
+                  />
+                  {/* Category Chip */}
+                  <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-white/90 backdrop-blur-md border border-teal-200/60 text-[9px] font-mono tracking-wider text-primary font-bold uppercase shadow-2xs">
+                    Guaranteed Slot
+                  </div>
+                </div>
+                <div className="p-4 sm:p-4.5 flex flex-col justify-between flex-1">
+                  <div>
+                    <span className="font-display text-2xl font-light text-secondary block mb-0.5">
+                      02
+                    </span>
+                    <h3 className="font-display text-base font-semibold text-on-surface tracking-tight group-hover:text-secondary transition-colors">
+                      Slot Locking
+                    </h3>
+                  </div>
+                  <p className="text-xs text-on-surface-variant leading-relaxed mt-1">
+                    Instant confirmed token reservation. No prepayment required so nobody double-books your preferred time.
+                  </p>
+                </div>
               </div>
-              <h3 className="font-headline text-base font-bold text-on-surface">
-                In-clinic care only
-              </h3>
-              <p className="text-xs text-on-surface-variant leading-relaxed">
-                Focused exclusively on verified in-person clinical examinations and personal doctor continuity.
-              </p>
-            </Card>
+
+              {/* 3. Digital OPD queue pass */}
+              <div className="rounded-2xl bg-white border border-teal-100 shadow-xs hover:shadow-md hover:border-secondary/60 transition-all duration-300 overflow-hidden flex flex-col group hover:-translate-y-1 outline-none focus:outline-none select-none [tap-highlight-color:transparent]">
+                <div className="relative w-full aspect-[16/9] overflow-hidden bg-teal-50">
+                  <img
+                    src="/trust/queue-pass.jpg"
+                    alt="Modern clinic waiting lounge with digital queue monitor"
+                    width={640}
+                    height={360}
+                    loading="lazy"
+                    draggable={false}
+                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 block select-none"
+                  />
+                  {/* Category Chip */}
+                  <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-white/90 backdrop-blur-md border border-teal-200/60 text-[9px] font-mono tracking-wider text-primary font-bold uppercase shadow-2xs">
+                    Live Token
+                  </div>
+                </div>
+                <div className="p-4 sm:p-4.5 flex flex-col justify-between flex-1">
+                  <div>
+                    <span className="font-display text-2xl font-light text-secondary block mb-0.5">
+                      03
+                    </span>
+                    <h3 className="font-display text-base font-semibold text-on-surface tracking-tight group-hover:text-secondary transition-colors">
+                      Digital OPD Queue Pass
+                    </h3>
+                  </div>
+                  <p className="text-xs text-on-surface-variant leading-relaxed mt-1">
+                    Receive a sequential daily token with estimated wait times directly on your mobile device.
+                  </p>
+                </div>
+              </div>
+
+              {/* 4. In-clinic care only */}
+              <div className="rounded-2xl bg-white border border-teal-100 shadow-xs hover:shadow-md hover:border-secondary/60 transition-all duration-300 overflow-hidden flex flex-col group hover:-translate-y-1 outline-none focus:outline-none select-none [tap-highlight-color:transparent]">
+                <div className="relative w-full aspect-[16/9] overflow-hidden bg-teal-50">
+                  <img
+                    src="/trust/in-clinic-care.jpg"
+                    alt="Doctor consulting in-person with patient at consultation desk"
+                    width={640}
+                    height={360}
+                    loading="lazy"
+                    draggable={false}
+                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 block select-none"
+                  />
+                  {/* Category Chip */}
+                  <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-white/90 backdrop-blur-md border border-teal-200/60 text-[9px] font-mono tracking-wider text-primary font-bold uppercase shadow-2xs">
+                    In-Person
+                  </div>
+                </div>
+                <div className="p-4 sm:p-4.5 flex flex-col justify-between flex-1">
+                  <div>
+                    <span className="font-display text-2xl font-light text-secondary block mb-0.5">
+                      04
+                    </span>
+                    <h3 className="font-display text-base font-semibold text-on-surface tracking-tight group-hover:text-secondary transition-colors">
+                      In-Clinic Care Only
+                    </h3>
+                  </div>
+                  <p className="text-xs text-on-surface-variant leading-relaxed mt-1">
+                    Dedicated in-person physical clinical examinations, vital health checks, and direct doctor continuity.
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -363,20 +502,20 @@ export function HomePage() {
       <section
         id="available-doctors"
         aria-labelledby="available-doctors-heading"
-        className="py-16 sm:py-20 bg-background"
+        className="py-16 sm:py-20 bg-white"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary/10 text-secondary text-xs font-bold uppercase tracking-wider mb-2">
-                <span className="material-symbols-outlined text-sm">hub</span>
+              <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-teal-50 border border-teal-200/60 text-primary text-xs font-bold uppercase tracking-wider mb-2">
+                <span className="material-symbols-outlined text-sm text-secondary">hub</span>
                 <span>Bandra West Clinic</span>
               </div>
               <h2
                 id="available-doctors-heading"
-                className="font-headline text-2xl sm:text-3xl font-bold text-on-surface tracking-tight"
+                className="font-display text-3xl sm:text-4xl font-semibold text-on-surface tracking-tight"
               >
-                Available Doctors
+                Doctors available this week
               </h2>
               <p className="text-xs sm:text-sm text-on-surface-variant mt-1">
                 Approved clinicians offering in-clinic consultation slots this week.
@@ -385,7 +524,7 @@ export function HomePage() {
 
             <Link
               to="/doctors"
-              className="inline-flex items-center gap-1 text-xs font-bold text-secondary hover:text-on-secondary-container transition-colors"
+              className="inline-flex items-center gap-1 text-xs font-bold text-secondary hover:text-primary transition-colors"
             >
               <span>View all doctors</span>
               <span className="material-symbols-outlined text-base">arrow_forward</span>
@@ -398,7 +537,7 @@ export function HomePage() {
               {[1, 2, 3, 4].map((i) => (
                 <div
                   key={i}
-                  className="p-5 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 flex flex-col gap-4"
+                  className="p-5 rounded-2xl bg-white border border-teal-100 flex flex-col gap-4 shadow-xs"
                 >
                   <div className="flex items-center gap-3">
                     <Skeleton variant="circular" width="48px" height="48px" />
@@ -424,7 +563,12 @@ export function HomePage() {
               <p className="text-xs text-on-surface-variant">
                 Could not retrieve available doctors at this time.
               </p>
-              <Button variant="secondary" size="sm" onClick={() => refetchDoctors()}>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => refetchDoctors()}
+                className="rounded-full"
+              >
                 Retry
               </Button>
             </div>
@@ -440,6 +584,7 @@ export function HomePage() {
                 <Button
                   variant="outline"
                   size="sm"
+                  className="rounded-full"
                   onClick={() => {
                     const el = document.getElementById('clinic-info');
                     el?.scrollIntoView({ behavior: 'smooth' });
@@ -457,9 +602,9 @@ export function HomePage() {
               {doctorsData.map((doc) => (
                 <Card
                   key={doc._id}
-                  variant="elevated"
+                  variant="default"
                   padding="md"
-                  className="flex flex-col justify-between hover:-translate-y-1 transition-transform"
+                  className="flex flex-col justify-between hover:-translate-y-1 hover:border-secondary/50 transition-all"
                 >
                   <div className="flex flex-col gap-3">
                     {/* Header: Avatar, Name & Online Badge */}
@@ -490,13 +635,13 @@ export function HomePage() {
                     {/* Metadata & Room */}
                     <div className="text-xs text-on-surface-variant flex flex-col gap-1 pt-1">
                       <div className="flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-[15px] text-outline">
+                        <span className="material-symbols-outlined text-[15px] text-secondary">
                           work_history
                         </span>
                         <span>{doc.experienceYears} years experience</span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-[15px] text-outline">
+                        <span className="material-symbols-outlined text-[15px] text-secondary">
                           meeting_room
                         </span>
                         <span>{doc.clinicRoom || 'Room 101'}</span>
@@ -505,18 +650,22 @@ export function HomePage() {
                   </div>
 
                   {/* Pricing & Action */}
-                  <div className="mt-4 pt-3 border-t border-outline-variant/20 flex flex-col gap-2">
+                  <div className="mt-4 pt-3 border-t border-teal-100/70 flex flex-col gap-2">
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] text-on-surface-variant font-medium">
                         Consultation Fee
                       </span>
-                      <span className="font-headline text-sm font-bold text-on-surface">
+                      <span className="font-headline text-sm font-bold text-primary">
                         {formatRupees(doc.consultationFee)}
                       </span>
                     </div>
 
                     <Link to={`/doctors/${doc._id}`} className="w-full">
-                      <Button variant="outline" size="sm" className="w-full font-semibold">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full rounded-full border-teal-200 text-primary hover:bg-teal-50 font-semibold"
+                      >
                         View profile
                       </Button>
                     </Link>
@@ -532,7 +681,7 @@ export function HomePage() {
       <section
         id="specialties"
         aria-labelledby="specialties-heading"
-        className="py-16 bg-surface-container-low border-y border-outline-variant/30"
+        className="py-16 bg-surface-container-low border-y border-teal-100/60"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-12">
@@ -541,7 +690,7 @@ export function HomePage() {
             </span>
             <h2
               id="specialties-heading"
-              className="font-headline text-2xl sm:text-3xl font-bold text-on-surface tracking-tight mt-1"
+              className="font-display text-3xl sm:text-4xl font-semibold text-on-surface tracking-tight mt-1.5"
             >
               Explore by Specialty
             </h2>
@@ -550,22 +699,45 @@ export function HomePage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
             {SPECIALTIES.map((spec) => (
               <Link
                 key={spec.name}
                 to={`/doctors?specialty=${encodeURIComponent(spec.name)}`}
-                className="p-5 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 hover:border-secondary hover:shadow-clinical-card hover:-translate-y-0.5 transition-all group flex flex-col gap-2 text-left"
+                className="rounded-2xl bg-white border border-teal-100/80 hover:border-secondary hover:shadow-md hover:-translate-y-0.5 transition-all group overflow-hidden flex flex-col text-left"
               >
-                <div className="w-10 h-10 rounded-xl bg-surface-container text-secondary group-hover:bg-secondary group-hover:text-on-secondary flex items-center justify-center transition-colors">
-                  <span className="material-symbols-outlined text-2xl">{spec.icon}</span>
+                {/* Photo Top */}
+                <div className="h-40 w-full overflow-hidden bg-teal-50/60 relative">
+                  <img
+                    src={spec.image}
+                    alt={`${spec.name} specialist`}
+                    width={480}
+                    height={320}
+                    decoding="async"
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
+                    onError={(e) => {
+                      const target = e.currentTarget;
+                      target.style.display = 'none';
+                      if (target.parentElement) {
+                        target.parentElement.classList.add('bg-gradient-to-br', 'from-teal-50', 'to-teal-100/60');
+                      }
+                    }}
+                  />
                 </div>
-                <h3 className="font-headline text-sm font-bold text-on-surface group-hover:text-secondary transition-colors mt-1">
-                  {spec.name}
-                </h3>
-                <p className="text-xs text-on-surface-variant leading-relaxed">
-                  {spec.description}
-                </p>
+
+                {/* Text Bottom */}
+                <div className="p-4 sm:p-5 flex flex-col gap-1.5 flex-1 justify-between">
+                  <div>
+                    <h3 className="font-headline text-sm sm:text-base font-bold text-on-surface group-hover:text-secondary transition-colors">
+                      {spec.name}
+                    </h3>
+                    <p className="text-xs text-on-surface-variant leading-relaxed mt-1">
+                      {spec.description}
+                    </p>
+                  </div>
+                </div>
               </Link>
             ))}
           </div>
@@ -575,8 +747,9 @@ export function HomePage() {
       {/* 5. How It Works Section */}
       <section
         id="how-it-works"
+        ref={stepSectionRef}
         aria-labelledby="how-it-works-heading"
-        className="py-16 sm:py-20 bg-background"
+        className="py-16 sm:py-20 bg-white"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-14">
@@ -585,7 +758,7 @@ export function HomePage() {
             </span>
             <h2
               id="how-it-works-heading"
-              className="font-headline text-2xl sm:text-3xl font-bold text-on-surface tracking-tight mt-1"
+              className="font-display text-3xl sm:text-4xl font-semibold text-on-surface tracking-tight mt-1.5"
             >
               How MedConsults Works
             </h2>
@@ -594,77 +767,240 @@ export function HomePage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {/* Step 1 */}
-            <div className="p-6 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 flex flex-col gap-3 relative">
-              <div className="flex items-center justify-between">
-                <span className="font-headline text-2xl font-extrabold text-secondary bg-surface-container px-3 py-1 rounded-xl">
-                  01
-                </span>
-                <span className="material-symbols-outlined text-secondary text-2xl">search</span>
+          {ENABLE_STEP_ANIMATION ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-row items-stretch justify-between gap-6 lg:gap-0">
+              {/* Step 1 */}
+              <div
+                style={getStepCardStyle(0.0)}
+                className="w-full lg:flex-1 p-6 rounded-2xl bg-surface-container-low border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs min-h-[220px]"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-headline text-2xl font-extrabold text-primary bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
+                    01
+                  </span>
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-surface-container shrink-0">
+                    <img
+                      src="/steps/step-doctor.jpg"
+                      alt="Choose a doctor"
+                      width={64}
+                      height={64}
+                      decoding="async"
+                      loading="lazy"
+                      className="w-full h-full object-cover object-center"
+                    />
+                  </div>
+                </div>
+                <h3 className="font-headline text-base font-bold text-on-surface">
+                  Choose a doctor
+                </h3>
+                <p className="text-xs text-on-surface-variant leading-relaxed">
+                  Browse our approved specialists by medical discipline or doctor name.
+                </p>
               </div>
-              <h3 className="font-headline text-base font-bold text-on-surface">
-                Choose a doctor
-              </h3>
-              <p className="text-xs text-on-surface-variant leading-relaxed">
-                Browse our approved specialists by medical discipline or doctor name.
-              </p>
-            </div>
 
-            {/* Step 2 */}
-            <div className="p-6 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 flex flex-col gap-3 relative">
-              <div className="flex items-center justify-between">
-                <span className="font-headline text-2xl font-extrabold text-secondary bg-surface-container px-3 py-1 rounded-xl">
-                  02
-                </span>
-                <span className="material-symbols-outlined text-secondary text-2xl">
-                  calendar_clock
-                </span>
-              </div>
-              <h3 className="font-headline text-base font-bold text-on-surface">
-                Pick a slot
-              </h3>
-              <p className="text-xs text-on-surface-variant leading-relaxed">
-                Select a confirmed in-clinic consultation slot that suits your schedule.
-              </p>
-            </div>
+              {/* Wavy SVG Connector 1 */}
+              <WavyConnector id="step-wave-1" isVisible={isStepAnimated} delay={0.5} />
 
-            {/* Step 3 */}
-            <div className="p-6 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 flex flex-col gap-3 relative">
-              <div className="flex items-center justify-between">
-                <span className="font-headline text-2xl font-extrabold text-secondary bg-surface-container px-3 py-1 rounded-xl">
-                  03
-                </span>
-                <span className="material-symbols-outlined text-secondary text-2xl">
-                  qr_code_2
-                </span>
+              {/* Step 2 */}
+              <div
+                style={getStepCardStyle(1.0)}
+                className="w-full lg:flex-1 p-6 rounded-2xl bg-surface-container-low border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs min-h-[220px]"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-headline text-2xl font-extrabold text-primary bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
+                    02
+                  </span>
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-surface-container shrink-0">
+                    <img
+                      src="/steps/step-slot.jpg"
+                      alt="Pick a slot"
+                      width={64}
+                      height={64}
+                      decoding="async"
+                      loading="lazy"
+                      className="w-full h-full object-cover object-center"
+                    />
+                  </div>
+                </div>
+                <h3 className="font-headline text-base font-bold text-on-surface">
+                  Pick a slot
+                </h3>
+                <p className="text-xs text-on-surface-variant leading-relaxed">
+                  Select a confirmed in-clinic consultation slot that suits your schedule.
+                </p>
               </div>
-              <h3 className="font-headline text-base font-bold text-on-surface">
-                Get your queue pass
-              </h3>
-              <p className="text-xs text-on-surface-variant leading-relaxed">
-                Receive an instant digital OPD token with estimated wait times on your device.
-              </p>
-            </div>
 
-            {/* Step 4 */}
-            <div className="p-6 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 flex flex-col gap-3 relative">
-              <div className="flex items-center justify-between">
-                <span className="font-headline text-2xl font-extrabold text-secondary bg-surface-container px-3 py-1 rounded-xl">
-                  04
-                </span>
-                <span className="material-symbols-outlined text-secondary text-2xl">
-                  payments
-                </span>
+              {/* Wavy SVG Connector 2 */}
+              <WavyConnector id="step-wave-2" isVisible={isStepAnimated} delay={1.5} />
+
+              {/* Step 3 */}
+              <div
+                style={getStepCardStyle(2.0)}
+                className="w-full lg:flex-1 p-6 rounded-2xl bg-surface-container-low border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs min-h-[220px]"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-headline text-2xl font-extrabold text-primary bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
+                    03
+                  </span>
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-surface-container shrink-0">
+                    <img
+                      src="/steps/step-queue.jpg"
+                      alt="Get your queue pass"
+                      width={64}
+                      height={64}
+                      decoding="async"
+                      loading="lazy"
+                      className="w-full h-full object-cover object-center"
+                    />
+                  </div>
+                </div>
+                <h3 className="font-headline text-base font-bold text-on-surface">
+                  Get your queue pass
+                </h3>
+                <p className="text-xs text-on-surface-variant leading-relaxed">
+                  Receive an instant digital OPD token with estimated wait times on your device.
+                </p>
               </div>
-              <h3 className="font-headline text-base font-bold text-on-surface">
-                Visit and pay at clinic
-              </h3>
-              <p className="text-xs text-on-surface-variant leading-relaxed">
-                Walk into our Bandra West clinic, complete your consultation, and settle fees at reception.
-              </p>
+
+              {/* Wavy SVG Connector 3 */}
+              <WavyConnector id="step-wave-3" isVisible={isStepAnimated} delay={2.5} />
+
+              {/* Step 4 */}
+              <div
+                style={getStepCardStyle(3.0)}
+                className="w-full lg:flex-1 p-6 rounded-2xl bg-surface-container-low border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs min-h-[220px]"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-headline text-2xl font-extrabold text-primary bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
+                    04
+                  </span>
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-surface-container shrink-0">
+                    <img
+                      src="/steps/step-pay.jpg"
+                      alt="Visit and pay at clinic"
+                      width={64}
+                      height={64}
+                      decoding="async"
+                      loading="lazy"
+                      className="w-full h-full object-cover object-center"
+                    />
+                  </div>
+                </div>
+                <h3 className="font-headline text-base font-bold text-on-surface">
+                  Visit and pay at clinic
+                </h3>
+                <p className="text-xs text-on-surface-variant leading-relaxed">
+                  Walk into our Bandra West clinic, complete your consultation, and settle fees at reception.
+                </p>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {/* Step 1 */}
+              <div className="p-6 rounded-2xl bg-surface-container-low border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-headline text-2xl font-extrabold text-primary bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
+                    01
+                  </span>
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-surface-container shrink-0">
+                    <img
+                      src="/steps/step-doctor.jpg"
+                      alt="Choose a doctor"
+                      width={64}
+                      height={64}
+                      decoding="async"
+                      loading="lazy"
+                      className="w-full h-full object-cover object-center"
+                    />
+                  </div>
+                </div>
+                <h3 className="font-headline text-base font-bold text-on-surface">
+                  Choose a doctor
+                </h3>
+                <p className="text-xs text-on-surface-variant leading-relaxed">
+                  Browse our approved specialists by medical discipline or doctor name.
+                </p>
+              </div>
+
+              {/* Step 2 */}
+              <div className="p-6 rounded-2xl bg-surface-container-low border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-headline text-2xl font-extrabold text-primary bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
+                    02
+                  </span>
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-surface-container shrink-0">
+                    <img
+                      src="/steps/step-slot.jpg"
+                      alt="Pick a slot"
+                      width={64}
+                      height={64}
+                      decoding="async"
+                      loading="lazy"
+                      className="w-full h-full object-cover object-center"
+                    />
+                  </div>
+                </div>
+                <h3 className="font-headline text-base font-bold text-on-surface">
+                  Pick a slot
+                </h3>
+                <p className="text-xs text-on-surface-variant leading-relaxed">
+                  Select a confirmed in-clinic consultation slot that suits your schedule.
+                </p>
+              </div>
+
+              {/* Step 3 */}
+              <div className="p-6 rounded-2xl bg-surface-container-low border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-headline text-2xl font-extrabold text-primary bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
+                    03
+                  </span>
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-surface-container shrink-0">
+                    <img
+                      src="/steps/step-queue.jpg"
+                      alt="Get your queue pass"
+                      width={64}
+                      height={64}
+                      decoding="async"
+                      loading="lazy"
+                      className="w-full h-full object-cover object-center"
+                    />
+                  </div>
+                </div>
+                <h3 className="font-headline text-base font-bold text-on-surface">
+                  Get your queue pass
+                </h3>
+                <p className="text-xs text-on-surface-variant leading-relaxed">
+                  Receive an instant digital OPD token with estimated wait times on your device.
+                </p>
+              </div>
+
+              {/* Step 4 */}
+              <div className="p-6 rounded-2xl bg-surface-container-low border border-teal-100/70 hover:border-teal-200 transition-all flex flex-col gap-3 relative shadow-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-headline text-2xl font-extrabold text-primary bg-teal-50 border border-teal-100 px-3 py-1 rounded-xl">
+                    04
+                  </span>
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-teal-100 shadow-sm overflow-hidden bg-surface-container shrink-0">
+                    <img
+                      src="/steps/step-pay.jpg"
+                      alt="Visit and pay at clinic"
+                      width={64}
+                      height={64}
+                      decoding="async"
+                      loading="lazy"
+                      className="w-full h-full object-cover object-center"
+                    />
+                  </div>
+                </div>
+                <h3 className="font-headline text-base font-bold text-on-surface">
+                  Visit and pay at clinic
+                </h3>
+                <p className="text-xs text-on-surface-variant leading-relaxed">
+                  Walk into our Bandra West clinic, complete your consultation, and settle fees at reception.
+                </p>
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
@@ -672,10 +1008,10 @@ export function HomePage() {
       <section
         id="clinic-info"
         aria-labelledby="clinic-info-heading"
-        className="py-14 bg-surface-container-low border-t border-outline-variant/30"
+        className="py-14 bg-surface-container-low border-t border-teal-100/60"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="p-8 sm:p-10 rounded-3xl bg-surface-container-lowest border border-outline-variant/30 shadow-clinical-card flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
+          <div className="p-8 sm:p-10 rounded-3xl bg-white border border-teal-100/80 shadow-md flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
             <div className="flex flex-col gap-3 max-w-xl">
               <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-secondary">
                 <span className="material-symbols-outlined text-base">location_city</span>
@@ -683,7 +1019,7 @@ export function HomePage() {
               </div>
               <h2
                 id="clinic-info-heading"
-                className="font-headline text-2xl sm:text-3xl font-bold text-on-surface tracking-tight"
+                className="font-display text-3xl sm:text-4xl font-semibold text-on-surface tracking-tight"
               >
                 {clinicName}
               </h2>
@@ -706,14 +1042,14 @@ export function HomePage() {
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-surface-container-low border border-outline-variant/20 flex flex-col gap-2 shrink-0 w-full lg:w-72">
+            <div className="p-5 rounded-2xl bg-teal-50/50 border border-teal-100 flex flex-col gap-2 shrink-0 w-full lg:w-72 shadow-xs">
               <span className="font-headline text-xs font-bold text-on-surface uppercase tracking-wider">
                 Operating Schedule
               </span>
               <p className="text-xs text-on-surface-variant leading-relaxed">{clinicHours}</p>
-              <div className="mt-2 pt-2 border-t border-outline-variant/20 flex items-center gap-2">
+              <div className="mt-2 pt-2 border-t border-teal-100 flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-                <span className="text-[11px] font-semibold text-on-surface">
+                <span className="text-[11px] font-semibold text-primary">
                   OPD Desk Open for Walk-Ins
                 </span>
               </div>
@@ -722,44 +1058,141 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 7. Final Call to Action Band */}
+      {/* 7. Medical Integrity & Clinic Efficiency (Matches UI Reference Image 2) */}
       <section
-        aria-labelledby="cta-heading"
-        className="py-16 bg-primary-container text-on-primary relative overflow-hidden"
+        id="medical-integrity"
+        aria-labelledby="integrity-heading"
+        className="py-16 bg-surface-container-low text-on-surface border-t border-teal-100/60"
       >
-        <div
-          aria-hidden="true"
-          className="absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-secondary/20 blur-[100px] pointer-events-none"
-        />
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 flex flex-col items-center gap-6">
-          <span className="font-headline text-xs font-bold uppercase tracking-widest text-secondary-fixed">
-            Care When You Need It
-          </span>
-          <h2
-            id="cta-heading"
-            className="font-headline text-2xl sm:text-4xl font-bold text-on-primary tracking-tight leading-tight"
-          >
-            Ready to consult with our specialists?
-          </h2>
-          <p className="text-sm sm:text-base text-on-primary-container max-w-xl leading-relaxed">
-            Reserve your in-clinic consultation slot with verified doctors. Pay nothing online and settle charges at the clinic desk.
-          </p>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-2xl mx-auto mb-12">
+            <span className="font-headline text-xs font-bold uppercase tracking-widest text-secondary">
+              Built For Integrity
+            </span>
+            <h2
+              id="integrity-heading"
+              className="font-headline text-2xl sm:text-4xl font-bold text-on-surface tracking-tight mt-2"
+            >
+              Engineered for medical integrity and clinic efficiency
+            </h2>
+            <p className="text-sm sm:text-base text-on-surface-variant mt-2 leading-relaxed">
+              Clinical authority meets modern operational systems designed to respect both doctor time and patient well-being.
+            </p>
+          </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* Feature 1 */}
+            <div className="p-7 rounded-2xl bg-white border border-teal-100/90 shadow-sm hover:shadow-md transition-shadow flex flex-col gap-4">
+              <div className="w-12 h-12 rounded-xl bg-teal-50 border border-teal-200/80 flex items-center justify-center text-secondary shadow-xs">
+                <span className="material-symbols-outlined text-2xl">verified_user</span>
+              </div>
+              <h3 className="font-headline text-lg font-bold text-on-surface">
+                Rigorous Clinical Verification
+              </h3>
+              <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+                Every doctor's clinical qualifications and professional credentials are independently audited before listing. We eliminate unqualified practice claims.
+              </p>
+            </div>
+
+            {/* Feature 2 */}
+            <div className="p-7 rounded-2xl bg-white border border-teal-100/90 shadow-sm hover:shadow-md transition-shadow flex flex-col gap-4">
+              <div className="w-12 h-12 rounded-xl bg-teal-50 border border-teal-200/80 flex items-center justify-center text-secondary shadow-xs">
+                <span className="material-symbols-outlined text-2xl">radar</span>
+              </div>
+              <h3 className="font-headline text-lg font-bold text-on-surface">
+                OPD Wait Time Guidance
+              </h3>
+              <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+                Eliminates overcrowded, stressful waiting rooms with calibrated patient arrival windows that intelligently adapt as consultations progress through the day.
+              </p>
+            </div>
+
+            {/* Feature 3 */}
+            <div className="p-7 rounded-2xl bg-white border border-teal-100/90 shadow-sm hover:shadow-md transition-shadow flex flex-col gap-4">
+              <div className="w-12 h-12 rounded-xl bg-teal-50 border border-teal-200/80 flex items-center justify-center text-secondary shadow-xs">
+                <span className="material-symbols-outlined text-2xl">currency_rupee</span>
+              </div>
+              <h3 className="font-headline text-lg font-bold text-on-surface">
+                Transparent Fee Architecture
+              </h3>
+              <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+                Exact consultation charges are shown upfront with absolute zero markup. What the doctor charges at their clinic desk is precisely what you pay in person.
+              </p>
+            </div>
+          </div>
+
+          {/* Pay at Clinic Guarantee Trust Bar */}
+          <div className="mt-8 p-6 rounded-2xl bg-white border border-teal-100/90 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-10 h-10 rounded-full bg-teal-50 border border-teal-200/80 flex items-center justify-center text-secondary shrink-0">
+                <span className="material-symbols-outlined text-xl">shield</span>
+              </div>
+              <div>
+                <h4 className="font-headline text-sm font-bold text-on-surface">
+                  Pay at Clinic Guarantee
+                </h4>
+                <p className="text-xs text-on-surface-variant">
+                  Zero prepayments. Zero cancellation penalties. Cancel or reschedule freely.
+                </p>
+              </div>
+            </div>
             <Link to="/doctors">
-              <Button variant="primary" size="lg" className="font-bold shadow-clinical-glow">
-                Find a doctor
-              </Button>
-            </Link>
-            <Link to="/sign-up">
-              <Button
-                variant="outline"
-                size="lg"
-                className="text-on-primary border-on-primary/30 hover:bg-on-primary/10 font-semibold"
+              <button
+                type="button"
+                className="px-5 py-2.5 rounded-full bg-primary hover:bg-primary text-white text-xs font-bold transition-all shadow-xs hover:shadow-md shrink-0 cursor-pointer"
               >
-                Create patient account
-              </Button>
+                Learn More About Verification
+              </button>
             </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* 8. Interactive Experience Switcher Bar (Matches Image 2) */}
+      <section
+        id="interactive-experience"
+        aria-labelledby="interactive-heading"
+        className="py-8 bg-white border-t border-teal-100/60"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="p-6 sm:p-8 rounded-2xl bg-surface-container-low border border-teal-100/90 shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+            <div className="flex flex-col gap-1.5">
+              <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-secondary">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                <span>Interactive Experience</span>
+              </div>
+              <h3
+                id="interactive-heading"
+                className="font-headline text-lg sm:text-xl font-bold text-on-surface"
+              >
+                Experience the verified healthcare ecosystem
+              </h3>
+              <p className="text-xs sm:text-sm text-on-surface-variant">
+                Instantly toggle between patient scheduling, clinician suite, and operations control.
+              </p>
+            </div>
+
+            {/* Segmented Switcher Controls */}
+            <div className="flex items-center gap-1.5 bg-white p-1.5 rounded-full border border-teal-100 shadow-xs shrink-0">
+              <Link
+                to="/doctors"
+                className="px-4 py-2 rounded-full text-xs font-bold bg-primary text-white shadow-xs transition-all"
+              >
+                Patient View
+              </Link>
+              <Link
+                to="/team/sign-in"
+                className="px-4 py-2 rounded-full text-xs font-semibold text-on-surface-variant hover:text-primary hover:bg-teal-50 transition-all"
+              >
+                Doctor Suite
+              </Link>
+              <Link
+                to="/team/sign-in"
+                className="px-4 py-2 rounded-full text-xs font-semibold text-on-surface-variant hover:text-primary hover:bg-teal-50 transition-all"
+              >
+                Admin Console
+              </Link>
+            </div>
           </div>
         </div>
       </section>

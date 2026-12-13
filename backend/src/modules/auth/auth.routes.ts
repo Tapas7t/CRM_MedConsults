@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
+import { env } from '../../config/env.js';
 import { authController } from './auth.controller.js';
 import { validate } from '../../middleware/validate.js';
 import { AppError } from '../../middleware/errorHandler.js';
@@ -16,7 +17,7 @@ import {
 
 export const authRouter = Router();
 
-// 1. General auth rate limiter: 10 per minute per IP, skipping successful requests
+// 1. General auth rate limiter: 10 per minute per IP, skipping successful requests and exempting session probes
 const authLimiter = rateLimit({
   windowMs: 60 * 1000,
   limit: (_req) =>
@@ -24,8 +25,11 @@ const authLimiter = rateLimit({
       ? parseInt(process.env.RATE_LIMIT_MAX_AUTH, 10)
       : process.env.NODE_ENV === 'test'
       ? 1000
+      : process.env.NODE_ENV === 'development' || env.NODE_ENV === 'development'
+      ? 100
       : 10,
   skipSuccessfulRequests: true,
+  skip: (req) => req.path === '/refresh' || req.path === '/logout',
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   handler: (_req, _res, next) => {

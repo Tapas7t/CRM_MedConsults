@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useParams, useLocation } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext';
 import { PublicLayout } from '../layouts/PublicLayout';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { PortalLayout } from '../layouts/PortalLayout';
@@ -38,11 +39,23 @@ const JoinAsDoctorPage = lazy(() =>
 const DoctorsPage = lazy(() =>
   import('../pages/public/DoctorsPage').then((m) => ({ default: m.DoctorsPage }))
 );
+const PublicDoctorProfilePage = lazy(() =>
+  import('../pages/public/DoctorProfilePage').then((m) => ({ default: m.DoctorProfilePage }))
+);
+const BookingConfirmedPage = lazy(() =>
+  import('../pages/patient/BookingConfirmedPage').then((m) => ({ default: m.BookingConfirmedPage }))
+);
+const NotificationsPage = lazy(() =>
+  import('../pages/notifications/NotificationsPage').then((m) => ({ default: m.NotificationsPage }))
+);
 const PrivacyPage = lazy(() =>
   import('../pages/public/PrivacyPage').then((m) => ({ default: m.PrivacyPage }))
 );
 const TermsPage = lazy(() =>
   import('../pages/public/TermsPage').then((m) => ({ default: m.TermsPage }))
+);
+const CookiePage = lazy(() =>
+  import('../pages/public/CookiePage').then((m) => ({ default: m.CookiePage }))
 );
 
 // Lazy-loaded Patient Portal Pages
@@ -69,11 +82,17 @@ const DoctorOverviewPage = lazy(() =>
 const DoctorCalendarPage = lazy(() =>
   import('../pages/doctor/DoctorPages').then((m) => ({ default: m.DoctorCalendarPage }))
 );
+const DoctorAvailabilityPage = lazy(() =>
+  import('../pages/doctor/DoctorPages').then((m) => ({ default: m.DoctorAvailabilityPage }))
+);
+const DoctorTasksPage = lazy(() =>
+  import('../pages/doctor/DoctorPages').then((m) => ({ default: m.DoctorTasksPage }))
+);
 const DoctorPatientsPage = lazy(() =>
   import('../pages/doctor/DoctorPages').then((m) => ({ default: m.DoctorPatientsPage }))
 );
-const DoctorAvailabilityPage = lazy(() =>
-  import('../pages/doctor/DoctorPages').then((m) => ({ default: m.DoctorAvailabilityPage }))
+const DoctorPatientDetailPage = lazy(() =>
+  import('../pages/doctor/DoctorPages').then((m) => ({ default: m.DoctorPatientDetailPage }))
 );
 const DoctorNotesPage = lazy(() =>
   import('../pages/doctor/DoctorPages').then((m) => ({ default: m.DoctorNotesPage }))
@@ -91,6 +110,12 @@ const StaffLeadsPage = lazy(() =>
 );
 const StaffPatientsPage = lazy(() =>
   import('../pages/staff/StaffPages').then((m) => ({ default: m.StaffPatientsPage }))
+);
+const StaffDoctorsPage = lazy(() =>
+  import('../pages/staff/StaffPages').then((m) => ({ default: m.StaffDoctorsPage }))
+);
+const Patient360Page = lazy(() =>
+  import('../pages/staff/StaffPages').then((m) => ({ default: m.Patient360Page }))
 );
 const StaffAppointmentsPage = lazy(() =>
   import('../pages/staff/StaffPages').then((m) => ({ default: m.StaffAppointmentsPage }))
@@ -124,6 +149,9 @@ const AdminReportsPage = lazy(() =>
 const AdminSettingsPage = lazy(() =>
   import('../pages/admin/AdminPages').then((m) => ({ default: m.AdminSettingsPage }))
 );
+const AdminAuditLogPage = lazy(() =>
+  import('../pages/admin/AdminPages').then((m) => ({ default: m.AdminAuditLogPage }))
+);
 
 // Error Page
 const NotFoundPage = lazy(() =>
@@ -141,6 +169,34 @@ function PageSuspenseFallback() {
   );
 }
 
+function LeadsRedirect() {
+  const { leadId } = useParams();
+  const location = useLocation();
+  const target = leadId ? `/staff/leads?leadId=${leadId}` : `/staff/leads${location.search}`;
+  return <Navigate to={target} replace />;
+}
+
+function TasksRedirect() {
+  const location = useLocation();
+  const { user } = useAuth();
+  const target = user?.role === 'doctor' ? `/doctor/tasks${location.search}` : `/staff/tasks${location.search}`;
+  return <Navigate to={target} replace />;
+}
+
+function AppointmentsRedirect() {
+  const { user } = useAuth();
+  if (user?.role === 'doctor') {
+    return <Navigate to="/doctor/calendar" replace />;
+  }
+  if (user?.role === 'admin') {
+    return <Navigate to="/admin/appointments" replace />;
+  }
+  if (user?.role === 'staff') {
+    return <Navigate to="/staff/appointments" replace />;
+  }
+  return <Navigate to="/patient/appointments" replace />;
+}
+
 export function AppRoutes() {
   return (
     <Suspense fallback={<PageSuspenseFallback />}>
@@ -149,13 +205,16 @@ export function AppRoutes() {
         <Route element={<PublicLayout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/doctors" element={<DoctorsPage />} />
-          <Route path="/doctors/:id" element={<DoctorsPage />} />
+          <Route path="/doctors/:id" element={<PublicDoctorProfilePage />} />
+          <Route path="/appointments/:id/confirmed" element={<BookingConfirmedPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />
+          <Route path="/cookies" element={<CookiePage />} />
         </Route>
 
         {/* Public Authentication Layout */}
         <Route element={<AuthLayout />}>
+          <Route path="/login" element={<Navigate to="/sign-in" replace />} />
           <Route path="/sign-in" element={<SignInPage />} />
           <Route path="/team/sign-in" element={<TeamSignInPage />} />
           <Route path="/join-as-doctor" element={<JoinAsDoctorPage />} />
@@ -169,12 +228,25 @@ export function AppRoutes() {
 
         {/* Authenticated Portal Routes */}
         <Route element={<RequireAuth />}>
+          {/* Smart Notification & Legacy Path Redirects */}
+          <Route path="/leads/:leadId" element={<LeadsRedirect />} />
+          <Route path="/leads" element={<Navigate to="/staff/leads" replace />} />
+          <Route path="/tasks" element={<TasksRedirect />} />
+          <Route path="/appointments/:appointmentId" element={<AppointmentsRedirect />} />
+          <Route path="/appointments" element={<AppointmentsRedirect />} />
+
+          {/* Notifications Center for all authenticated roles */}
+          <Route element={<PortalLayout />}>
+            <Route path="/notifications" element={<NotificationsPage />} />
+          </Route>
+
           {/* Patient Portal */}
           <Route element={<RequireRole roles={['patient']} />}>
             <Route element={<PortalLayout />}>
               <Route path="/patient" element={<PatientOverviewPage />} />
               <Route path="/patient/appointments" element={<PatientAppointmentsPage />} />
               <Route path="/patient/opd-passes" element={<PatientOpdPassesPage />} />
+              <Route path="/patient/passes" element={<PatientOpdPassesPage />} />
               <Route path="/patient/notes" element={<PatientNotesPage />} />
               <Route path="/patient/profile" element={<PatientProfilePage />} />
             </Route>
@@ -185,8 +257,10 @@ export function AppRoutes() {
             <Route element={<PortalLayout />}>
               <Route path="/doctor" element={<DoctorOverviewPage />} />
               <Route path="/doctor/calendar" element={<DoctorCalendarPage />} />
-              <Route path="/doctor/patients" element={<DoctorPatientsPage />} />
               <Route path="/doctor/availability" element={<DoctorAvailabilityPage />} />
+              <Route path="/doctor/tasks" element={<DoctorTasksPage />} />
+              <Route path="/doctor/patients" element={<DoctorPatientsPage />} />
+              <Route path="/doctor/patients/:id" element={<DoctorPatientDetailPage />} />
               <Route path="/doctor/notes" element={<DoctorNotesPage />} />
               <Route path="/doctor/profile" element={<DoctorProfilePage />} />
             </Route>
@@ -198,6 +272,8 @@ export function AppRoutes() {
               <Route path="/staff" element={<StaffOverviewPage />} />
               <Route path="/staff/leads" element={<StaffLeadsPage />} />
               <Route path="/staff/patients" element={<StaffPatientsPage />} />
+              <Route path="/staff/patients/:id" element={<Patient360Page />} />
+              <Route path="/staff/doctors" element={<StaffDoctorsPage />} />
               <Route path="/staff/appointments" element={<StaffAppointmentsPage />} />
               <Route path="/staff/tasks" element={<StaffTasksPage />} />
               <Route path="/staff/reports" element={<StaffReportsPage />} />
@@ -214,6 +290,7 @@ export function AppRoutes() {
               <Route path="/admin/appointments" element={<AdminAppointmentsPage />} />
               <Route path="/admin/reports" element={<AdminReportsPage />} />
               <Route path="/admin/settings" element={<AdminSettingsPage />} />
+              <Route path="/admin/audit-log" element={<AdminAuditLogPage />} />
             </Route>
           </Route>
         </Route>

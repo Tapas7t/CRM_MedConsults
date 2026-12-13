@@ -22,6 +22,15 @@ describe('Health and Readiness Checks', () => {
       expect(res.body).toHaveProperty('status', 'ok');
       expect(res.body).toHaveProperty('timestamp');
     });
+
+    it('GET /api/v1/health returns 200 with status ok and no secrets or DB details', async () => {
+      const res = await request(app).get('/api/v1/health');
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data).toHaveProperty('status', 'ok');
+      expect(res.body.data).toHaveProperty('timestamp');
+      expect(res.body.data).not.toHaveProperty('database');
+    });
   });
 
   describe('GET /ready', () => {

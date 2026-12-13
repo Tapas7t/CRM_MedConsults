@@ -166,13 +166,13 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
 ---
 
 ### 5. Login (`POST /auth/login`)
-- **Description**: Authenticates user via email and password. Returns a 15-minute access JWT in JSON and sets a 7-day rotated refresh token in an HttpOnly, Secure, SameSite=Strict cookie scoped to `/api/v1/auth`.
+- **Description**: Authenticates user via email and password. Returns a 15-minute access JWT in JSON and sets a sliding 30-day (`REFRESH_TOKEN_DAYS`, default 30) rotated refresh token in an HttpOnly, Secure, SameSite=Strict cookie scoped to `/api/v1/auth`.
 - **Auth**: Public
 - **Business Rules**:
   - Failed logins are incremented on incorrect password.
   - On the 5th consecutive failure, the account is locked for 15 minutes (`423 ACCOUNT_LOCKED`) and an audit log entry is written.
   - Successful login resets the failure counter.
-  - Maximum of 5 concurrent active refresh sessions per user.
+  - Maximum of 10 concurrent active refresh sessions per user, evicting the least recently used (LRU) session on the 11th login.
   - Blocked users receive `403 FORBIDDEN`.
 - **Request Body**:
 ```json
@@ -206,10 +206,12 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
 ---
 
 ### 6. Refresh Token (`POST /auth/refresh`)
-- **Description**: Reads the HttpOnly `refreshToken` cookie, rotates the token (issues a new one, invalidates the old one), and returns a fresh access JWT.
+- **Description**: Reads the HttpOnly `refreshToken` cookie, rotates the token with a sliding 30-day validity window (`REFRESH_TOKEN_DAYS`, default 30), renews the cookie, and returns a fresh access JWT.
 - **Auth**: Public (Cookie-based session)
 - **Business Rules**:
-  - If a refresh token that was already rotated is presented, **all sessions** for that user are immediately revoked, an audit log is recorded, and `REFRESH_TOKEN_INVALID` is returned.
+  - **Sliding Expiry**: Each successful refresh resets the refresh token lifetime for `REFRESH_TOKEN_DAYS` (default 30 days) and caps active sessions at 10 (LRU).
+  - **Benign Race Grace Window (`REFRESH_GRACE_SECONDS`, default 15s)**: If an immediately previous refresh token is presented within the grace window (e.g., React StrictMode double mounts, concurrent multi-tab refreshes, or rapid reloads), the server returns a fresh access token for the active session without revoking sessions or setting a duplicate cookie.
+  - **Token Reuse Revocation**: If a rotated refresh token is presented outside the grace window, all active sessions for that user are immediately revoked, an audit log entry (`LOGOUT_ALL_REVOKE`) is recorded, and `401 REFRESH_TOKEN_INVALID` is returned with the cookie cleared.
 - **Responses**:
   - `200 OK`:
     ```json
@@ -220,7 +222,7 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
       }
     }
     ```
-  - `401 Unauthorized` (`REFRESH_TOKEN_INVALID`): Invalid token or token reuse detected.
+  - `401 Unauthorized` (`REFRESH_TOKEN_INVALID`): Invalid refresh token or token reuse detected outside grace window.
 
 ---
 
@@ -613,6 +615,51 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
 
 ---
 
+### 24b. Clinicians Directory for Staff and Admin (`GET /doctors/directory`)
+- **Description**: Clinical directory of all approved specialists with live online status, direct phone and email contact details, assigned clinic room, consultation fee, and today's on-duty shift schedule.
+- **Auth**: `Authorization: Bearer <accessToken>` (Staff or Admin)
+- **Query Parameters**:
+  - `status`: Optional filter by presence status (`online`, `on_duty`, `offline`)
+  - `specialty`: Optional filter by medical specialty
+  - `q`: Search query matching doctor name, phone, email, room, or registration number
+- **Responses**:
+  - `200 OK`:
+    ```json
+    {
+      "success": true,
+      "data": {
+        "doctors": [
+          {
+            "_id": "673b22e18d6a36bc6ad5021a",
+            "name": "Dr. Tapas",
+            "email": "dr1@gmail.com",
+            "phone": "+919820100001",
+            "specialty": "Cardiology",
+            "qualifications": ["MBBS", "MD (Medicine)", "DM (Cardiology)"],
+            "registrationNo": "MMC-DEMO-2010-001",
+            "experienceYears": 15,
+            "languages": ["English", "Hindi", "Marathi"],
+            "consultationFee": 1200,
+            "clinicRoom": "Room 101",
+            "isOnline": true,
+            "onDutyToday": true,
+            "shiftHours": "09:00 - 13:00, 16:00 - 20:00"
+          }
+        ],
+        "stats": {
+          "total": 7,
+          "onlineCount": 5,
+          "onDutyCount": 7,
+          "offDutyCount": 0
+        }
+      }
+    }
+    ```
+  - `401 Unauthorized` (`UNAUTHORIZED`): Missing or invalid token.
+  - `403 Forbidden` (`FORBIDDEN`): Requester is not staff or admin.
+
+---
+
 ### 25. List All Doctors for Administration (`GET /doctors/admin/list`)
 - **Description**: Admin directory of all doctors across all approval statuses (`pending`, `approved`, `blocked`), populated with linked user credentials.
 - **Auth**: `Authorization: Bearer <accessToken>` (Admin only)
@@ -620,10 +667,12 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
   - `approvalStatus`: Filter by approval status
   - `specialty`: Filter by specialty
   - `q`: Search query matching doctor or user details
+  - `online`: `true` | `false` (optional). `true` returns doctors with `isOnline: true` and a heartbeat (`lastSeenAt`) within the last 2 minutes; `false` returns every other doctor. Applied server-side so pagination totals stay correct.
   - `page`: Page number (default: 1)
   - `limit`: Items per page (default: 20, max: 100)
 - **Responses**:
-  - `200 OK`: Paginated list of doctors with user metadata.
+  - `200 OK`: Paginated list of doctors with user metadata (includes `isOnline` and `lastSeenAt`; never clinical data).
+  - `400 Bad Request` (`VALIDATION_ERROR`): Invalid filter value (for example `online=yes`).
   - `401 Unauthorized` (`UNAUTHORIZED`): Missing or invalid token.
   - `403 Forbidden` (`FORBIDDEN`): Requester is not an administrator.
 
@@ -639,19 +688,31 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
 ---
 
 ### 27. Approve Doctor Registration (`POST /doctors/:id/approve`)
-- **Description**: Approves doctor profile, activates linked user account, and writes an audit log entry.
+- **Description**: Approves doctor profile, activates linked user account, and writes an audit log entry. When the doctor was previously `blocked`, this call acts as **unblock**: access is restored and the audit action is `DOCTOR_UNBLOCKED` instead of `DOCTOR_APPROVED`.
 - **Auth**: `Authorization: Bearer <accessToken>` (Admin only)
+- **Request Body** (optional):
+  ```json
+  { "reason": "Registration number verified with the medical council" }
+  ```
+  - `reason`: optional plain text, trimmed, max 500 characters. Stored only in the audit log entry `meta.reason`; never on the doctor or user record and never returned in this response. Blank values are ignored. Unknown fields are rejected.
 - **Responses**:
-  - `200 OK`: Success message and approved doctor document.
+  - `200 OK`: Success message (`Doctor approved successfully...` or `Doctor unblocked successfully...`) and doctor document.
+  - `400 Bad Request` (`VALIDATION_ERROR`): `reason` longer than 500 characters or unknown body fields.
+  - `401 Unauthorized` (`UNAUTHORIZED`): Missing or invalid token.
+  - `403 Forbidden` (`FORBIDDEN`): Requester is not an administrator.
   - `404 Not Found` (`NOT_FOUND`): Doctor not found.
 
 ---
 
 ### 28. Block Doctor (`POST /doctors/:id/block`)
-- **Description**: Blocks doctor profile, sets linked user account status to `blocked`, revokes all active session tokens, and writes an audit log entry.
+- **Description**: Blocks doctor profile, sets linked user account status to `blocked`, revokes all active session tokens, and writes an audit log entry (`DOCTOR_BLOCKED`).
 - **Auth**: `Authorization: Bearer <accessToken>` (Admin only)
+- **Request Body** (optional): `{ "reason": "..." }`, same rules as approve (trimmed plain text, max 500 characters, stored only in audit `meta.reason`).
 - **Responses**:
   - `200 OK`: Success message and blocked doctor document.
+  - `400 Bad Request` (`VALIDATION_ERROR`): `reason` longer than 500 characters or unknown body fields.
+  - `401 Unauthorized` (`UNAUTHORIZED`): Missing or invalid token.
+  - `403 Forbidden` (`FORBIDDEN`): Requester is not an administrator.
   - `404 Not Found` (`NOT_FOUND`): Doctor not found.
 
 ---
@@ -883,7 +944,7 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
 ---
 
 ### 39. Get Leads Kanban Board (`GET /leads/board`)
-- **Description**: Grouped pipeline representation of leads across all 7 stages (`new`, `contacted`, `consultation_booked`, `consulted`, `follow_up`, `closed`, `lost`), providing count per stage and the 20 newest cards per column.
+- **Description**: Grouped pipeline representation of leads across all active pipeline stages (default 7 stages plus custom stages), providing count per stage, the 20 newest cards per column, and `stageList` metadata.
 - **Auth**: `Authorization: Bearer <accessToken>` (Staff or Admin)
 - **Responses**:
   - `200 OK`:
@@ -893,16 +954,77 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
       "data": {
         "stages": {
           "new": { "count": 12, "cards": [ ... ] },
-          "contacted": { "count": 8, "cards": [ ... ] },
-          "consultation_booked": { "count": 5, "cards": [ ... ] },
-          "consulted": { "count": 4, "cards": [ ... ] },
-          "follow_up": { "count": 3, "cards": [ ... ] },
-          "closed": { "count": 15, "cards": [ ... ] },
-          "lost": { "count": 2, "cards": [ ... ] }
-        }
+          "contacted": { "count": 8, "cards": [ ... ] }
+        },
+        "stageList": [
+          { "key": "new", "title": "New", "dotColor": "#3FA396", "order": 0, "isSystem": true }
+        ]
       }
     }
     ```
+
+---
+
+### 39a. List Pipeline Stages (`GET /leads/stages`)
+- **Description**: Lists all active lead pipeline stages (built-in and custom) sorted by display order.
+- **Auth**: `Authorization: Bearer <accessToken>` (Staff or Admin)
+- **Responses**:
+  - `200 OK`:
+    ```json
+    {
+      "success": true,
+      "data": {
+        "stages": [
+          { "_id": "...", "key": "new", "title": "New", "dotColor": "#3FA396", "order": 0, "isSystem": true },
+          { "_id": "...", "key": "contacted", "title": "Contacted", "dotColor": "#0E7C86", "order": 1, "isSystem": true }
+        ]
+      }
+    }
+    ```
+
+---
+
+### 39b. Create Custom Pipeline Stage (`POST /leads/stages`)
+- **Description**: Creates a new customizable stage in the leads pipeline.
+- **Auth**: `Authorization: Bearer <accessToken>` (Staff or Admin)
+- **Request Body**:
+```json
+{
+  "title": "Insurance Verification",
+  "dotColor": "#8B5CF6"
+}
+```
+- **Responses**:
+  - `201 Created`: Stage created.
+  - `400 Bad Request` (`VALIDATION_ERROR`): Missing or invalid title / color.
+  - `409 Conflict` (`CONFLICT`): A stage with this key already exists.
+
+---
+
+### 39c. Update Pipeline Stage (`PATCH /leads/stages/:id`)
+- **Description**: Updates stage title, dotColor, or display order.
+- **Auth**: `Authorization: Bearer <accessToken>` (Staff or Admin)
+- **Request Body**:
+```json
+{
+  "title": "Pre-consultation Review",
+  "dotColor": "#0D9488"
+}
+```
+- **Responses**:
+  - `200 OK`: Updated stage object.
+  - `404 Not Found` (`NOT_FOUND`): Stage does not exist.
+
+---
+
+### 39d. Delete Custom Pipeline Stage (`DELETE /leads/stages/:id`)
+- **Description**: Soft deletes a custom pipeline stage. System default stages cannot be deleted. Stages containing active leads cannot be deleted until leads are moved.
+- **Auth**: `Authorization: Bearer <accessToken>` (Staff or Admin)
+- **Responses**:
+  - `200 OK`: `{ "success": true, "data": { "message": "Stage deleted successfully." } }`
+  - `400 Bad Request` (`INVALID_REQUEST`): Attempted deletion of default system stage.
+  - `409 Conflict` (`CONFLICT`): Stage contains active leads.
+  - `404 Not Found` (`NOT_FOUND`): Stage does not exist.
 
 ---
 
@@ -1031,19 +1153,56 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
 ---
 
 ### 47. List Appointments (`GET /appointments`)
-- **Description**: Role-scoped listing of appointments with filters (`date`, `from`, `to`, `doctorId`, `patientId`, `status`), sorted by start time ascending. Patients see own, doctors see own, staff and admin see all. Staff listing includes reception fields only. Admin responses omit reason.
+- **Description**: Role-scoped listing of appointments with filters (`date`, `from`, `to`, `doctorId`, `patientId`, `status`), sorted by start time ascending. Patients see own, doctors see own, staff and admin see all. Additive projection includes `patient` (`_id`, `name`, `phone`, `patientCode`) and `doctor` (`_id`, `name`, `specialty`, `clinicRoom`). Staff listing includes reception fields only. Admin responses omit reason.
 - **Auth**: `Authorization: Bearer <accessToken>`
 - **Query Parameters**:
   - `date`: Filter by `YYYY-MM-DD` queueDate
-  - `from`: ISO start date
-  - `to`: ISO end date
+  - `from`: Start timestamp (ISO string or `YYYY-MM-DD`) evaluated in Asia/Kolkata timezone
+  - `to`: End timestamp (ISO string or `YYYY-MM-DD`) evaluated in Asia/Kolkata timezone
   - `doctorId`: Doctor ID filter
   - `patientId`: Patient ID filter
   - `status`: Appointment status filter
   - `page`: Page number (default: 1)
   - `limit`: Items per page (default: 20, max: 100)
 - **Responses**:
-  - `200 OK`: Array of appointments and pagination metadata.
+  - `200 OK`:
+    ```json
+    {
+      "success": true,
+      "data": {
+        "appointments": [
+          {
+            "_id": "673b22e18d6a36bc6ad50401",
+            "appointmentCode": "APT-7K9M2Q3X",
+            "tokenNumber": 1,
+            "status": "booked",
+            "start": "2026-11-23T03:30:00.000Z",
+            "end": "2026-11-23T03:45:00.000Z",
+            "queueDate": "2026-11-23",
+            "isWalkIn": false,
+            "patient": {
+              "_id": "673b22e18d6a36bc6ad50230",
+              "name": "Aarav Sharma",
+              "phone": "+919820112233",
+              "patientCode": "P-173200-0001"
+            },
+            "doctor": {
+              "_id": "673b22e18d6a36bc6ad50220",
+              "name": "Dr. Rajesh Kulkarni",
+              "specialty": "Cardiology",
+              "clinicRoom": "Room 101"
+            }
+          }
+        ],
+        "pagination": {
+          "total": 1,
+          "page": 1,
+          "limit": 20,
+          "totalPages": 1
+        }
+      }
+    }
+    ```
 
 ---
 
@@ -1075,12 +1234,13 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
 ---
 
 ### 49. Walk-In Registration (`POST /appointments/walk-in`)
-- **Description**: Registers a walk-in patient at clinic reception. Finds existing patient by phone or creates one. Creates an appointment with `isWalkIn: true`, `start: now`, `status: checked_in`, and the next atomic token number. Walk-ins do not consume bookable calendar slots.
+- **Description**: Registers a walk-in patient at clinic reception. Finds existing patient by phone or creates one. Creates an appointment with `isWalkIn: true`, `start: input.start || now`, `status: checked_in`, and the next atomic token number. Supports optional `start` time to assign the patient to a specific available slot today. Walk-ins do not consume bookable calendar slots.
 - **Auth**: `Authorization: Bearer <accessToken>` (Staff or Admin)
 - **Request Body**:
 ```json
 {
   "doctorId": "673b22e18d6a36bc6ad50220",
+  "start": "2026-11-23T11:30:00+05:30",
   "name": "Ramesh Gupta",
   "phone": "+919820334455",
   "gender": "male",
@@ -1138,6 +1298,38 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
 - **Responses**:
   - `200 OK`: Updated appointment with status `checked_in`.
   - `400 Bad Request` (`INVALID_REQUEST`): Not scheduled date or illegal state transition.
+
+---
+
+### 53a. Get Appointment by Code (`GET /appointments/by-code/:code`)
+- **Description**: Returns appointment summary required for reception check-in. Validates appointment code format (`APT-...`). Omits `reason` for admin users. Only staff and admin can access. Returns 404 for nonexistent or cancelled appointments. Rate-limited to 30 requests/minute per user.
+- **Auth**: `Authorization: Bearer <accessToken>` (Staff or Admin)
+- **Responses**:
+  - `200 OK`: Appointment summary (patient name/phone, doctor, tokenNumber, status, time, source).
+  - `400 Bad Request` (`VALIDATION_ERROR`): Invalid appointment code format.
+  - `401 Unauthorized` (`UNAUTHORIZED`): Missing or invalid token.
+  - `403 Forbidden` (`FORBIDDEN`): Role other than staff or admin.
+  - `404 Not Found` (`NOT_FOUND`): Nonexistent or cancelled appointment code.
+  - `429 Too Many Requests` (`RATE_LIMIT_EXCEEDED`): Exceeded 30 requests per minute.
+
+---
+
+### 53b. Check In by Code (`POST /appointments/check-in-by-code`)
+- **Description**: Checks in a booked patient at clinic reception using their appointment code. Permitted strictly on the scheduled appointment date (`queueDate === todayKolkata`). Allowed transition: `booked -> checked_in`. Writes activity (`APPOINTMENT_CHECKED_IN`) and audit log. Returns 404 for nonexistent or cancelled appointments. Rate-limited to 30 requests/minute per user.
+- **Auth**: `Authorization: Bearer <accessToken>` (Staff or Admin)
+- **Request Body**:
+```json
+{
+  "code": "APT-8X92KM"
+}
+```
+- **Responses**:
+  - `200 OK`: Updated appointment with status `checked_in`.
+  - `400 Bad Request` (`VALIDATION_ERROR` / `INVALID_REQUEST`): Not scheduled date or appointment is not in `booked` status.
+  - `401 Unauthorized` (`UNAUTHORIZED`): Missing or invalid token.
+  - `403 Forbidden` (`FORBIDDEN`): Role other than staff or admin.
+  - `404 Not Found` (`NOT_FOUND`): Nonexistent or cancelled appointment code.
+  - `429 Too Many Requests` (`RATE_LIMIT_EXCEEDED`): Exceeded 30 requests per minute.
 
 ---
 
@@ -1295,15 +1487,60 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
 
 ---
 
-### 62. List Notes for Patient (`GET /notes`)
-- **Description**: Role-scoped list of notes for a given patient. Clinical notes are visible strictly to the author doctor. Shared notes are visible to the author and patient (when finalised). Internal notes are visible to treating doctors, staff, and admin.
+### 62. List Notes (`GET /notes`)
+- **Description**: Role-scoped list of notes. Can list notes for a specific patient (`patientId`) or, for doctors, all notes authored by the logged-in doctor across patients (`author=me`).
+  - When `patientId` is provided: clinical notes are visible strictly to the author doctor; shared notes are visible to the author and patient (when finalised); internal notes are visible to treating doctors, staff, and admin.
+  - When `author=me` is provided (Doctor only): returns all notes authored by the doctor across patients with support for status, visibility, patient, and date range filters. Any list request that returns clinical or shared notes writes one audit log entry with the sensitive note count (omitting note body text). Other roles requesting `author=me` receive `403 FORBIDDEN`.
 - **Auth**: `Authorization: Bearer <accessToken>` (Authenticated)
 - **Query Parameters**:
-  - `patientId`: Patient ID (required)
+  - `patientId`: Patient ID (required if `author=me` is not used)
+  - `author`: `me` (Doctor only; lists doctor's authored notes across all patients)
+  - `status`: Filter by note state (`draft` or `finalised`)
+  - `visibility`: Filter by note visibility (`clinical`, `shared`, or `internal`)
+  - `from`: Start creation timestamp (ISO string or `YYYY-MM-DD`)
+  - `to`: End creation timestamp (ISO string or `YYYY-MM-DD`)
   - `page`: Page number (default: 1)
-  - `limit`: Items per page (default: 20)
+  - `limit`: Items per page (default: 20, max: 100)
 - **Responses**:
-  - `200 OK`: Paginated list of notes visible to caller.
+  - `200 OK`:
+    ```json
+    {
+      "success": true,
+      "data": {
+        "notes": [
+          {
+            "_id": "673b22e18d6a36bc6ad50601",
+            "patientId": {
+              "_id": "673b22e18d6a36bc6ad50101",
+              "name": "Aarav Sharma",
+              "patientCode": "PAT-2026-0001",
+              "dob": "1990-05-14T00:00:00.000Z",
+              "gender": "male",
+              "phone": "+919820112233"
+            },
+            "authorId": {
+              "_id": "673b22e18d6a36bc6ad50201",
+              "name": "Dr. Tapas",
+              "role": "doctor"
+            },
+            "body": "Complaint: Exertional fatigue.\nFindings: Blood pressure 128/82.\nDiagnosis: Stage 1 hypertension.\nPlan: Low sodium diet and 30m aerobic exercise daily.",
+            "visibility": "shared",
+            "isDraft": false,
+            "finalisedAt": "2026-11-23T11:00:00.000Z",
+            "createdAt": "2026-11-23T10:45:00.000Z"
+          }
+        ],
+        "pagination": {
+          "total": 1,
+          "page": 1,
+          "limit": 20,
+          "totalPages": 1
+        }
+      }
+    }
+    ```
+  - `400 Bad Request` (`VALIDATION_ERROR`): Neither `patientId` nor `author=me` provided, or invalid parameters.
+  - `403 Forbidden` (`FORBIDDEN`): Non-doctor caller attempting to use `author=me`.
 
 ---
 
@@ -1350,12 +1587,12 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
 
 ---
 
-### 67. Delete Draft Note (`DELETE /notes/:id`)
-- **Description**: Soft deletes draft note. Permitted only for author on unfinalised drafts.
-- **Auth**: `Authorization: Bearer <accessToken>` (Author only)
+### 67. Delete Note (`DELETE /notes/:id`)
+- **Description**: Soft deletes note. For internal administrative notes (`visibility: internal`), staff, admin, and the author may delete. For clinical and shared consultation notes (`visibility: clinical` or `shared`), strictly permitted only for the author doctor on unfinalised drafts.
+- **Auth**: `Authorization: Bearer <accessToken>` (Author, Staff, Admin)
 - **Responses**:
   - `200 OK`: Deletion confirmation.
-  - `400 Bad Request` (`INVALID_REQUEST`): Finalised note cannot be deleted.
+  - `400 Bad Request` (`INVALID_REQUEST`): Finalised clinical note cannot be deleted.
 
 ---
 
@@ -1615,5 +1852,53 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
       }
     }
     ```
+
+---
+
+## Real-Time Events (Socket.io)
+
+### Connection & Authentication
+- **Transport**: Socket.io attached to the HTTP server (same origin/port as `/api/v1`), with CORS restricted to `CORS_ORIGINS`.
+- **Handshake Auth**: Client passes the in-memory JWT access token via `socket.handshake.auth.token` (or `Authorization: Bearer <token>` header).
+- **Rejection Errors**:
+  - `UNAUTHORIZED`: Missing token or deleted user
+  - `TOKEN_INVALID`: Malformed or invalid signature
+  - `TOKEN_EXPIRED`: Expired access token
+  - `FORBIDDEN`: Blocked user (`status: "blocked"`)
+  - `RATE_LIMIT_EXCEEDED`: Per-IP connection limit exceeded
+- **Session Lifecycle**: Connected sockets are automatically disconnected when the access token expires, on `POST /auth/logout`, or when a user/doctor is blocked.
+
+### Rooms
+| Room | Members |
+| --- | --- |
+| `user:{id}` | Every authenticated user (by `user._id`) |
+| `doctor:{doctorId}` | Authenticated doctor (by `doctor._id`) |
+| `clinic` | Authenticated `staff` and `admin` users |
+
+### Emitted Events (Post-Commit, Non-PII)
+All events are emitted strictly after the database write succeeds and wrapped so socket failures never break API actions. Payloads contain no names, phone numbers, reasons, or clinical notes:
+
+| Event | Rooms | Payload |
+| --- | --- | --- |
+| `appointment.changed` | `clinic`, `doctor:{doctorId}`, `user:{patientUserId}` | `{ "appointmentId": string, "doctorId": string, "status": string, "tokenNumber": number, "queueDate": string }` |
+| `queue.changed` | `clinic`, `doctor:{doctorId}` | `{ "doctorId": string, "queueDate": string }` |
+| `notification.created` | `user:{id}` | `{ "id": string }` |
+| `doctor.presence` | `clinic` | `{ "doctorId": string, "online": boolean }` |
+
+---
+
+## Public Config & Demo Login Endpoints
+
+### `GET /api/v1/health`
+- **Description**: Lightweight liveness endpoint for hosted health checks (returns `{ status: "ok", timestamp }` with no secrets or database details).
+- **Auth**: Public
+
+### `GET /api/v1/config/public`
+- **Description**: Returns `{ demoMode: boolean }` indicating whether `DEMO_MODE` is enabled on the server.
+- **Auth**: Public
+
+### `POST /api/v1/auth/demo-login`
+- **Description**: Signs in as a pre-seeded fictional demo account for `{ role: "patient" | "doctor" | "staff" | "admin" }`. Returns `404` when `DEMO_MODE` is disabled. Rate-limited per IP. Never accepts an email or user ID from the client. Demo users (`isDemo: true`) cannot change password/email, export data, receive real emails/reminders, or (as demo admin) block/demote/delete users or modify clinic settings.
+- **Auth**: Public (gated by `DEMO_MODE=true`)
 
 

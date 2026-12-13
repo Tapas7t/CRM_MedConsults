@@ -99,9 +99,10 @@ export function DemoMenu({
       success('Demo Session Active', `Signed in as ${user.name} (${user.role}).`);
       setIsOpen(false);
       onSelectRole?.();
-      navigate(getDefaultRouteForRole(user.role), { replace: true });
-    } catch (err: any) {
-      error('Demo Sign In Failed', err.message || 'Could not initiate demo session.');
+      navigate(getDefaultRouteForRole(user.role));
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Could not initiate demo session.';
+      error('Demo Sign In Failed', msg);
     } finally {
       setLoadingRole(null);
     }
@@ -163,11 +164,11 @@ export function DemoMenu({
         aria-expanded={isOpen}
         aria-haspopup="menu"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary/15 hover:bg-secondary/25 border border-secondary/30 text-secondary-fixed text-xs font-bold tracking-tight transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
+        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-teal-50/90 hover:bg-teal-100/90 border border-teal-200 text-primary text-xs font-bold tracking-tight transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary shadow-xs"
       >
-        <span className="w-1.5 h-1.5 rounded-full bg-secondary-fixed animate-ping" />
+        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
         <span>Try a Demo</span>
-        <span className="material-symbols-outlined text-[16px] transition-transform duration-200">
+        <span className="material-symbols-outlined text-[16px] transition-transform duration-200 text-secondary">
           {isOpen ? 'expand_less' : 'expand_more'}
         </span>
       </button>

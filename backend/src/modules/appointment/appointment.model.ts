@@ -25,6 +25,8 @@ export interface IAppointment {
   createdBy?: Types.ObjectId;
   fee: number;
   paymentStatus: PaymentStatus;
+  reminder24SentAt?: Date;
+  reminder2SentAt?: Date;
   isDeleted: boolean;
   deletedAt?: Date;
   createdAt?: Date;
@@ -107,6 +109,12 @@ const appointmentSchema = new Schema<IAppointmentDocument>(
       enum: PAYMENT_STATUSES,
       default: 'pay_at_clinic',
     },
+    reminder24SentAt: {
+      type: Date,
+    },
+    reminder2SentAt: {
+      type: Date,
+    },
     isDeleted: {
       type: Boolean,
       default: false,
@@ -147,5 +155,7 @@ appointmentSchema.index({ patientId: 1, status: 1 });
 appointmentSchema.index({ doctorId: 1, queueDate: 1, status: 1 });
 appointmentSchema.index({ isDeleted: 1, status: 1 });
 appointmentSchema.index({ isWalkIn: 1, queueDate: 1 });
+appointmentSchema.index({ status: 1, start: 1, reminder24SentAt: 1 });
+appointmentSchema.index({ status: 1, start: 1, reminder2SentAt: 1 });
 
 export const Appointment = model<IAppointmentDocument>('Appointment', appointmentSchema);
