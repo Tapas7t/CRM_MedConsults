@@ -99,7 +99,7 @@ export function DemoMenu({
       success('Demo Session Active', `Signed in as ${user.name} (${user.role}).`);
       setIsOpen(false);
       onSelectRole?.();
-      navigate(getDefaultRouteForRole(user.role), { replace: true });
+      navigate(getDefaultRouteForRole(user.role));
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Could not initiate demo session.';
       error('Demo Sign In Failed', msg);

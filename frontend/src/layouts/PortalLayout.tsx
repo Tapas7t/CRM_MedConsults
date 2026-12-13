@@ -1265,10 +1265,17 @@ export function PortalLayout() {
               <Icon name="menu" size="lg" className="text-secondary" />
             </button>
 
-            {/* Back to previous screen button (Clean borderless arrow on all portal screens) */}
+            {/* Back to previous screen button (falls back to Home when history is empty) */}
             <button
               type="button"
-              onClick={() => navigate(-1)}
+              onClick={() => {
+                const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+                if (idx > 0) {
+                  navigate(-1);
+                } else {
+                  navigate('/');
+                }
+              }}
               title="Go back to previous screen"
               aria-label="Go back to previous screen"
               className="p-1 text-secondary hover:text-primary transition-all cursor-pointer flex items-center justify-center -ml-1 hover:-translate-x-0.5 active:scale-90"
