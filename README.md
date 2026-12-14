@@ -10,7 +10,7 @@ Single-clinic CRM and out-patient department (OPD) queue booking platform built 
 
 ## Launch Video
 
-https://github.com/user-attachments/assets/a0dc48a3-8034-46c3-9ad6-3f22ec6763d9
+https://github.com/user-attachments/assets/afd69931-287a-428d-9cc8-b5bd41faf70a
 
 ---
 
