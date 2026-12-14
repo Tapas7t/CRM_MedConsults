@@ -257,5 +257,77 @@ describe('Users Module Integration Tests (Admin & Me)', () => {
       expect(loginAfterUnblock.status).toBe(200);
       expect(loginAfterUnblock.body.data.accessToken).toBeDefined();
     });
+
+    it('supports admin invites while preventing last-admin block/demotion and non-admin creation', async () => {
+      const { signAccess } = await import('../src/utils/jwt.js');
+      const passwordHash = await hashPassword('AdminInvite123!');
+
+      const onlyAdmin = await UserModel.create({
+        name: 'Primary Admin',
+        email: 'primary.admin@test.com',
+        passwordHash,
+        role: 'admin',
+        status: 'active',
+        emailVerified: true,
+      });
+      const staff = await UserModel.create({
+        name: 'Desk Staff',
+        email: 'desk.staff@test.com',
+        passwordHash,
+        role: 'staff',
+        status: 'active',
+        emailVerified: true,
+      });
+
+      const adminToken = signAccess({ userId: onlyAdmin._id.toString(), role: 'admin' });
+      const staffToken = signAccess({ userId: staff._id.toString(), role: 'staff' });
+
+      // Non-admin cannot invite an admin
+      const staffCreate = await request(app)
+        .post('/api/v1/users')
+        .set('Authorization', `Bearer ${staffToken}`)
+        .send({ name: 'Rogue Admin', email: 'rogue@test.com', role: 'admin' });
+      expect(staffCreate.status).toBe(403);
+
+      // Last remaining admin cannot be blocked or demoted
+      const blockLast = await request(app)
+        .post(`/api/v1/users/${onlyAdmin._id}/block`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send();
+      expect(blockLast.status).toBe(403); // self-block prevented
+
+      const demoteLast = await request(app)
+        .patch(`/api/v1/users/${onlyAdmin._id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ role: 'staff' });
+      expect(demoteLast.status).toBe(403); // self-demote prevented
+
+      // Admin can invite a second admin
+      const inviteRes = await request(app)
+        .post('/api/v1/users')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ name: 'Second Admin', email: 'second.admin@test.com', role: 'admin' });
+      expect(inviteRes.status).toBe(201);
+      expect(inviteRes.body.data.user.role).toBe('admin');
+
+      // If primary admin is marked blocked in DB, second admin cannot be demoted or blocked by another actor
+      await UserModel.updateOne({ _id: onlyAdmin._id }, { $set: { status: 'blocked' } });
+      const { userService } = await import('../src/modules/user/user.service.js');
+      const secondAdmin = await UserModel.findOne({ email: 'second.admin@test.com' });
+      await expect(
+        userService.updateUser(secondAdmin!._id.toString(), { role: 'staff' }, onlyAdmin)
+      ).rejects.toMatchObject({ statusCode: 409 });
+      await expect(
+        userService.blockUser(secondAdmin!._id.toString(), onlyAdmin)
+      ).rejects.toMatchObject({ statusCode: 409 });
+      await UserModel.updateOne({ _id: onlyAdmin._id }, { $set: { status: 'active' } });
+
+      // Duplicate email returns 409
+      const dupRes = await request(app)
+        .post('/api/v1/users')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ name: 'Second Admin', email: 'second.admin@test.com', role: 'admin' });
+      expect(dupRes.status).toBe(409);
+    });
   });
 });

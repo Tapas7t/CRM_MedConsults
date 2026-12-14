@@ -82,6 +82,7 @@ function UserFormModal({
   });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [confirmAdminOpen, setConfirmAdminOpen] = useState(false);
 
   const isTeamUser = !user || TEAM_ROLES.includes(user.role);
   const roleLocked = mode === 'edit' && (isSelf || !isTeamUser);
@@ -130,7 +131,13 @@ function UserFormModal({
     setFormError(null);
     const nextErrors = validateUserForm(values, mode);
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length === 0) mutation.mutate();
+    if (Object.keys(nextErrors).length === 0) {
+      if (mode === 'create' && values.role === 'admin') {
+        setConfirmAdminOpen(true);
+        return;
+      }
+      mutation.mutate();
+    }
   };
 
   const set = (key: keyof UserFormValues) => (value: string) => setValues((prev) => ({ ...prev, [key]: value }));
@@ -201,6 +208,18 @@ function UserFormModal({
           </Button>
         </div>
       </form>
+      <ConfirmModal
+        isOpen={confirmAdminOpen}
+        onClose={() => setConfirmAdminOpen(false)}
+        onConfirm={() => {
+          setConfirmAdminOpen(false);
+          mutation.mutate();
+        }}
+        title="Confirm admin invite"
+        description="This person will have full access to the clinic admin console"
+        confirmLabel="Create admin"
+        isLoading={mutation.isPending}
+      />
     </Modal>
   );
 }

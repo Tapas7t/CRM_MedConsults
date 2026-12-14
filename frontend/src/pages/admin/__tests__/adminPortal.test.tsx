@@ -384,6 +384,10 @@ describe('Admin users', () => {
     await user.selectOptions(within(dialog).getByLabelText(/Role/), 'admin');
     await user.click(within(dialog).getByRole('button', { name: 'Create user' }));
 
+    const confirmDialog = await screen.findByText('This person will have full access to the clinic admin console');
+    expect(confirmDialog).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Create admin' }));
+
     await waitFor(() => expect(mockApi.history.post).toHaveLength(1));
     expect(JSON.parse(mockApi.history.post[0].data)).toEqual({ name: 'Neha Joshi', email: 'neha.joshi@example.com', role: 'admin' });
     expect(await screen.findByText(/set-password email has been sent to neha.joshi@example.com/)).toBeInTheDocument();

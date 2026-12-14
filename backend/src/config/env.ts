@@ -83,6 +83,13 @@ export const envSchema = z
         return false;
       }, z.boolean())
       .default(false),
+    SETUP_TOKEN: z
+      .string()
+      .optional()
+      .transform((val) => (val && val.trim() ? val.trim() : undefined))
+      .refine((val) => val === undefined || val.length >= 32, {
+        message: 'SETUP_TOKEN must be at least 32 characters when set',
+      }),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === 'production') {

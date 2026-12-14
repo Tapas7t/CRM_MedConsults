@@ -22,6 +22,7 @@ import { noteRouter } from './modules/note/note.routes.js';
 import { taskRouter } from './modules/task/task.routes.js';
 import { notificationRouter } from './modules/notification/notification.routes.js';
 import { reportsRouter } from './modules/reports/reports.routes.js';
+import { setupRouter } from './modules/setup/setup.routes.js';
 
 export const app = express();
 
@@ -105,10 +106,10 @@ const apiLimiter = rateLimit({
     process.env.RATE_LIMIT_MAX_API
       ? parseInt(process.env.RATE_LIMIT_MAX_API, 10)
       : process.env.NODE_ENV === 'test'
-      ? 10000
-      : process.env.NODE_ENV === 'development'
-      ? 5000
-      : 100,
+        ? 10000
+        : process.env.NODE_ENV === 'development'
+          ? 5000
+          : 100,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -175,6 +176,7 @@ app.use('/api/v1/notes', noteRouter);
 app.use('/api/v1/tasks', taskRouter);
 app.use('/api/v1/notifications', notificationRouter);
 app.use('/api/v1/reports', reportsRouter);
+app.use('/api/v1/setup', setupRouter);
 
 // Test route for roleGuard verification during tests
 if (process.env.NODE_ENV === 'test') {

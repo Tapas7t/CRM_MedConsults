@@ -560,6 +560,11 @@ All commands must be executed from the repository root:
 
     One difference was found and fixed: admin table headers used the shared `Table` (bold, #F4FBF9 header) while staff tables use a semibold header on teal-50/50. `Table` now renders the staff pattern.
 
+- 2026-12-14: First-Time Admin Setup & Admin Invites
+  - Added `SETUP_TOKEN` (optional, min 32 chars) in `env.ts` and `backend/.env.example`.
+  - Implemented `GET /api/v1/setup/status` and `POST /api/v1/setup/admin` with constant-time token comparison (`crypto.timingSafeEqual`), atomic single-document claim (`SetupState`), strict IP rate limiting, `SETUP_ADMIN_CREATED` audit logging, and permanent `404` lock once an admin exists.
+  - Added `/setup` (`SetupPage.tsx`), conditional `"First-time setup"` link on `/team/sign-in`, admin invite confirmation modal (`ConfirmModal`) on `AdminUsersPage.tsx`, and backend last-admin block/demotion guards in `user.service.ts`.
+
 ## 4. Open Items, Decisions & Backlog
 
 - Optional Features Backlog: Detailed breakdown of deferred nice-to-have features and explicit out-of-scope boundaries are tracked in [docs/OPTIONAL_FEATURES.md](OPTIONAL_FEATURES.md).

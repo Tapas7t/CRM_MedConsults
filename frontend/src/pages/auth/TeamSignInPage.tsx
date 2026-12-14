@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, getDefaultRouteForRole } from '../../auth/AuthContext';
+import { api } from '../../lib/api';
 import { usePublicSettings } from '../../lib/usePublicSettings';
 import { usePublicConfig } from '../../lib/usePublicConfig';
 import { useDocumentMeta } from '../../lib/seo';
@@ -29,8 +31,18 @@ export function TeamSignInPage() {
   const { login } = useAuth();
   const { data: settings } = usePublicSettings();
   const { data: publicConfig } = usePublicConfig();
+  const { data: setupStatus } = useQuery({
+    queryKey: ['setup-status'],
+    queryFn: async () => {
+      const res = await api.get<{ success: boolean; data: { needsSetup: boolean } }>('/setup/status');
+      return res.data.data;
+    },
+    staleTime: 30_000,
+    retry: false,
+  });
   const navigate = useNavigate();
   const location = useLocation();
+  const setupSuccess = (location.state as { setupSuccess?: string } | null)?.setupSuccess;
 
   const [showPassword, setShowPassword] = useState(false);
   const [generalError, setGeneralError] = useState<string | null>(null);
@@ -112,6 +124,16 @@ export function TeamSignInPage() {
         Staff and administrator accounts are created directly by a clinic administrator. There is no public registration for clinic team roles.
       </div>
 
+      {/* Setup Success Alert */}
+      {setupSuccess && (
+        <div
+          role="status"
+          className="flex items-start gap-2.5 p-3.5 rounded-xl bg-secondary-container/40 border border-secondary/30 text-on-secondary-container text-xs"
+        >
+          <span>{setupSuccess}</span>
+        </div>
+      )}
+
       {/* General Error Alert */}
       {generalError && (
         <div
@@ -180,6 +202,17 @@ export function TeamSignInPage() {
             Patient login
           </Link>
         </div>
+
+        {setupStatus?.needsSetup && (
+          <div className="text-center pt-1">
+            <Link
+              to="/setup"
+              className="text-xs font-semibold text-primary hover:underline"
+            >
+              First-time setup
+            </Link>
+          </div>
+        )}
 
         <Button
           type="submit"

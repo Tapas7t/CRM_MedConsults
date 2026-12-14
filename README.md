@@ -143,7 +143,12 @@ Execute these commands from the project root:
 
 ### Creating an Admin User
 
-Create an initial verified, active admin user using environment variables (`ADMIN_EMAIL` and `ADMIN_PASSWORD`, never hardcoded):
+On a fresh hosted deployment:
+1. Set `SETUP_TOKEN` (minimum 32 random characters) in your backend environment.
+2. Open `/setup` (or click **First-time setup** on `/team/sign-in`) to create the first verified, active administrator account.
+3. Remove `SETUP_TOKEN` from your environment after the admin is created (the endpoint also locks permanently once any admin exists).
+
+For local development, the one-time CLI script remains available as a fallback (`ADMIN_EMAIL` and `ADMIN_PASSWORD`, never hardcoded):
 
 ```bash
 npm --prefix backend run create-admin
@@ -198,6 +203,7 @@ For local development and testing, fictional accounts on the reserved domain `me
 | SMTP_PASS | SMTP authentication password (required in production) |
 | EMAIL_FROM | Sender address for transactional emails (required in production) |
 | REMINDERS_ENABLED | Enable 5-minute `node-cron` appointment reminder scheduler (`true` or `false`, default `false`) |
+| SETUP_TOKEN | Optional one-time token (32+ chars) enabling `/setup` when no admin exists |
 
 ### Frontend (frontend/.env)
 

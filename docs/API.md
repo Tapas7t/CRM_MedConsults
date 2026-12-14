@@ -1901,4 +1901,16 @@ All events are emitted strictly after the database write succeeds and wrapped so
 - **Description**: Signs in as a pre-seeded fictional demo account for `{ role: "patient" | "doctor" | "staff" | "admin" }`. Returns `404` when `DEMO_MODE` is disabled. Rate-limited per IP. Never accepts an email or user ID from the client. Demo users (`isDemo: true`) cannot change password/email, export data, receive real emails/reminders, or (as demo admin) block/demote/delete users or modify clinic settings.
 - **Auth**: Public (gated by `DEMO_MODE=true`)
 
+---
+
+## First-Time Admin Setup Endpoints
+
+### `GET /api/v1/setup/status`
+- **Description**: Returns `{ needsSetup: boolean }`, `true` only when zero non-deleted admin users exist AND `SETUP_TOKEN` (32+ chars) is configured.
+- **Auth**: Public
+
+### `POST /api/v1/setup/admin`
+- **Description**: Creates the first verified, active admin account (`{ setupToken, name, email, password }`). Uses constant-time token comparison, atomic single-document claim (race-safe), strict IP rate limiting (5 req/15 min), and writes `SETUP_ADMIN_CREATED` to the audit log without secrets. Permanently returns `404` once any admin exists.
+- **Auth**: Public (one-time setup token)
+
 

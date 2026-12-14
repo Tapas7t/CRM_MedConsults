@@ -36,6 +36,9 @@ const TeamSignInPage = lazy(() =>
 const JoinAsDoctorPage = lazy(() =>
   import('../pages/auth/JoinAsDoctorPage').then((m) => ({ default: m.JoinAsDoctorPage }))
 );
+const SetupPage = lazy(() =>
+  import('../pages/auth/SetupPage').then((m) => ({ default: m.SetupPage }))
+);
 const DoctorsPage = lazy(() =>
   import('../pages/public/DoctorsPage').then((m) => ({ default: m.DoctorsPage }))
 );
@@ -217,6 +220,7 @@ export function AppRoutes() {
           <Route path="/login" element={<Navigate to="/sign-in" replace />} />
           <Route path="/sign-in" element={<SignInPage />} />
           <Route path="/team/sign-in" element={<TeamSignInPage />} />
+          <Route path="/setup" element={<SetupPage />} />
           <Route path="/join-as-doctor" element={<JoinAsDoctorPage />} />
           <Route path="/sign-up" element={<SignUpPage />} />
           <Route path="/check-email" element={<CheckEmailPage />} />

@@ -210,6 +210,17 @@ export class UserService {
       throw new AppError(404, 'NOT_FOUND', 'User not found.');
     }
 
+    if (user.role === 'admin' && input.role !== undefined && input.role !== 'admin') {
+      const activeAdmins = await UserModel.countDocuments({
+        role: 'admin',
+        status: 'active',
+        isDeleted: false,
+      });
+      if (activeAdmins <= 1) {
+        throw new AppError(409, 'CONFLICT', 'Cannot demote the last remaining administrator.');
+      }
+    }
+
     if (input.name !== undefined) user.name = input.name;
     if (input.phone !== undefined) user.phone = input.phone;
     if (input.role !== undefined) user.role = input.role;
@@ -245,6 +256,17 @@ export class UserService {
     const user = await UserModel.findOne({ _id: id, isDeleted: false });
     if (!user) {
       throw new AppError(404, 'NOT_FOUND', 'User not found.');
+    }
+
+    if (user.role === 'admin') {
+      const activeAdmins = await UserModel.countDocuments({
+        role: 'admin',
+        status: 'active',
+        isDeleted: false,
+      });
+      if (activeAdmins <= 1) {
+        throw new AppError(409, 'CONFLICT', 'Cannot block the last remaining administrator.');
+      }
     }
 
     user.status = 'blocked';

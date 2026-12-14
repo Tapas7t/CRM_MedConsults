@@ -91,7 +91,7 @@ medconsults-crm/
 
 ## 5. Environment variables
 
-Backend (`.env`, validated by Zod at startup; the app crashes on bad config): `NODE_ENV`, `PORT`, `MONGODB_URI`, `MONGODB_URI_TEST`, `JWT_ACCESS_SECRET` (32+ chars), `JWT_ACCESS_EXPIRES_IN`, `JWT_REFRESH_EXPIRES_IN`, `CLIENT_URL`, `CORS_ORIGINS`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `DEMO_MODE`, `REMINDERS_ENABLED`, optional `SENTRY_DSN`.
+Backend (`.env`, validated by Zod at startup; the app crashes on bad config): `NODE_ENV`, `PORT`, `MONGODB_URI`, `MONGODB_URI_TEST`, `JWT_ACCESS_SECRET` (32+ chars), `JWT_ACCESS_EXPIRES_IN`, `JWT_REFRESH_EXPIRES_IN`, `CLIENT_URL`, `CORS_ORIGINS`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `DEMO_MODE`, `REMINDERS_ENABLED`, optional `SETUP_TOKEN` (32+ chars when set), optional `SENTRY_DSN`.
 
 Frontend (`.env`, validated by Zod): `VITE_API_BASE_URL`.
 

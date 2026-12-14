@@ -49,6 +49,58 @@
       ]
     },
     {
+      "name": "Setup",
+      "item": [
+        {
+          "name": "Get Setup Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/setup/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "setup",
+                "status"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create First Admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"setupToken\": \"{{setupToken}}\",\n  \"name\": \"Clinic Administrator\",\n  \"email\": \"admin@example.com\",\n  \"password\": \"StrongPassword!1\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/setup/admin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "setup",
+                "admin"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Auth",
       "item": [
         {

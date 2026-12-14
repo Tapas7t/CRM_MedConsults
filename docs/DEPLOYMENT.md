@@ -12,10 +12,9 @@ This document lists the deployment configuration for hosting the database on **M
    ```bash
    npm --prefix backend run db:indexes
    ```
-4. Create the initial verified administrator account via `backend/scripts/createAdmin.ts`:
-   ```bash
-   npm --prefix backend run create-admin
-   ```
+4. Create the initial verified administrator account on a fresh deployment:
+   - Set `SETUP_TOKEN` (at least 32 random characters) on Render, open `/setup` in your deployed frontend to create the first admin, and then **remove `SETUP_TOKEN`** from Render.
+   - For local development, `npm --prefix backend run create-admin` remains available as a fallback.
 
 ---
 
@@ -48,8 +47,9 @@ This document lists the deployment configuration for hosting the database on **M
 | `EMAIL_FROM` | Required in production |
 | `DEMO_MODE` | Keep `false` (or omit) in any production deployment with real data |
 | `REMINDERS_ENABLED` | `true` to enable the 5-minute reminder scheduler, or `false` |
-| `ADMIN_EMAIL` | Only needed when running `npm run create-admin` |
-| `ADMIN_PASSWORD` | Only needed when running `npm run create-admin` |
+| `SETUP_TOKEN` | Optional one-time token (32+ chars) for `/setup`; remove after creating the first admin |
+| `ADMIN_EMAIL` | Only needed when running the local `npm run create-admin` fallback |
+| `ADMIN_PASSWORD` | Only needed when running the local `npm run create-admin` fallback |
 
 ### Cross-Site Cookies & Proxy Notes
 - `app.set('trust proxy', 1)` is enabled so Express and rate limiters read `X-Forwarded-For` behind Render's proxy.
