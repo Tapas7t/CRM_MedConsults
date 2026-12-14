@@ -137,7 +137,7 @@ Token Security: SHA-256 for opaque random tokens (verification, reset, refresh);
       }
     }
     ```
-  - `400 Bad Request` (`INVALID_REQUEST`): Token is invalid, expired (>15 minutes), or already consumed.
+  - `400 Bad Request` (`INVALID_REQUEST`): Token is invalid, expired (>24 hours), or already consumed.
 
 ---
 

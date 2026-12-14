@@ -51,7 +51,7 @@ Decision: a monorepo with a separate Express API (`backend/`) and a React SPA (`
 | Auth | Email + password. Google OAuth is optional, later. JWT access (15 min) in the Authorization header; refresh (7 days) in an HttpOnly, Secure, SameSite=Strict cookie, rotated, stored hashed |
 | Security | helmet, cors (explicit origins), express-rate-limit, express-mongo-sanitize, bcryptjs |
 | Real-time | Socket.io for the live OPD queue (phase 8; polling fallback first) |
-| Email | Nodemailer with Resend, Brevo, or Gmail SMTP (open decision) |
+| Email | Brevo HTTPS transactional API (`EMAIL_PROVIDER=brevo_api`) or SMTP via Nodemailer (`EMAIL_PROVIDER=smtp`) |
 | Logging | Winston (production), optional Sentry |
 | Frontend | React + Vite + TypeScript, Tailwind, React Router, TanStack Query, Axios, React Hook Form + Zod |
 | Tests | Vitest + Supertest on a separate test database; Postman collection committed |
@@ -101,7 +101,7 @@ Databases on one Atlas cluster: `medconsults_crm` (development) and `medconsults
 
 **Auth**
 
-- Patient sign-up with email verification: link valid 15 minutes, resend allowed after 60 seconds.
+- Patient sign-up with email verification: link valid 24 hours, resend allowed after 60 seconds.
 - Login with generic error messages; lock the account for 15 minutes after 5 failed attempts.
 - Refresh with rotation; reuse of an old refresh token revokes all sessions for that user.
 - Forgot and reset password (token expires, single use). Logout clears cookie and stored token.
