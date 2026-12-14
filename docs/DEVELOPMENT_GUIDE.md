@@ -6,7 +6,7 @@ This guide establishes the mandatory engineering standards, security rules, and 
 The product specification at docs/PROJECT_SPEC.md and the API specification at docs/API.md are the primary sources of truth. If any task request conflicts with these documents, stop immediately and ask for clarification before modifying any code. Whenever feature behavior or an interface contract changes, update the relevant specification document alongside the code.
 
 ## 2. Working Method
-Execute work sequentially, focusing on one phase at a time. Implement strictly what the task specifies without introducing unplanned features, opportunistic refactors, or extra files. Always request explicit confirmation before running any terminal command, explaining what the command does beforehand. Never delete or alter files outside the task scope. The design assets under design/ui-reference/ are read-only references; never edit or overwrite them.
+Execute work sequentially, focusing on one phase at a time. Implement strictly what the task specifies without introducing unplanned features, opportunistic refactors, or extra files. Always request explicit confirmation before running any terminal command, explaining what the command does beforehand. Never delete or alter files outside the task scope. The design assets under docs/design-reference/ are read-only references; never edit or overwrite them.
 
 ## 3. Architecture
 The project is a monorepo consisting of:
@@ -73,7 +73,7 @@ Create focused, granular commits using standard conventional commit prefixes (fe
 
 ## 10. Frontend Rules
 When implementing frontend screens in later phases:
-- Reconstruct screens as modular React components inspired by the visual design system in design/ui-reference/clinical_prestige/DESIGN.md.
+- Reconstruct screens as modular React components inspired by the visual design system in docs/design-reference/clinical_prestige/DESIGN.md.
 - Never copy static HTML templates directly.
 - Strip all demo state-testing bars, sandbox banners, hardcoded dates, multi-city references, tele-consultation mentions, and unverified compliance claims (HIPAA, DISHA, ABHA) per section 15 of the spec.
 - Every screen must implement loading skeletons, empty states, and error handling.

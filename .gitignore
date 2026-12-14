@@ -24,6 +24,10 @@ coverage/
 .DS_Store
 Thumbs.db
 
-# Editor settings folders
+# Editor settings folders & tooling locks
 .vscode/
 .idea/
+.agents/
+.claude/
+.cursor/
+skills-lock.json

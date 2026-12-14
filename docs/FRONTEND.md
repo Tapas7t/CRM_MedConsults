@@ -97,7 +97,7 @@ frontend/
 
 ## 3. Design Tokens (Clinical Prestige)
 
-Design tokens are mapped directly from `design/ui-reference/clinical_prestige/DESIGN.md` into the Tailwind CSS v4 `@theme` block in `src/index.css`. No component hardcodes raw hex values.
+Design tokens are mapped directly from `docs/design-reference/clinical_prestige/DESIGN.md` into the Tailwind CSS v4 `@theme` block in `src/index.css`. No component hardcodes raw hex values.
 
 ### Palette:
 - **Primary Navy Base (`#0B1F3A` / `var(--color-primary-container)`)**: Anchors sidebars, headers, and footer framing.

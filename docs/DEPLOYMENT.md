@@ -40,12 +40,12 @@ This document lists the deployment configuration for hosting the database on **M
 | `REFRESH_GRACE_SECONDS` | Benign refresh race grace window in seconds (e.g. `15`) |
 | `CLIENT_URL` | Deployed Vercel frontend origin (e.g. `https://your-app.vercel.app`) |
 | `CORS_ORIGINS` | Comma-separated allowed origins including the Vercel origin |
-| `EMAIL_PROVIDER` | `smtp` (default) or `brevo_api` |
+| `EMAIL_PROVIDER` | `brevo_api` (recommended) or `smtp` (default fallback) |
 | `BREVO_API_KEY` | Required in production when `EMAIL_PROVIDER=brevo_api` |
-| `SMTP_HOST` | Required in production when `EMAIL_PROVIDER=smtp` |
-| `SMTP_PORT` | Required in production when `EMAIL_PROVIDER=smtp` |
-| `SMTP_USER` | Required in production when `EMAIL_PROVIDER=smtp` |
-| `SMTP_PASS` | Required in production when `EMAIL_PROVIDER=smtp` |
+| `SMTP_HOST` | Required in production only when `EMAIL_PROVIDER=smtp` |
+| `SMTP_PORT` | Required in production only when `EMAIL_PROVIDER=smtp` |
+| `SMTP_USER` | Required in production only when `EMAIL_PROVIDER=smtp` |
+| `SMTP_PASS` | Required in production only when `EMAIL_PROVIDER=smtp` |
 | `EMAIL_FROM` | Required in production (e.g. `MedConsults Clinic <noreply@yourdomain.com>`) |
 | `DEMO_MODE` | Keep `false` (or omit) in any production deployment with real data |
 | `REMINDERS_ENABLED` | `true` to enable the 5-minute reminder scheduler, or `false` |
@@ -58,8 +58,8 @@ This document lists the deployment configuration for hosting the database on **M
 - When `NODE_ENV=production`, refresh cookies are issued with `HttpOnly`, `Secure`, and `SameSite=None` so Vercel (`https://...vercel.app`) can send credentials to Render (`https://...onrender.com`).
 
 ### Email Provider & Troubleshooting
-- **Option A (`EMAIL_PROVIDER=smtp`, default)**: Uses Nodemailer with `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `EMAIL_FROM`.
-- **Option B (`EMAIL_PROVIDER=brevo_api`, recommended for free hosts)**: Sends over HTTPS (`POST https://api.brevo.com/v3/smtp/email`) using `BREVO_API_KEY` and `EMAIL_FROM`, avoiding outbound SMTP port blocks entirely.
+- **Option A (`EMAIL_PROVIDER=brevo_api`, recommended)**: Sends over HTTPS (`POST https://api.brevo.com/v3/smtp/email`) using `BREVO_API_KEY` and `EMAIL_FROM`, avoiding outbound SMTP port blocks on free hosting tiers.
+- **Option B (`EMAIL_PROVIDER=smtp`, optional fallback)**: Uses Nodemailer with `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `EMAIL_FROM` for hosts that allow outbound SMTP.
 - **Startup & Attempt Diagnostics**: The API logs `[email] config provider=... credentialsSet=true|false` at startup and one `[email]` line per delivery attempt (`outcome=accepted` or sanitized error code/message) without logging recipient addresses, tokens, passwords, or API keys.
 
 #### Common Issues
