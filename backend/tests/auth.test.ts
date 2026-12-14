@@ -68,10 +68,13 @@ describe('Authentication and Role Access Integration Tests', () => {
       expect(patientInDb!.name).toBe(validPatient.name);
       expect(patientInDb!.phone).toBe(validPatient.phone);
 
-      // Check Verification Token in database
+      // Check Verification Token in database (valid for 24 hours)
       const tokenInDb = await Token.findOne({ userId: userInDb!._id, type: 'verify' });
       expect(tokenInDb).not.toBeNull();
       expect(tokenInDb!.tokenHash).toBeDefined();
+      const ttlMs = tokenInDb!.expiresAt.getTime() - Date.now();
+      expect(ttlMs).toBeGreaterThan(23 * 60 * 60 * 1000);
+      expect(ttlMs).toBeLessThanOrEqual(24 * 60 * 60 * 1000 + 5000);
     });
 
     it('returns 400 VALIDATION_ERROR with structured fields on validation errors', async () => {

@@ -23,7 +23,8 @@ export const envSchema = z
       ),
     MONGODB_URI_TEST: z
       .string()
-      .min(1, 'MONGODB_URI_TEST is required')
+      .optional()
+      .transform((val) => (val && val.trim() ? val.trim() : undefined))
       .refine(
         (val) => val !== 'PASTE_MY_URI_HERE',
         'MONGODB_URI_TEST cannot be placeholder text "PASTE_MY_URI_HERE". Please fill in your test MongoDB connection string in backend/.env.'
@@ -97,6 +98,13 @@ export const envSchema = z
       }),
   })
   .superRefine((data, ctx) => {
+    if (data.NODE_ENV === 'test' && !data.MONGODB_URI_TEST) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'MONGODB_URI_TEST is required when NODE_ENV=test',
+        path: ['MONGODB_URI_TEST'],
+      });
+    }
     if (data.NODE_ENV === 'production') {
       if (data.EMAIL_PROVIDER === 'brevo_api') {
         if (!data.BREVO_API_KEY) {

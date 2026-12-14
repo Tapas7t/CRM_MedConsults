@@ -33,6 +33,9 @@ export async function connectDB(): Promise<typeof mongoose> {
 
   if (env.NODE_ENV === 'test') {
     if (process.env.TEST_TARGET === 'atlas') {
+      if (!env.MONGODB_URI_TEST) {
+        throw new Error('MONGODB_URI_TEST is required when NODE_ENV=test');
+      }
       if (env.MONGODB_URI_TEST === env.MONGODB_URI) {
         throw new Error(
           'Refusing to connect: MONGODB_URI_TEST is identical to development database MONGODB_URI!'
@@ -44,6 +47,9 @@ export async function connectDB(): Promise<typeof mongoose> {
       if (testUri) {
         uri = testUri;
       } else {
+        if (!env.MONGODB_URI_TEST) {
+          throw new Error('MONGODB_URI_TEST is required when NODE_ENV=test');
+        }
         uri = env.MONGODB_URI_TEST;
       }
     }

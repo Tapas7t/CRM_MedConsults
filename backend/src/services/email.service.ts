@@ -2,16 +2,30 @@ import nodemailer, { type Transporter } from 'nodemailer';
 import mongoose from 'mongoose';
 import { env } from '../config/env.js';
 
-const DEMO_SKIP_EMAILS = new Set([
-  'patient@medconsults.example',
-  'dr1@medconsults.example',
-  'dr1@gmail.com',
-  'staff@medconsults.example',
-  'admin@medconsults.example',
-]);
-
 const DEFAULT_EMAIL_FROM = 'MedConsults Clinic <noreply@medconsults.com>';
 const BREVO_API_URL = 'https://api.brevo.com/v3/smtp/email';
+
+export function isReservedOrFakeEmailDomain(email: string): boolean {
+  const atIndex = email.lastIndexOf('@');
+  if (atIndex === -1) return false;
+  const domain = email.slice(atIndex + 1).trim().toLowerCase();
+  if (!domain) return false;
+
+  return (
+    domain === 'example' ||
+    domain.endsWith('.example') ||
+    domain === 'example.com' ||
+    domain.endsWith('.example.com') ||
+    domain === 'example.org' ||
+    domain.endsWith('.example.org') ||
+    domain === 'test' ||
+    domain.endsWith('.test') ||
+    domain === 'invalid' ||
+    domain.endsWith('.invalid') ||
+    domain === 'localhost' ||
+    domain.endsWith('.localhost')
+  );
+}
 
 export type EmailProvider = 'smtp' | 'brevo_api';
 
@@ -248,11 +262,10 @@ class EmailService {
   }: SendMailOptions): Promise<boolean> {
     this.lastMail = { to, subject, text, html, link };
 
-    // Never send real emails to demo accounts or reserved clinic domain
+    // Never send real emails to demo accounts (isDemo=true) or reserved/fake domains
     const normalizedTo = to.trim().toLowerCase();
-    const isReservedDomain = normalizedTo.endsWith('@medconsults.example');
-    let isDemoRecipient = DEMO_SKIP_EMAILS.has(normalizedTo);
-    if (!isDemoRecipient && !isReservedDomain && mongoose.connection.readyState === 1 && mongoose.connection.db) {
+    let isDemoRecipient = false;
+    if (mongoose.connection.readyState === 1 && mongoose.connection.db) {
       try {
         const found = await mongoose.connection.db
           .collection('users')
@@ -262,9 +275,12 @@ class EmailService {
         // Ignore lookup error
       }
     }
-    if (isDemoRecipient || isReservedDomain) {
-      const skipReason = isDemoRecipient ? 'demo_account' : 'reserved_domain';
-      console.log(`[email] skipped template=${template} reason=${skipReason}`);
+    if (isDemoRecipient) {
+      console.log(`[email] skipped template=${template} reason=demo_account`);
+      return true;
+    }
+    if (isReservedOrFakeEmailDomain(normalizedTo)) {
+      console.log(`[email] skipped template=${template} reason=reserved_domain`);
       return true;
     }
 
@@ -367,7 +383,7 @@ Thank you for registering with MedConsults Clinic.
 Please verify your email address by navigating to the following link:
 ${link}
 
-This verification link is valid for 15 minutes and can only be used once.
+This verification link is valid for 24 hours and can only be used once.
 
 If you did not register for an account, please disregard this email.
 
@@ -379,7 +395,7 @@ Bandra West, Mumbai`;
       `Dear ${escapeHtml(name)},`,
       'Thank you for registering with MedConsults Clinic.',
       `Please verify your email address by opening this link:<br><a href="${escapeHtml(link)}" style="color:#0D3B3E;">${escapeHtml(link)}</a>`,
-      'This verification link is valid for 15 minutes and can only be used once.',
+      'This verification link is valid for 24 hours and can only be used once.',
       'If you did not register for an account, please disregard this email.',
     ]);
 

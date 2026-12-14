@@ -32,7 +32,7 @@ This document lists the deployment configuration for hosting the database on **M
 | `NODE_ENV` | Set to `production` |
 | `PORT` | Provided by Render (default `5000`) |
 | `MONGODB_URI` | Production Atlas connection string |
-| `MONGODB_URI_TEST` | Separate test database URI |
+| `MONGODB_URI_TEST` | Separate test database URI (only required when `NODE_ENV=test`, not needed in production) |
 | `JWT_ACCESS_SECRET` | Random secret, minimum 32 characters (64+ recommended) |
 | `JWT_ACCESS_EXPIRES_IN` | e.g. `15m` |
 | `JWT_REFRESH_EXPIRES_IN` | e.g. `7d` |

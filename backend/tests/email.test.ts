@@ -3,7 +3,7 @@ import type { Transporter } from 'nodemailer';
 import request from 'supertest';
 import { app } from '../src/app.js';
 import { emailService, escapeHtml } from '../src/services/email.service.js';
-import { envSchema } from '../src/config/env.js';
+import { env, envSchema } from '../src/config/env.js';
 import { connectTestDB, clearTestDB, disconnectTestDB } from './testHelper.js';
 import { UserModel } from '../src/modules/user/user.model.js';
 import { Doctor } from '../src/modules/doctor/doctor.model.js';
@@ -33,7 +33,7 @@ describe('Email Service & Templates', () => {
     const xssName = '<img src="https://evil.test/px.gif" onerror="alert(1)">';
     const xssDoctor = 'Dr. <script>bad()</script>';
 
-    await emailService.sendBookingConfirmationEmail('patient@example.com', xssName, {
+    await emailService.sendBookingConfirmationEmail('patient@clinicmail.in', xssName, {
       doctorName: xssDoctor,
       dateStr: '2026-12-20',
       timeStr: '10:00 AM',
@@ -42,10 +42,10 @@ describe('Email Service & Templates', () => {
       clinicRoom: 'Room <b>101</b>',
     });
 
-    await emailService.sendVerificationEmail('patient@example.com', xssName, 'raw-verify-token');
-    await emailService.sendPasswordResetEmail('patient@example.com', xssName, 'raw-reset-token');
-    await emailService.sendStaffSetPasswordEmail('staff@example.com', xssName, 'raw-staff-token');
-    await emailService.sendRescheduleEmail('patient@example.com', xssName, {
+    await emailService.sendVerificationEmail('patient@clinicmail.in', xssName, 'raw-verify-token');
+    await emailService.sendPasswordResetEmail('patient@clinicmail.in', xssName, 'raw-reset-token');
+    await emailService.sendStaffSetPasswordEmail('staff@clinicmail.in', xssName, 'raw-staff-token');
+    await emailService.sendRescheduleEmail('patient@clinicmail.in', xssName, {
       doctorName: xssDoctor,
       dateStr: '2026-12-21',
       timeStr: '11:00 AM',
@@ -53,13 +53,13 @@ describe('Email Service & Templates', () => {
       appointmentCode: 'APT-XSS1',
       clinicRoom: 'Room 102',
     });
-    await emailService.sendCancellationEmail('patient@example.com', xssName, {
+    await emailService.sendCancellationEmail('patient@clinicmail.in', xssName, {
       doctorName: xssDoctor,
       dateStr: '2026-12-21',
       timeStr: '11:00 AM',
       appointmentCode: 'APT-XSS1',
     });
-    await emailService.sendReminderEmail('patient@example.com', xssName, {
+    await emailService.sendReminderEmail('patient@clinicmail.in', xssName, {
       doctorName: xssDoctor,
       dateStr: '2026-12-21',
       timeStr: '11:00 AM',
@@ -68,6 +68,12 @@ describe('Email Service & Templates', () => {
     });
 
     expect(sendMailMock).toHaveBeenCalledTimes(7);
+
+    // Verification email says 24 hours and builds link from CLIENT_URL
+    const verifyMsg = sendMailMock.mock.calls[1][0] as { html: string; text: string };
+    expect(verifyMsg.text).toContain('24 hours');
+    expect(verifyMsg.html).toContain('24 hours');
+    expect(verifyMsg.text).toContain(`${env.CLIENT_URL}/verify-email?token=raw-verify-token`);
 
     for (const call of sendMailMock.mock.calls) {
       const msg = call[0] as { html: string; text: string };
@@ -88,7 +94,7 @@ describe('Email Service & Templates', () => {
     emailService.setTransporterForTesting({ sendMail: sendMailMock } as unknown as Transporter);
 
     const ok = await emailService.sendMail({
-      to: 'patient@example.com',
+      to: 'patient@clinicmail.in',
       subject: 'Test',
       text: 'Hello',
       template: 'test_retry',
@@ -109,7 +115,7 @@ describe('Email Service & Templates', () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     const ok = await emailService.sendMail({
-      to: 'secret-patient@example.com',
+      to: 'secret-patient@clinicmail.in',
       subject: 'Verify',
       text: 'Token: secret-token-123',
       link: 'https://app.test/verify?token=secret-token-123',
@@ -125,7 +131,7 @@ describe('Email Service & Templates', () => {
     const logged = String(errorSpy.mock.calls[0]?.[0] || '');
     expect(logged).toContain('verification');
     expect(logged).toContain('ECONNREFUSED');
-    expect(logged).not.toContain('secret-patient@example.com');
+    expect(logged).not.toContain('secret-patient@clinicmail.in');
     expect(logged).not.toContain('secret-token-123');
   });
 
@@ -187,6 +193,41 @@ describe('Email Service & Templates', () => {
     }
   });
 
+  it('requires MONGODB_URI_TEST only when NODE_ENV=test and allows development/production without it', () => {
+    const baseEnv = {
+      PORT: '5000',
+      MONGODB_URI: 'mongodb+srv://user:pass@cluster.mongodb.net/medconsults',
+      JWT_ACCESS_SECRET: 'a'.repeat(32),
+      CLIENT_URL: 'https://medconsults.example',
+      CORS_ORIGINS: 'https://medconsults.example',
+    };
+
+    const testMissing = envSchema.safeParse({ ...baseEnv, NODE_ENV: 'test' });
+    expect(testMissing.success).toBe(false);
+    if (!testMissing.success) {
+      expect(testMissing.error.issues.map((i) => i.path.join('.'))).toContain('MONGODB_URI_TEST');
+    }
+
+    const testValid = envSchema.safeParse({
+      ...baseEnv,
+      NODE_ENV: 'test',
+      MONGODB_URI_TEST: 'mongodb+srv://user:pass@cluster.mongodb.net/medconsults_test',
+    });
+    expect(testValid.success).toBe(true);
+
+    const devWithoutTestUri = envSchema.safeParse({ ...baseEnv, NODE_ENV: 'development' });
+    expect(devWithoutTestUri.success).toBe(true);
+
+    const prodWithoutTestUri = envSchema.safeParse({
+      ...baseEnv,
+      NODE_ENV: 'production',
+      EMAIL_PROVIDER: 'brevo_api',
+      BREVO_API_KEY: 'xkeysib-test-key',
+      EMAIL_FROM: 'MedConsults <noreply@clinicmail.in>',
+    });
+    expect(prodWithoutTestUri.success).toBe(true);
+  });
+
   it('sends via Brevo HTTPS API with parsed sender, headers, and logs [email] without secrets', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ messageId: 'brevo-1' }), { status: 201 })
@@ -202,7 +243,7 @@ describe('Email Service & Templates', () => {
 
     emailService.logConfig();
     const ok = await emailService.sendMail({
-      to: 'real-patient@example.com',
+      to: 'real-patient@clinicmail.in',
       subject: 'Your Booking',
       text: 'Plain body',
       html: '<p>Plain body</p>',
@@ -222,7 +263,7 @@ describe('Email Service & Templates', () => {
     const body = JSON.parse(String(init.body));
     expect(body).toEqual({
       sender: { name: 'MedConsults Clinic', email: 'clinic@medconsults.com' },
-      to: [{ email: 'real-patient@example.com' }],
+      to: [{ email: 'real-patient@clinicmail.in' }],
       subject: 'Your Booking',
       textContent: 'Plain body',
       htmlContent: '<p>Plain body</p>',
@@ -235,20 +276,31 @@ describe('Email Service & Templates', () => {
       '[email] template=booking_confirmation provider=brevo_api target=api.brevo.com attempt=1/3 outcome=accepted'
     );
     expect(allLogs).not.toContain('xkeysib-super-secret-api-key');
-    expect(allLogs).not.toContain('real-patient@example.com');
+    expect(allLogs).not.toContain('real-patient@clinicmail.in');
     expect(allLogs).not.toContain('raw-secret-tok');
 
-    // Reserved clinic domain / demo address logs [email] skipped without calling fetch
-    await emailService.sendMail({
-      to: 'someone@medconsults.example',
-      subject: 'Test',
-      text: 'Test',
-      template: 'verification',
-    });
+    // Reserved/fake domains log [email] skipped reason=reserved_domain without calling fetch
+    const reservedAddresses = [
+      'user@example',
+      'user@example.com',
+      'user@example.org',
+      'user@sub.test',
+      'user@foo.invalid',
+      'user@localhost',
+      'someone@sub.medconsults.example',
+    ];
+    for (const addr of reservedAddresses) {
+      await emailService.sendMail({
+        to: addr,
+        subject: 'Test',
+        text: 'Test',
+        template: 'verification',
+      });
+    }
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const skipLogs = logSpy.mock.calls.map((c) => String(c[0])).join('\n');
     expect(skipLogs).toContain('[email] skipped template=verification reason=reserved_domain');
-    expect(skipLogs).not.toContain('someone@medconsults.example');
+    expect(skipLogs).not.toContain('someone@sub.medconsults.example');
   });
 
   it('retries Brevo API on timeout/HTTP error and strips secrets + truncates long error messages in logs', async () => {
@@ -259,13 +311,13 @@ describe('Email Service & Templates', () => {
       .mockRejectedValueOnce(abortErr)
       .mockResolvedValueOnce(
         new Response(
-          `Bad auth for secret-recipient@example.com key=xkeysib-secret-999 link=https://app.test/reset?token=tok-999 ${longSuffix}`,
+          `Bad auth for secret-recipient@clinicmail.in key=xkeysib-secret-999 link=https://app.test/reset?token=tok-999 ${longSuffix}`,
           { status: 401, statusText: 'Unauthorized' }
         )
       )
       .mockResolvedValueOnce(
         new Response(
-          `Still failing for secret-recipient@example.com key=xkeysib-secret-999 ${longSuffix}`,
+          `Still failing for secret-recipient@clinicmail.in key=xkeysib-secret-999 ${longSuffix}`,
           { status: 500, statusText: 'Server Error' }
         )
       );
@@ -280,7 +332,7 @@ describe('Email Service & Templates', () => {
     });
 
     const ok = await emailService.sendMail({
-      to: 'secret-recipient@example.com',
+      to: 'secret-recipient@clinicmail.in',
       subject: 'Reset',
       text: 'Reset link',
       link: 'https://app.test/reset?token=tok-999',
@@ -304,7 +356,7 @@ describe('Email Service & Templates', () => {
 
     const combined = [...warnLines, String(errorSpy.mock.calls[0]?.[0] || '')].join('\n');
     expect(combined).toContain('[email] failed template=password_reset provider=brevo_api target=api.brevo.com attempts=3 reason=HTTP_500:');
-    expect(combined).not.toContain('secret-recipient@example.com');
+    expect(combined).not.toContain('secret-recipient@clinicmail.in');
     expect(combined).not.toContain('xkeysib-secret-999');
     expect(combined).not.toContain('tok-999');
   });
@@ -391,5 +443,46 @@ describe('Email Failure Isolation on Booking', () => {
     const created = await Appointment.findById(res.body.data.appointment._id);
     expect(created).not.toBeNull();
     expect(errorSpy).toHaveBeenCalled();
+  });
+
+  it('sends to real users even when DEMO_MODE=true, and skips only isDemo=true accounts', async () => {
+    const prevDemoMode = env.DEMO_MODE;
+    (env as { DEMO_MODE: boolean }).DEMO_MODE = true;
+    try {
+      await UserModel.create({
+        name: 'Demo Account',
+        email: 'demo-user@clinicmail.in',
+        passwordHash: 'hash',
+        role: 'patient',
+        status: 'active',
+        emailVerified: true,
+        isDemo: true,
+      });
+
+      const sendMailMock = vi.fn().mockResolvedValue({ messageId: 'ok' });
+      emailService.setTransporterForTesting({ sendMail: sendMailMock } as unknown as Transporter);
+      const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+      await emailService.sendMail({
+        to: 'demo-user@clinicmail.in',
+        subject: 'Demo',
+        text: 'Hello',
+        template: 'verification',
+      });
+      expect(sendMailMock).not.toHaveBeenCalled();
+
+      await emailService.sendMail({
+        to: 'real-person@clinicmail.in',
+        subject: 'Real',
+        text: 'Hello',
+        template: 'verification',
+      });
+      expect(sendMailMock).toHaveBeenCalledTimes(1);
+
+      const logs = logSpy.mock.calls.map((c) => String(c[0])).join('\n');
+      expect(logs).toContain('[email] skipped template=verification reason=demo_account');
+    } finally {
+      (env as { DEMO_MODE: boolean }).DEMO_MODE = prevDemoMode;
+    }
   });
 });

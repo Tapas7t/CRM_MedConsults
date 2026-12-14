@@ -49,14 +49,14 @@ export class AuthService {
       patientCode,
     });
 
-    // Generate single-use verification token valid for 15 minutes
+    // Generate single-use verification token valid for 24 hours
     const rawToken = generateRandomToken(48);
     const tokenHash = hashToken(rawToken);
     await Token.create({
       userId: user._id,
       type: 'verify',
       tokenHash,
-      expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
     });
 
     await emailService.sendVerificationEmail(user.email, user.name, rawToken);
@@ -112,7 +112,7 @@ export class AuthService {
       userId: user._id,
       type: 'verify',
       tokenHash,
-      expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
     });
 
     await emailService.sendVerificationEmail(user.email, user.name, rawToken);
@@ -201,7 +201,7 @@ export class AuthService {
       userId: user._id,
       type: 'verify',
       tokenHash,
-      expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
     });
 
     await emailService.sendVerificationEmail(user.email, user.name, rawToken);

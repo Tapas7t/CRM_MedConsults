@@ -158,7 +158,7 @@ export function CheckEmailPage() {
       <div className="w-full bg-surface-container-low/70 rounded-2xl p-4 mb-6 text-left flex items-start gap-3">
         <Icon name="info" size="lg" className="text-secondary mt-0.5 shrink-0" />
         <p className="text-xs text-on-surface-variant leading-relaxed">
-          Click the secure activation link inside within <strong className="text-on-surface font-semibold">15 minutes</strong> to activate your verified patient profile and unlock appointment booking.
+          Click the secure activation link inside within <strong className="text-on-surface font-semibold">24 hours</strong> to activate your verified patient profile and unlock appointment booking.
         </p>
       </div>
 

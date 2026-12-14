@@ -23,6 +23,7 @@ describe('CheckEmailPage', () => {
 
     expect(screen.getByRole('heading', { name: /Check Your Email/i })).toBeInTheDocument();
     expect(screen.getByText('patient@example.com')).toBeInTheDocument();
+    expect(screen.getByText(/24 hours/i)).toBeInTheDocument();
 
     const resendBtn = screen.getByRole('button', { name: /Resend verification link/i });
     expect(resendBtn).toBeDisabled();
