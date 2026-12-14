@@ -248,10 +248,11 @@ class EmailService {
   }: SendMailOptions): Promise<boolean> {
     this.lastMail = { to, subject, text, html, link };
 
-    // Never send real emails to demo accounts
+    // Never send real emails to demo accounts or reserved clinic domain
     const normalizedTo = to.trim().toLowerCase();
+    const isReservedDomain = normalizedTo.endsWith('@medconsults.example');
     let isDemoRecipient = DEMO_SKIP_EMAILS.has(normalizedTo);
-    if (!isDemoRecipient && mongoose.connection.readyState === 1 && mongoose.connection.db) {
+    if (!isDemoRecipient && !isReservedDomain && mongoose.connection.readyState === 1 && mongoose.connection.db) {
       try {
         const found = await mongoose.connection.db
           .collection('users')
@@ -261,8 +262,9 @@ class EmailService {
         // Ignore lookup error
       }
     }
-    if (isDemoRecipient) {
-      console.log(`[EMAIL DEMO SKIPPED] template=${template}`);
+    if (isDemoRecipient || isReservedDomain) {
+      const skipReason = isDemoRecipient ? 'demo_account' : 'reserved_domain';
+      console.log(`[email] skipped template=${template} reason=${skipReason}`);
       return true;
     }
 
@@ -275,6 +277,7 @@ class EmailService {
 
     if (!hasProviderCredentials) {
       if (env.NODE_ENV === 'development' || env.NODE_ENV === 'test') {
+        console.log(`[email] skipped template=${template} reason=dev_console`);
         console.log(`\n================== [EMAIL DEV CONSOLE] ==================`);
         console.log(`To: ${to}`);
         console.log(`Subject: ${subject}`);
@@ -290,6 +293,8 @@ class EmailService {
       );
       return false;
     }
+
+    console.log(`[email] queued template=${template} provider=${provider} target=${target}`);
 
     const secretsToStrip = [to, link, env.SMTP_USER, env.SMTP_PASS, brevoApiKey];
     const maxAttempts = 3; // initial attempt + up to 2 retries

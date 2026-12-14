@@ -230,12 +230,25 @@ describe('Email Service & Templates', () => {
 
     const allLogs = logSpy.mock.calls.map((c) => String(c[0])).join('\n');
     expect(allLogs).toContain('[email] config provider=brevo_api credentialsSet=true');
+    expect(allLogs).toContain('[email] queued template=booking_confirmation provider=brevo_api target=api.brevo.com');
     expect(allLogs).toContain(
       '[email] template=booking_confirmation provider=brevo_api target=api.brevo.com attempt=1/3 outcome=accepted'
     );
     expect(allLogs).not.toContain('xkeysib-super-secret-api-key');
     expect(allLogs).not.toContain('real-patient@example.com');
     expect(allLogs).not.toContain('raw-secret-tok');
+
+    // Reserved clinic domain / demo address logs [email] skipped without calling fetch
+    await emailService.sendMail({
+      to: 'someone@medconsults.example',
+      subject: 'Test',
+      text: 'Test',
+      template: 'verification',
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const skipLogs = logSpy.mock.calls.map((c) => String(c[0])).join('\n');
+    expect(skipLogs).toContain('[email] skipped template=verification reason=reserved_domain');
+    expect(skipLogs).not.toContain('someone@medconsults.example');
   });
 
   it('retries Brevo API on timeout/HTTP error and strips secrets + truncates long error messages in logs', async () => {

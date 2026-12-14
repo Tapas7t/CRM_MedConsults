@@ -163,7 +163,12 @@ export class AuthService {
     };
 
     const user = await UserModel.findOne({ email, isDeleted: false });
-    if (!user || user.emailVerified) {
+    if (!user) {
+      console.log('[email] skipped template=verification reason=unknown_email');
+      return genericResponse;
+    }
+    if (user.emailVerified) {
+      console.log('[email] skipped template=verification reason=already_verified');
       return genericResponse;
     }
 
@@ -175,6 +180,7 @@ export class AuthService {
     if (recentToken && recentToken.createdAt) {
       const elapsedMs = Date.now() - new Date(recentToken.createdAt).getTime();
       if (elapsedMs < 60 * 1000) {
+        console.log('[email] skipped template=verification reason=cooldown');
         throw new AppError(
           429,
           'RATE_LIMIT_EXCEEDED',
@@ -182,6 +188,12 @@ export class AuthService {
         );
       }
     }
+
+    // Invalidate all previous unused verification tokens for this user
+    await Token.updateMany(
+      { userId: user._id, type: 'verify', usedAt: null },
+      { $set: { usedAt: new Date() } }
+    );
 
     const rawToken = generateRandomToken(48);
     const tokenHash = hashToken(rawToken);

@@ -9,7 +9,7 @@ try {
   // Ignore
 }
 
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
 import request from 'supertest';
 import { app } from '../src/app.js';
 import { connectTestDB, disconnectTestDB, clearTestDB } from './testHelper.js';
@@ -28,6 +28,10 @@ describe('Authentication and Role Access Integration Tests', () => {
 
   afterAll(async () => {
     await disconnectTestDB();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   beforeEach(async () => {
@@ -166,6 +170,70 @@ describe('Authentication and Role Access Integration Tests', () => {
 
       expect(successRes.status).toBe(200);
       expect(successRes.body.success).toBe(true);
+    });
+
+    it('sends new verification token on resend, invalidates old tokens, and logs auth + email decisions safely', async () => {
+      const sendSpy = vi.spyOn(emailService, 'sendVerificationEmail').mockResolvedValue(undefined);
+      const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+      const regRes = await request(app).post('/api/v1/auth/register').send(validPatient);
+      expect(regRes.status).toBe(201);
+      expect(sendSpy).toHaveBeenCalledTimes(1);
+      const firstToken = sendSpy.mock.calls[0][2];
+
+      // Move token back past 60s cooldown
+      await Token.collection.updateMany(
+        { type: 'verify' },
+        { $set: { createdAt: new Date(Date.now() - 70 * 1000) } }
+      );
+
+      const resendRes = await request(app)
+        .post('/api/v1/auth/resend-verification')
+        .send({ email: validPatient.email });
+      expect(resendRes.status).toBe(200);
+      expect(resendRes.body.data.message).toBe(
+        'If that email is registered and unverified, a verification email has been sent.'
+      );
+      expect(sendSpy).toHaveBeenCalledTimes(2);
+      const secondToken = sendSpy.mock.calls[1][2];
+      expect(secondToken).not.toBe(firstToken);
+
+      // Old token must be invalidated; new token must succeed
+      const oldVerifyRes = await request(app)
+        .post('/api/v1/auth/verify-email')
+        .send({ token: firstToken });
+      expect(oldVerifyRes.status).toBe(400);
+
+      const newVerifyRes = await request(app)
+        .post('/api/v1/auth/verify-email')
+        .send({ token: secondToken });
+      expect(newVerifyRes.status).toBe(200);
+
+      // Already-verified account returns generic response, sends nothing, and logs skip reason
+      const verifiedResend = await request(app)
+        .post('/api/v1/auth/resend-verification')
+        .send({ email: validPatient.email });
+      expect(verifiedResend.status).toBe(200);
+      expect(verifiedResend.body.data).toEqual(resendRes.body.data);
+      expect(sendSpy).toHaveBeenCalledTimes(2);
+
+      // Unknown address returns identical generic response, sends nothing, and logs skip reason
+      const unknownResend = await request(app)
+        .post('/api/v1/auth/resend-verification')
+        .send({ email: 'nobody-registered@example.com' });
+      expect(unknownResend.status).toBe(200);
+      expect(unknownResend.body.data).toEqual(resendRes.body.data);
+      expect(sendSpy).toHaveBeenCalledTimes(2);
+
+      const logs = logSpy.mock.calls.map((c) => String(c[0])).join('\n');
+      expect(logs).toContain('[auth] POST /api/v1/auth/register status=201');
+      expect(logs).toContain('[auth] POST /api/v1/auth/resend-verification status=200');
+      expect(logs).toContain('[email] skipped template=verification reason=already_verified');
+      expect(logs).toContain('[email] skipped template=verification reason=unknown_email');
+      expect(logs).not.toContain(validPatient.email);
+      expect(logs).not.toContain('nobody-registered@example.com');
+      expect(logs).not.toContain(firstToken);
+      expect(logs).not.toContain(secondToken);
     });
   });
 

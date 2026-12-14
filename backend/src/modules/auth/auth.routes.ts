@@ -17,6 +17,18 @@ import {
 
 export const authRouter = Router();
 
+authRouter.use((req, res, next) => {
+  const startNs = process.hrtime.bigint();
+  res.on('finish', () => {
+    const durationMs = Number(process.hrtime.bigint() - startNs) / 1e6;
+    const pathOnly = req.originalUrl.split('?')[0];
+    console.log(
+      `[auth] ${req.method} ${pathOnly} status=${res.statusCode} durationMs=${durationMs.toFixed(1)}`
+    );
+  });
+  next();
+});
+
 // 1. General auth rate limiter: 10 per minute per IP, skipping successful requests and exempting session probes
 const authLimiter = rateLimit({
   windowMs: 60 * 1000,
