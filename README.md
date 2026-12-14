@@ -10,9 +10,7 @@ Single-clinic CRM and out-patient department (OPD) queue booking platform built 
 
 ## Launch Video
 
-[![MedConsults Clinic Launch Video](docs/readme/brag.jpg)](docs/readme/brag.mp4)
-
-Click the preview above to play [docs/readme/brag.mp4](docs/readme/brag.mp4) (20s, 1080p).
+https://github.com/user-attachments/assets/a0dc48a3-8034-46c3-9ad6-3f22ec6763d9
 
 ---
 
