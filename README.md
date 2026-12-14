@@ -8,16 +8,11 @@ Single-clinic CRM and out-patient department (OPD) queue booking platform built 
 
 ---
 
-## Screenshots
+## Launch Video
 
-| View | Preview |
-| --- | --- |
-| Public Landing & Doctor Search | ![Public Landing](docs/readme/hero-1440.png) |
-| Patient Trust & Booking Discovery | ![Patient Booking Discovery](docs/readme/trust-cards-1440.png) |
-| Staff Leads Pipeline (Kanban Board) | ![Staff Leads Board](docs/readme/staff-leads-board-1440.png) |
-| Doctor Patient Workspace | ![Doctor Workspace](docs/readme/doctor-workspace-1440.png) |
-| Clinic Operations Overview | ![Clinic Operations](docs/readme/staff-overview-1440.png) |
-| Mobile Responsive View (390px) | ![Mobile View](docs/readme/hero-390.png) |
+[![MedConsults Clinic Launch Video](docs/readme/brag.jpg)](docs/readme/brag.mp4)
+
+Click the preview above to play [docs/readme/brag.mp4](docs/readme/brag.mp4) (20s, 1080p).
 
 ---
 
