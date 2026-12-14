@@ -15,6 +15,7 @@ import { env } from './config/env.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import { initSocketServer, closeSocketServer } from './realtime/socket.js';
 import { startReminderScheduler, stopReminderScheduler } from './services/reminder.service.js';
+import { emailService } from './services/email.service.js';
 
 async function startServer() {
   try {
@@ -30,6 +31,7 @@ async function startServer() {
 
     initSocketServer(server);
     startReminderScheduler();
+    emailService.logConfig();
 
     const shutdown = async (signal: string) => {
       console.log(`\n${signal} received. Shutting down gracefully...`);

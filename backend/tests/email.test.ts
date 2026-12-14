@@ -14,7 +14,9 @@ import { signAccess } from '../src/utils/jwt.js';
 describe('Email Service & Templates', () => {
   afterEach(() => {
     emailService.setTransporterForTesting(null);
+    emailService.setConfigForTesting(null);
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('escapes HTML special characters in escapeHtml', () => {
@@ -158,8 +160,140 @@ describe('Email Service & Templates', () => {
     });
     expect(validProd.success).toBe(true);
     if (validProd.success) {
+      expect(validProd.data.EMAIL_PROVIDER).toBe('smtp');
       expect(validProd.data.REMINDERS_ENABLED).toBe(true);
     }
+
+    const missingBrevo = envSchema.safeParse({
+      ...baseProd,
+      EMAIL_PROVIDER: 'brevo_api',
+    });
+    expect(missingBrevo.success).toBe(false);
+    if (!missingBrevo.success) {
+      const paths = missingBrevo.error.issues.map((i) => i.path.join('.'));
+      expect(paths).toEqual(expect.arrayContaining(['BREVO_API_KEY', 'EMAIL_FROM']));
+      expect(paths).not.toContain('SMTP_HOST');
+    }
+
+    const validBrevo = envSchema.safeParse({
+      ...baseProd,
+      EMAIL_PROVIDER: 'brevo_api',
+      BREVO_API_KEY: 'xkeysib-test-key',
+      EMAIL_FROM: 'MedConsults <noreply@example.com>',
+    });
+    expect(validBrevo.success).toBe(true);
+    if (validBrevo.success) {
+      expect(validBrevo.data.EMAIL_PROVIDER).toBe('brevo_api');
+    }
+  });
+
+  it('sends via Brevo HTTPS API with parsed sender, headers, and logs [email] without secrets', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ messageId: 'brevo-1' }), { status: 201 })
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+    emailService.setConfigForTesting({
+      provider: 'brevo_api',
+      brevoApiKey: 'xkeysib-super-secret-api-key',
+      emailFrom: 'MedConsults Clinic <clinic@medconsults.com>',
+    });
+
+    emailService.logConfig();
+    const ok = await emailService.sendMail({
+      to: 'real-patient@example.com',
+      subject: 'Your Booking',
+      text: 'Plain body',
+      html: '<p>Plain body</p>',
+      link: 'https://app.test/verify?token=raw-secret-tok',
+      template: 'booking_confirmation',
+      timeoutMs: 2000,
+      backoffMs: 5,
+    });
+
+    expect(ok).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('https://api.brevo.com/v3/smtp/email');
+    expect(init.method).toBe('POST');
+    expect((init.headers as Record<string, string>)['api-key']).toBe('xkeysib-super-secret-api-key');
+
+    const body = JSON.parse(String(init.body));
+    expect(body).toEqual({
+      sender: { name: 'MedConsults Clinic', email: 'clinic@medconsults.com' },
+      to: [{ email: 'real-patient@example.com' }],
+      subject: 'Your Booking',
+      textContent: 'Plain body',
+      htmlContent: '<p>Plain body</p>',
+    });
+
+    const allLogs = logSpy.mock.calls.map((c) => String(c[0])).join('\n');
+    expect(allLogs).toContain('[email] config provider=brevo_api credentialsSet=true');
+    expect(allLogs).toContain(
+      '[email] template=booking_confirmation provider=brevo_api target=api.brevo.com attempt=1/3 outcome=accepted'
+    );
+    expect(allLogs).not.toContain('xkeysib-super-secret-api-key');
+    expect(allLogs).not.toContain('real-patient@example.com');
+    expect(allLogs).not.toContain('raw-secret-tok');
+  });
+
+  it('retries Brevo API on timeout/HTTP error and strips secrets + truncates long error messages in logs', async () => {
+    const longSuffix = 'x'.repeat(250);
+    const abortErr = Object.assign(new Error('Aborted'), { name: 'AbortError' });
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(abortErr)
+      .mockResolvedValueOnce(
+        new Response(
+          `Bad auth for secret-recipient@example.com key=xkeysib-secret-999 link=https://app.test/reset?token=tok-999 ${longSuffix}`,
+          { status: 401, statusText: 'Unauthorized' }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          `Still failing for secret-recipient@example.com key=xkeysib-secret-999 ${longSuffix}`,
+          { status: 500, statusText: 'Server Error' }
+        )
+      );
+    vi.stubGlobal('fetch', fetchMock);
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    emailService.setConfigForTesting({
+      provider: 'brevo_api',
+      brevoApiKey: 'xkeysib-secret-999',
+      emailFrom: 'noreply@medconsults.com',
+    });
+
+    const ok = await emailService.sendMail({
+      to: 'secret-recipient@example.com',
+      subject: 'Reset',
+      text: 'Reset link',
+      link: 'https://app.test/reset?token=tok-999',
+      template: 'password_reset',
+      timeoutMs: 50,
+      backoffMs: 5,
+    });
+
+    expect(ok).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(warnSpy).toHaveBeenCalledTimes(3);
+    expect(errorSpy).toHaveBeenCalledTimes(1);
+
+    const warnLines = warnSpy.mock.calls.map((c) => String(c[0]));
+    expect(warnLines[0]).toContain('[email] template=password_reset provider=brevo_api target=api.brevo.com attempt=1/3 outcome=error code=ETIMEDOUT');
+    expect(warnLines[1]).toContain('code=HTTP_401');
+    expect(warnLines[2]).toContain('code=HTTP_500');
+
+    const msgMatch = warnLines[1].match(/message=(.*)$/);
+    expect(msgMatch?.[1].length).toBeLessThanOrEqual(200);
+
+    const combined = [...warnLines, String(errorSpy.mock.calls[0]?.[0] || '')].join('\n');
+    expect(combined).toContain('[email] failed template=password_reset provider=brevo_api target=api.brevo.com attempts=3 reason=HTTP_500:');
+    expect(combined).not.toContain('secret-recipient@example.com');
+    expect(combined).not.toContain('xkeysib-secret-999');
+    expect(combined).not.toContain('tok-999');
   });
 });
 

@@ -10,6 +10,48 @@ const DEMO_SKIP_EMAILS = new Set([
   'admin@medconsults.example',
 ]);
 
+const DEFAULT_EMAIL_FROM = 'MedConsults Clinic <noreply@medconsults.com>';
+const BREVO_API_URL = 'https://api.brevo.com/v3/smtp/email';
+
+export type EmailProvider = 'smtp' | 'brevo_api';
+
+export function parseEmailFrom(from?: string): { name?: string; email: string } {
+  const raw = (from && from.trim()) || DEFAULT_EMAIL_FROM;
+  const match = raw.match(/^(.+?)\s*<([^<>@\s]+@[^<>@\s]+)>$/);
+  if (match) {
+    const name = match[1].trim().replace(/^["']|["']$/g, '').trim();
+    const email = match[2].trim();
+    return name ? { name, email } : { email };
+  }
+  return { email: raw };
+}
+
+export function sanitizeEmailLogMessage(
+  raw: string,
+  secrets: Array<string | undefined> = []
+): string {
+  let msg = raw || 'Unknown error';
+
+  for (const secret of secrets) {
+    if (secret && secret.trim().length > 0) {
+      msg = msg.split(secret).join('[redacted]');
+    }
+  }
+
+  msg = msg
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[redacted-email]')
+    .replace(/token=[^\s&"']+/gi, 'token=[redacted]')
+    .replace(/https?:\/\/[^\s"']+/gi, '[redacted-url]')
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (msg.length > 200) {
+    return `${msg.slice(0, 197)}...`;
+  }
+  return msg;
+}
+
 export function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -53,6 +95,10 @@ export interface SendMailOptions {
 
 class EmailService {
   private transporter: Transporter | null = null;
+  private providerOverride: EmailProvider | null = null;
+  private brevoApiKeyOverride: string | undefined = undefined;
+  private hasBrevoOverride = false;
+  private emailFromOverride: string | undefined = undefined;
   public lastMail?: { to: string; subject: string; text: string; html?: string; link?: string };
 
   constructor() {
@@ -72,6 +118,30 @@ class EmailService {
     }
   }
 
+  private getActiveProvider(): EmailProvider {
+    return this.providerOverride ?? env.EMAIL_PROVIDER;
+  }
+
+  private getActiveBrevoApiKey(): string | undefined {
+    return this.hasBrevoOverride ? this.brevoApiKeyOverride : env.BREVO_API_KEY;
+  }
+
+  private getActiveEmailFrom(): string {
+    return this.emailFromOverride ?? env.EMAIL_FROM ?? DEFAULT_EMAIL_FROM;
+  }
+
+  /**
+   * Logs one diagnostic startup line with the active provider and whether credentials are set.
+   */
+  logConfig(): void {
+    const provider = this.getActiveProvider();
+    const credentialsSet =
+      provider === 'brevo_api'
+        ? Boolean(this.getActiveBrevoApiKey())
+        : Boolean(this.transporter || (env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS));
+    console.log(`[email] config provider=${provider} credentialsSet=${credentialsSet}`);
+  }
+
   /**
    * Allows tests to inject a mock transporter or clear it to test console fallback.
    */
@@ -80,9 +150,91 @@ class EmailService {
   }
 
   /**
+   * Allows tests to override email provider / Brevo API key / sender without mutating process env.
+   */
+  setConfigForTesting(
+    config: { provider?: EmailProvider; brevoApiKey?: string; emailFrom?: string } | null
+  ): void {
+    if (!config) {
+      this.providerOverride = null;
+      this.brevoApiKeyOverride = undefined;
+      this.hasBrevoOverride = false;
+      this.emailFromOverride = undefined;
+      return;
+    }
+    this.providerOverride = config.provider ?? null;
+    if ('brevoApiKey' in config) {
+      this.brevoApiKeyOverride = config.brevoApiKey;
+      this.hasBrevoOverride = true;
+    }
+    if ('emailFrom' in config) {
+      this.emailFromOverride = config.emailFrom;
+    }
+  }
+
+  private async sendViaBrevoApi(
+    params: {
+      to: string;
+      subject: string;
+      text: string;
+      html?: string;
+      apiKey: string;
+      from: string;
+    },
+    timeoutMs: number
+  ): Promise<void> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    if (typeof timer.unref === 'function') timer.unref();
+
+    try {
+      const response = await fetch(BREVO_API_URL, {
+        method: 'POST',
+        headers: {
+          'api-key': params.apiKey,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          sender: parseEmailFrom(params.from),
+          to: [{ email: params.to }],
+          subject: params.subject,
+          textContent: params.text,
+          ...(params.html ? { htmlContent: params.html } : {}),
+        }),
+        signal: controller.signal,
+      });
+
+      if (!response.ok) {
+        let detail = response.statusText || 'Brevo API error';
+        try {
+          const textBody = await response.text();
+          if (textBody) {
+            detail = textBody;
+          }
+        } catch {
+          // Ignore body read error
+        }
+        const err = new Error(`HTTP ${response.status}: ${detail}`) as Error & { code?: string };
+        err.code = `HTTP_${response.status}`;
+        throw err;
+      }
+    } catch (err: unknown) {
+      if ((err as { name?: string })?.name === 'AbortError') {
+        const timeoutErr = new Error('BREVO_API_TIMEOUT') as Error & { code?: string };
+        timeoutErr.code = 'ETIMEDOUT';
+        throw timeoutErr;
+      }
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /**
    * Sends an email with timeout and up to 2 retries with exponential backoff.
-   * Falls back to server console output in development/test when SMTP is not configured.
-   * Failures are logged without email addresses or tokens and never break the main action.
+   * Falls back to server console output in development/test when provider credentials are not configured.
+   * Failures are logged without email addresses, tokens, passwords, or API keys and never break the main action.
    */
   async sendMail({
     to,
@@ -96,7 +248,7 @@ class EmailService {
   }: SendMailOptions): Promise<boolean> {
     this.lastMail = { to, subject, text, html, link };
 
-    // Never send real SMTP emails to demo accounts
+    // Never send real emails to demo accounts
     const normalizedTo = to.trim().toLowerCase();
     let isDemoRecipient = DEMO_SKIP_EMAILS.has(normalizedTo);
     if (!isDemoRecipient && mongoose.connection.readyState === 1 && mongoose.connection.db) {
@@ -114,7 +266,14 @@ class EmailService {
       return true;
     }
 
-    if (!this.transporter) {
+    const provider = this.getActiveProvider();
+    const brevoApiKey = this.getActiveBrevoApiKey();
+    const emailFrom = this.getActiveEmailFrom();
+    const hasProviderCredentials =
+      provider === 'brevo_api' ? Boolean(brevoApiKey) : Boolean(this.transporter);
+    const target = provider === 'brevo_api' ? 'api.brevo.com' : env.SMTP_HOST || 'smtp';
+
+    if (!hasProviderCredentials) {
       if (env.NODE_ENV === 'development' || env.NODE_ENV === 'test') {
         console.log(`\n================== [EMAIL DEV CONSOLE] ==================`);
         console.log(`To: ${to}`);
@@ -126,37 +285,63 @@ class EmailService {
         console.log(`=========================================================\n`);
         return true;
       }
-      console.error(`Email send failed [template=${template}]: SMTP configuration missing.`);
+      console.error(
+        `[email] failed template=${template} provider=${provider} target=${target} reason=CREDENTIALS_MISSING`
+      );
       return false;
     }
 
+    const secretsToStrip = [to, link, env.SMTP_USER, env.SMTP_PASS, brevoApiKey];
     const maxAttempts = 3; // initial attempt + up to 2 retries
+
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
-        await Promise.race([
-          this.transporter.sendMail({
-            from: env.EMAIL_FROM || 'MedConsults Clinic <noreply@medconsults.com>',
-            to,
-            subject,
-            text,
-            ...(html ? { html } : {}),
-          }),
-          new Promise<never>((_, reject) => {
-            const timer = setTimeout(() => reject(new Error('SMTP_TIMEOUT')), timeoutMs);
-            if (typeof timer.unref === 'function') timer.unref();
-          }),
-        ]);
+        if (provider === 'brevo_api') {
+          await this.sendViaBrevoApi(
+            { to, subject, text, html, apiKey: brevoApiKey!, from: emailFrom },
+            timeoutMs
+          );
+        } else {
+          await Promise.race([
+            this.transporter!.sendMail({
+              from: emailFrom,
+              to,
+              subject,
+              text,
+              ...(html ? { html } : {}),
+            }),
+            new Promise<never>((_, reject) => {
+              const timer = setTimeout(() => {
+                const timeoutErr = new Error('SMTP_TIMEOUT') as Error & { code?: string };
+                timeoutErr.code = 'ETIMEDOUT';
+                reject(timeoutErr);
+              }, timeoutMs);
+              if (typeof timer.unref === 'function') timer.unref();
+            }),
+          ]);
+        }
+
+        console.log(
+          `[email] template=${template} provider=${provider} target=${target} attempt=${attempt}/${maxAttempts} outcome=accepted`
+        );
         return true;
       } catch (err: unknown) {
-        const errCode = (err as { code?: string; message?: string })?.code || 'SEND_ERROR';
+        const errObj = err as { code?: string; responseCode?: number; message?: string };
+        const errCode = String(errObj?.responseCode || errObj?.code || 'SEND_ERROR');
+        const safeMsg = sanitizeEmailLogMessage(errObj?.message || errCode, secretsToStrip);
+
+        console.warn(
+          `[email] template=${template} provider=${provider} target=${target} attempt=${attempt}/${maxAttempts} outcome=error code=${errCode} message=${safeMsg}`
+        );
+
         if (attempt < maxAttempts) {
           const delay = backoffMs * attempt;
           await new Promise((r) => setTimeout(r, delay));
           continue;
         }
-        // Log failure without recipient email address, tokens, or personal data
+
         console.error(
-          `Email send failed after ${maxAttempts} attempts [template=${template}, code=${errCode}].`
+          `[email] failed template=${template} provider=${provider} target=${target} attempts=${maxAttempts} reason=${errCode}:${safeMsg}`
         );
         return false;
       }

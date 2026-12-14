@@ -61,6 +61,11 @@ export const envSchema = z
           .map((origin) => origin.trim())
           .filter(Boolean)
       ),
+    EMAIL_PROVIDER: z.enum(['smtp', 'brevo_api']).default('smtp'),
+    BREVO_API_KEY: z
+      .string()
+      .optional()
+      .transform((val) => (val && val.trim() ? val.trim() : undefined)),
     SMTP_HOST: z.string().optional(),
     SMTP_PORT: z
       .string()
@@ -93,33 +98,43 @@ export const envSchema = z
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === 'production') {
-      if (!data.SMTP_HOST) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'SMTP_HOST is required in production',
-          path: ['SMTP_HOST'],
-        });
-      }
-      if (!data.SMTP_PORT) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'SMTP_PORT is required in production',
-          path: ['SMTP_PORT'],
-        });
-      }
-      if (!data.SMTP_USER) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'SMTP_USER is required in production',
-          path: ['SMTP_USER'],
-        });
-      }
-      if (!data.SMTP_PASS) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'SMTP_PASS is required in production',
-          path: ['SMTP_PASS'],
-        });
+      if (data.EMAIL_PROVIDER === 'brevo_api') {
+        if (!data.BREVO_API_KEY) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: 'BREVO_API_KEY is required in production when EMAIL_PROVIDER is brevo_api',
+            path: ['BREVO_API_KEY'],
+          });
+        }
+      } else {
+        if (!data.SMTP_HOST) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: 'SMTP_HOST is required in production',
+            path: ['SMTP_HOST'],
+          });
+        }
+        if (!data.SMTP_PORT) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: 'SMTP_PORT is required in production',
+            path: ['SMTP_PORT'],
+          });
+        }
+        if (!data.SMTP_USER) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: 'SMTP_USER is required in production',
+            path: ['SMTP_USER'],
+          });
+        }
+        if (!data.SMTP_PASS) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: 'SMTP_PASS is required in production',
+            path: ['SMTP_PASS'],
+          });
+        }
       }
       if (!data.EMAIL_FROM) {
         ctx.addIssue({

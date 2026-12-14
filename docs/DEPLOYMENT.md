@@ -40,11 +40,13 @@ This document lists the deployment configuration for hosting the database on **M
 | `REFRESH_GRACE_SECONDS` | Benign refresh race grace window in seconds (e.g. `15`) |
 | `CLIENT_URL` | Deployed Vercel frontend origin (e.g. `https://your-app.vercel.app`) |
 | `CORS_ORIGINS` | Comma-separated allowed origins including the Vercel origin |
-| `SMTP_HOST` | Required in production |
-| `SMTP_PORT` | Required in production |
-| `SMTP_USER` | Required in production |
-| `SMTP_PASS` | Required in production |
-| `EMAIL_FROM` | Required in production |
+| `EMAIL_PROVIDER` | `smtp` (default) or `brevo_api` |
+| `BREVO_API_KEY` | Required in production when `EMAIL_PROVIDER=brevo_api` |
+| `SMTP_HOST` | Required in production when `EMAIL_PROVIDER=smtp` |
+| `SMTP_PORT` | Required in production when `EMAIL_PROVIDER=smtp` |
+| `SMTP_USER` | Required in production when `EMAIL_PROVIDER=smtp` |
+| `SMTP_PASS` | Required in production when `EMAIL_PROVIDER=smtp` |
+| `EMAIL_FROM` | Required in production (e.g. `MedConsults Clinic <noreply@yourdomain.com>`) |
 | `DEMO_MODE` | Keep `false` (or omit) in any production deployment with real data |
 | `REMINDERS_ENABLED` | `true` to enable the 5-minute reminder scheduler, or `false` |
 | `SETUP_TOKEN` | Optional one-time token (32+ chars) for `/setup`; remove after creating the first admin |
@@ -55,9 +57,15 @@ This document lists the deployment configuration for hosting the database on **M
 - `app.set('trust proxy', 1)` is enabled so Express and rate limiters read `X-Forwarded-For` behind Render's proxy.
 - When `NODE_ENV=production`, refresh cookies are issued with `HttpOnly`, `Secure`, and `SameSite=None` so Vercel (`https://...vercel.app`) can send credentials to Render (`https://...onrender.com`).
 
-### SMTP Port Note for Free Hosting
-- Some free hosting tiers block outbound SMTP ports **25**, **465**, and **587**.
-- Because the email service is provider-neutral and driven strictly by the five SMTP environment variables (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`), you can switch providers without code changes — for example, **Brevo** on port **`2525`** as a fallback when standard SMTP ports are blocked.
+### Email Provider & Troubleshooting
+- **Option A (`EMAIL_PROVIDER=smtp`, default)**: Uses Nodemailer with `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `EMAIL_FROM`.
+- **Option B (`EMAIL_PROVIDER=brevo_api`, recommended for free hosts)**: Sends over HTTPS (`POST https://api.brevo.com/v3/smtp/email`) using `BREVO_API_KEY` and `EMAIL_FROM`, avoiding outbound SMTP port blocks entirely.
+- **Startup & Attempt Diagnostics**: The API logs `[email] config provider=... credentialsSet=true|false` at startup and one `[email]` line per delivery attempt (`outcome=accepted` or sanitized error code/message) without logging recipient addresses, tokens, passwords, or API keys.
+
+#### Common Issues
+1. **Blocked SMTP ports on free hosts (`ETIMEDOUT` / `ECONNREFUSED`)**: Many free tiers (including Render free instances) block outbound ports **25**, **465**, and **587**. Either switch your SMTP provider to port **`2525`** (if supported) or set `EMAIL_PROVIDER=brevo_api` with `BREVO_API_KEY` to send over HTTPS port 443.
+2. **Wrong login (`EAUTH` / `535`)**: Verify `SMTP_USER` and `SMTP_PASS` (for Brevo SMTP, use your SMTP key rather than your account password) or check that `BREVO_API_KEY` is an active transactional API key (`HTTP_401` when invalid).
+3. **Unverified sender (`HTTP_400` / `550`)**: Ensure the email address inside `EMAIL_FROM` (`Name <address@domain>`) matches a verified sender or authenticated domain in your email provider's dashboard.
 
 ---
 
